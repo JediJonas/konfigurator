@@ -2,6 +2,7 @@ import type { Part } from '../model/part';
 import { isEnclosed, prepareEnclosureParts } from './enclosure';
 import { growPolygon } from './growPolygon';
 import { distanceToBoundary, isPointInPolygon } from './hull';
+import { dropCoveredLines } from './dropCoveredLines';
 import { joinEdgeLines } from './joinEdgeLines';
 import { roundLineCorners } from './roundLineCorners';
 import { invertRigidMatrix, transformPoint } from './matrix';
@@ -23,6 +24,12 @@ const TOUCH_TOLERANCE_MM = 0.5;
 const GROUND_LEVEL_MM = 0.5;
 /** Så många halveringar gränsen mot en dold bit söks med; 8 mm / 2^8 ≈ 0,03 mm. */
 const BOUNDARY_STEPS = 8;
+
+/** En rand som går intill en annan närmare än två strängradier plus så här mycket täcks av den. */
+const COVER_MARGIN_MM = 1;
+
+/** Ett dörrblads rand går så här stor del av två strängradier från hålets rand, så att strängarna överlappar lite och inget glapp syns. */
+const TOUCH_SHARE = 0.8;
 
 export interface OuterEdgeOptions {
   /**
@@ -78,7 +85,8 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     // På framsidan ligger randen innanför konturen och ovanpå ytan, så att den går kant i kant med delen.
     const outline = isOnFace ? growPolygon(owner.part.outline, -options.holeMargin) : owner.part.outline;
     const holes = owner.part.holes.map((hole) => growPolygon(hole, options.holeMargin));
-    const zs = isOnFace ? [owner.part.thickness + options.holeMargin] : owner.outerZs;
+    // Ett dörrblad får sin rand på framsidan bara, så att de två sidornas kanter inte ger två sträckor intill varandra.
+    const zs = isOnFace ? [owner.part.thickness + options.holeMargin] : isSeparate ? [owner.part.thickness] : owner.outerZs;
     for (const ring of [outline, ...holes]) {
       for (const z of zs) {
         ring.forEach((point, index) => {
@@ -99,10 +107,15 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     options.mergeDistance,
   );
   const faceEdges = joinEdgeLines(faceSegments.map((segment) => [segment.start, segment.end]), 0);
-  // Dörrbladens rand läggs först och hålls för sig, men dess två sidor blir en kant som annars.
-  const separateEdges = joinEdgeLines(
-    mergeParallelSegments(separateSegments, options.mergeDistance).map((segment) => [segment.start, segment.end]),
-    options.mergeDistance,
+  // Hålets rand läggs först; dörrbladets rand läggs sedan runt bladet, men inte där den bara går intill hålets rand (gångjärnskanten), så att den inte blir dubbelt tjock.
+  const separateEdges = dropCoveredLines(
+    joinEdgeLines(
+      mergeParallelSegments(separateSegments, options.mergeDistance).map((segment) => [segment.start, segment.end]),
+      options.mergeDistance,
+    ),
+    edges,
+    options.holeMargin * 2 + COVER_MARGIN_MM,
+    options.holeMargin * 2 * TOUCH_SHARE,
   );
   const lines = [...edges, ...separateEdges, ...faceEdges];
   return options.cornerRadius ? lines.map((line) => roundLineCorners(line, options.cornerRadius as Mm)) : lines;

@@ -168,13 +168,15 @@ describe('ytterkanter på framsidan hålls för sig', () => {
 });
 
 describe('del med hasSeparateEdgeBead', () => {
-  it('låter en rand ligga kvar på delens kant även när hålets rand går intill', () => {
-    // Bladet står i hålets plan med sin kant 1 mm från hålets rand: de slås inte ihop.
+  it('lägger randen på delens kant men inte där den bara går intill hålets rand', () => {
+    // Bladet står i hålets plan med sin vänstra kant 1 mm från hålets rand: den kanten täcks av hålets rand, övriga kanter ligger kvar på bladet.
     const wall = plate('wall', rectangle(0, 0, 100, 80), { holes: [rectangle(40, 20, 20, 40)] });
-    const leaf = { ...plate('leaf', rectangle(41, 20, 18, 40), { hasInsideAtZero: false }), hasSeparateEdgeBead: true };
-    const lines = edges([wall, leaf]);
-    const leafLines = lines.filter((line) => line.every((point) => point.x >= 41 - 1e-9 && point.x <= 59 + 1e-9));
-    expect(leafLines.length).toBeGreaterThan(0);
-    expect(Math.min(...leafLines.flat().map((point) => point.x))).toBeCloseTo(41, 6);
+    const leaf = { ...plate('leaf', rectangle(41, 30, 10, 20), { hasInsideAtZero: false }), hasSeparateEdgeBead: true };
+    const leafPoints = edges([wall, leaf]).flat().filter((point) => point.x >= 41 - 1e-9 && point.x <= 51 + 1e-9);
+    expect(leafPoints.length).toBeGreaterThan(0);
+    const leftEdge = leafPoints.filter((point) => Math.abs(point.x - 41) < 1e-6);
+    // Inga punkter på den täckta vänsterkanten utom där den möter övriga kanter.
+    expect(leftEdge.every((point) => Math.abs(point.y - 30) < 1e-6 || Math.abs(point.y - 50) < 1e-6)).toBe(true);
+    expect(Math.max(...leafPoints.map((point) => point.x))).toBeCloseTo(51, 6);
   });
 });
