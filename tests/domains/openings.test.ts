@@ -125,12 +125,12 @@ describe('fönster', () => {
     }
   });
 
-  it.each(['four', 'six'] as const)('rutorna delas från mittlinjen så att alla rader har samma höjd där (%s)', (style) => {
+  it.each(['three', 'four', 'six'] as const)('rutorna delas från mittlinjen så att alla rader har samma höjd där (%s)', (style) => {
     for (const shape of ['slanted', 'triangle'] as const) {
       // Trekantigt med sex rutor har egna lägen på spröjsen, se testet nedan.
       if (shape === 'triangle' && style === 'six') continue;
       const size = { shape, width: 60, height: 90, bottom: 10 };
-      const rows = style === 'six' ? 3 : 2;
+      const rows = style === 'four' ? 2 : 3;
       const rowHeight = heightAtCenter(size) / rows;
       const starts = Array.from({ length: rows }, (_, index) => 10 + index * rowHeight + (index > 0 ? 2.5 : 0));
       for (const pane of listPanes(size, style).map(boundsOf)) expect(starts.some((start) => Math.abs(start - pane.minY) < 1e-6)).toBe(true);
@@ -167,6 +167,8 @@ describe('fönster', () => {
     expect(arePanesBigEnough({ shape: 'rect', width: 40, height: 60, bottom: 0 }, 'six')).toBe(true);
     expect(arePanesBigEnough({ shape: 'rect', width: 14, height: 60, bottom: 0 }, 'two')).toBe(false);
     expect(arePanesBigEnough({ shape: 'rect', width: 40, height: 20, bottom: 0 }, 'six')).toBe(false);
+    expect(arePanesBigEnough({ shape: 'rect', width: 6, height: 40, bottom: 0 }, 'three')).toBe(true);
+    expect(arePanesBigEnough({ shape: 'rect', width: 40, height: 20, bottom: 0 }, 'three')).toBe(false);
     expect(arePanesBigEnough({ shape: 'rect', width: 10, height: 10, bottom: 0 }, 'none')).toBe(true);
   });
 
@@ -206,10 +208,18 @@ describe('fönster', () => {
     expect(rows[1]! - lower[0]!.maxY).toBeGreaterThanOrEqual(5 - 1e-9);
   });
 
+  it('tre rutor ligger ovanpå varandra över hela bredden, med två vågräta spröjs', () => {
+    const size = { shape: 'rect' as const, width: 40, height: 60, bottom: 10 };
+    const three = listPanes(size, 'three').map(boundsOf).sort((a, b) => a.minY - b.minY);
+    expect(three).toHaveLength(3);
+    expect(three.every((pane) => pane.minX === -20 && pane.maxX === 20)).toBe(true);
+    expect(three.map((pane) => [pane.minY, pane.maxY])).toEqual([[10, 27.5], [32.5, 47.5], [52.5, 70]].map((pair) => pair.map((value) => expect.closeTo(value))));
+  });
+
   it.each(['pointed', 'triangle', 'slanted', 'circle', 'halfMoon', 'arch'] as const)('%s går att sätta spröjs i, och rutorna ligger inom öppningen', (shape) => {
     const size = { shape, width: 40, height: 60, bottom: 10 };
     const outline = boundsOf(openingOutline(size));
-    for (const style of ['two', 'four', 'six'] as const) {
+    for (const style of ['two', 'three', 'four', 'six'] as const) {
       const panes = listPanes(size, style);
       expect(panes.length).toBeGreaterThan(0);
       for (const pane of panes.map(boundsOf)) {

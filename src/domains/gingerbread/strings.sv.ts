@@ -44,6 +44,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'shape.triangle': 'Trekantigt',
   'mullions.none': 'Inga',
   'mullions.two': 'Två rutor',
+  'mullions.three': 'Tre rutor',
   'mullions.four': 'Fyra rutor',
   'mullions.six': 'Sex rutor',
   'doorKind.single': 'Enkeldörr',
