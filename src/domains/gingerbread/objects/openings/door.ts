@@ -141,6 +141,7 @@ function buildDoorLeaf(instanceId: string, leaf: DoorLeaf, thickness: Mm): Part 
     thickness,
     transform: doorLeafTransform(leaf, thickness),
     buildStep: BUILD_STEP.details,
+    hasSeparateEdgeBead: true,
   };
 }
 

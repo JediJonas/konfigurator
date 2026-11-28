@@ -3,6 +3,7 @@ import { isEnclosed, prepareEnclosureParts } from './enclosure';
 import { growPolygon } from './growPolygon';
 import { distanceToBoundary, isPointInPolygon } from './hull';
 import { joinEdgeLines } from './joinEdgeLines';
+import { roundLineCorners } from './roundLineCorners';
 import { invertRigidMatrix, transformPoint } from './matrix';
 import type { Matrix4 } from './matrix';
 import { shiftIntoCorners } from './cornerOffsets';
@@ -37,6 +38,8 @@ export interface OuterEdgeOptions {
    * kanten och ovanför framsidan, så att den ligger kant i kant med delen.
    */
   holeMargin: Mm;
+  /** Topparna på linjerna, t.ex. taknocken, rundas så här mycket; utan värde rundas de inte. */
+  cornerRadius?: Mm;
 }
 
 /** En sammanhängande ytterkant i världen, som punkter i ordning. */
@@ -67,9 +70,11 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
   const segments: Segment3[] = [];
   // Delar med rand på framsidan hålls för sig: deras rand ska stanna på delen och inte slås ihop med eller knytas till andra kanter.
   const faceSegments: Segment3[] = [];
+  const separateSegments: Segment3[] = [];
   prepared.forEach((owner, ownerIndex) => {
     const isCovered = (point: Vec3) => point.y <= GROUND_LEVEL_MM || isHidden(point, prepared, ownerIndex) || isEnclosed(point, enclosureParts);
     const isOnFace = owner.part.hasEdgeBeadOnFront === true;
+    const isSeparate = isOnFace || owner.part.hasSeparateEdgeBead === true;
     // På framsidan ligger randen innanför konturen och ovanpå ytan, så att den går kant i kant med delen.
     const outline = isOnFace ? growPolygon(owner.part.outline, -options.holeMargin) : owner.part.outline;
     const holes = owner.part.holes.map((hole) => growPolygon(hole, options.holeMargin));
@@ -82,6 +87,7 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
           const end = transformPoint(owner.part.transform, { x: next.x, y: next.y, z });
           for (const visible of listVisibleSegments(start, end, isCovered)) {
             if (isOnFace) faceSegments.push(visible);
+            else if (isSeparate) separateSegments.push(...shiftIntoCorners(visible, findOuterNormal(owner, z), (point) => findInwardCornerNormal(point, prepared, ownerIndex), options.holeMargin));
             else segments.push(...shiftIntoCorners(visible, findOuterNormal(owner, z), (point) => findInwardCornerNormal(point, prepared, ownerIndex), options.holeMargin));
           }
         });
@@ -93,7 +99,13 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     options.mergeDistance,
   );
   const faceEdges = joinEdgeLines(faceSegments.map((segment) => [segment.start, segment.end]), 0);
-  return [...edges, ...faceEdges];
+  // Dörrbladens rand läggs först och hålls för sig, men dess två sidor blir en kant som annars.
+  const separateEdges = joinEdgeLines(
+    mergeParallelSegments(separateSegments, options.mergeDistance).map((segment) => [segment.start, segment.end]),
+    options.mergeDistance,
+  );
+  const lines = [...edges, ...separateEdges, ...faceEdges];
+  return options.cornerRadius ? lines.map((line) => roundLineCorners(line, options.cornerRadius as Mm)) : lines;
 }
 
 /**

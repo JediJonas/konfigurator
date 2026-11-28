@@ -34,6 +34,25 @@ describe('skarvar', () => {
     expect(cornerLine?.every((point) => point.x === 0 && point.z === 0)).toBe(true);
   });
 
+  it('låter två takkanter mötas i nockens höjd som en obruten linje utan att läggas ovanpå nockens sträng', () => {
+    // Två takkanter slutar var sin sida om nocken, 2,8 mm från den, i nockens höjd. De blir en linje mellan ändarna.
+    const ridge = [vec3(0, 112.8, -188), vec3(0, 112.8, -100)];
+    const left = [vec3(-45.7, 70, -188), vec3(-2.8, 112.8, -188)];
+    const right = [vec3(2.8, 112.8, -188), vec3(45.7, 70, -188)];
+    const lines = joinEdgeLines([ridge, left, right], MERGE_DISTANCE_MM);
+    const gable = lines.find((line) => line.length === 4);
+    expect(gable).toEqual([left[0], left[1], right[0], right[1]]);
+    expect(lines.flat().every((point) => point.y <= 112.8 + 1e-9)).toBe(true);
+  });
+
+  it('drar inte ut raka ändar till en punkt i luften där en kant är vågrät', () => {
+    const wall = [vec3(0, 0, 0), vec3(0, 100, 0)];
+    const eave = [vec3(1.2, 102, -3), vec3(40, 102, -3)];
+    const other = [vec3(1.2, 102, -3), vec3(1.2, 102, 40)];
+    const lines = joinEdgeLines([wall, eave, other], MERGE_DISTANCE_MM);
+    expect(lines.flat().every((point) => point.y <= 102 + 1e-9)).toBe(true);
+  });
+
   it('möts i skärningspunkten där två raka kanter korsar varandra', () => {
     const lines = joinEdgeLines([[vec3(0, 0, 0), vec3(10, 0, 0)], [vec3(12, 2, 0), vec3(12, 10, 0)]], MERGE_DISTANCE_MM);
     expect(lines).toHaveLength(1);
