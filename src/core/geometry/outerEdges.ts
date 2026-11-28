@@ -3,6 +3,7 @@ import { isEnclosed, prepareEnclosureParts } from './enclosure';
 import { growPolygon } from './growPolygon';
 import { distanceToBoundary, isPointInPolygon } from './hull';
 import { joinEdgeLines } from './joinEdgeLines';
+import { roundLineCorners } from './roundLineCorners';
 import { invertRigidMatrix, transformPoint } from './matrix';
 import type { Matrix4 } from './matrix';
 import { shiftIntoCorners } from './cornerOffsets';
@@ -37,6 +38,8 @@ export interface OuterEdgeOptions {
    * kanten och ovanför framsidan, så att den ligger kant i kant med delen.
    */
   holeMargin: Mm;
+  /** Hörnen på linjerna rundas så här mycket; utan värde rundas de inte. */
+  cornerRadius?: Mm;
 }
 
 /** En sammanhängande ytterkant i världen, som punkter i ordning. */
@@ -101,7 +104,8 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     mergeParallelSegments(separateSegments, options.mergeDistance).map((segment) => [segment.start, segment.end]),
     options.mergeDistance,
   );
-  return [...edges, ...separateEdges, ...faceEdges];
+  const lines = [...edges, ...separateEdges, ...faceEdges];
+  return options.cornerRadius ? lines.map((line) => roundLineCorners(line, options.cornerRadius as Mm)) : lines;
 }
 
 /**

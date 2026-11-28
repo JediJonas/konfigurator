@@ -23,6 +23,8 @@ export interface EdgeBead {
   radius: Mm;
   /** Parallella kanter närmare varandra än så här får en gemensam rand, t.ex. på båda sidor om en smal list. */
   mergeDistance: Mm;
+  /** Hörnen på randen rundas så här mycket, t.ex. runt ett fönster. */
+  cornerRadius: Mm;
 }
 
 export interface Preset {
