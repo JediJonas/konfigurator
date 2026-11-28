@@ -53,7 +53,7 @@ function removeRepeats(line: EdgeLine): Vec3[] {
 function addLine(data: BeadGeometryData, line: Vec3[], radius: Mm): void {
   if (line.length < 2) return;
   const isClosed = line.length > 3 && distance(line[0] as Vec3, line[line.length - 1] as Vec3) <= SAME_POINT_MM;
-  const points = isClosed ? line.slice(0, -1) : line;
+  const points = isClosed ? startAtSharpCorner(line.slice(0, -1)) : line;
   const segmentCount = isClosed ? points.length : points.length - 1;
   const directionOf = (segment: number) => normalize(subtract3(points[(segment + 1) % points.length] as Vec3, points[segment % points.length] as Vec3));
   let direction = directionOf(0);
@@ -86,6 +86,19 @@ function addLine(data: BeadGeometryData, line: Vec3[], radius: Mm): void {
     }
     if (nextDirection) direction = nextDirection;
   }
+}
+
+/**
+ * En slinga med ett hörn som inte fogas i gering (en kula sitter där) börjar och slutar i hörnet. Annars
+ * återställs rörets ram mitt i slingan och passar inte ihop med den första ringen, så att röret vrids.
+ */
+export function startAtSharpCorner(points: Vec3[]): Vec3[] {
+  const sharpIndex = points.findIndex((point, index) => {
+    const previous = points[(index - 1 + points.length) % points.length] as Vec3;
+    const next = points[(index + 1) % points.length] as Vec3;
+    return !canMiter(normalize(subtract3(point, previous)), normalize(subtract3(next, point)));
+  });
+  return sharpIndex <= 0 ? points : [...points.slice(sharpIndex), ...points.slice(0, sharpIndex)];
 }
 
 function canMiter(incoming: Vec3, outgoing: Vec3): boolean {
