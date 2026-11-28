@@ -85,8 +85,8 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     // På framsidan ligger randen innanför konturen och ovanpå ytan, så att den går kant i kant med delen.
     const outline = isOnFace ? growPolygon(owner.part.outline, -options.holeMargin) : owner.part.outline;
     const holes = owner.part.holes.map((hole) => growPolygon(hole, options.holeMargin));
-    // Ett dörrblad får sin rand på framsidan bara, så att de två sidornas kanter inte ger två sträckor intill varandra.
-    const zs = isOnFace ? [owner.part.thickness + options.holeMargin] : isSeparate ? [owner.part.thickness] : owner.outerZs;
+    // Ett dörrblad får sin rand på den sida som vetter utåt bara (framsidan, eller baksidan om bladet är spegelvänt), så att de två sidornas kanter inte ger två sträckor intill varandra.
+    const zs = isOnFace ? [owner.part.thickness + options.holeMargin] : isSeparate ? [owner.part.isEdgeBeadOnBack === true ? 0 : owner.part.thickness] : owner.outerZs;
     for (const ring of [outline, ...holes]) {
       for (const z of zs) {
         ring.forEach((point, index) => {
