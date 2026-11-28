@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readShowEdgeBead, rememberShowEdgeBead } from '../../src/app/state/viewSettings';
 import type { ViewSettingsStorage } from '../../src/app/state/viewSettings';
 import { createMemoryStorage } from './memoryStorage';
-import { buildBeadGeometry } from '../../src/app/three/edgeBeadGeometry';
+import { buildBeadGeometry, startAtSharpCorner } from '../../src/app/three/edgeBeadGeometry';
 import { cross3, dot3, length3, subtract3, vec3 } from '../../src/core/geometry/vector';
 
 const blockedStorage: ViewSettingsStorage = {
@@ -52,6 +52,14 @@ describe('randens geometri', () => {
     const straight = buildBeadGeometry([[vec3(0, 0, 0), vec3(10, 0, 0), vec3(20, 0, 0)]], radius);
     expect(square.positions.length).toBe(straight.positions.length);
     expect(sharp.positions.length).toBeGreaterThan(square.positions.length);
+  });
+
+  it('låter en slinga börja i ett hörn som inte fogas i gering, så att röret inte vrids där ramen återställs', () => {
+    // Det spetsiga hörnet (20, 0) ligger inte först i slingan.
+    const loop = [vec3(10, 0, 0), vec3(20, 0, 0), vec3(10, 1, 0), vec3(0, 0, 0)];
+    expect(startAtSharpCorner(loop)[0]).toEqual(vec3(20, 0, 0));
+    const flat = [vec3(0, 0, 0), vec3(10, 0, 0), vec3(10, 10, 0), vec3(0, 10, 0)];
+    expect(startAtSharpCorner(flat)).toEqual(flat);
   });
 
   it('vänder kulornas trianglar utåt, så att de inte ser ihåliga ut', () => {
