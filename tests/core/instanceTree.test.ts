@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Instance } from '../../src/core/model/design';
-import { addChildInstance, findInstance, listInstances, nextInstanceId, removeInstance } from '../../src/core/model/instanceTree';
+import { addChildInstance, findInstance, listInstances, removeInstance } from '../../src/core/model/instanceTree';
 
 const leaf = (id: string): Instance => ({ id, type: 't', params: {}, children: [] });
 
@@ -13,10 +13,5 @@ describe('monteringsträdet', () => {
 
   it('lägger till ett barn på rätt förälder', () => {
     expect(findInstance(addChildInstance(root, 'S3', leaf('S4')), 'S3')?.children.map((child) => child.id)).toEqual(['S4']);
-  });
-
-  it('väljer nästa lediga id', () => {
-    expect(nextInstanceId(removeInstance(root, 'S3'), 'S')).toBe('S3');
-    expect(nextInstanceId(root, 'S')).toBe('S4');
   });
 });

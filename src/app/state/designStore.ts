@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import type { Design } from '../../core/model/design';
 import type { PaperFormat } from '../../core/layout/paper';
 import { findInstance } from '../../core/model/instanceTree';
-import type { InstanceIdPrefixOf } from '../../core/model/instanceNumbering';
 import { findRemoval, removeAndRenumber } from '../../core/model/instanceNumbering';
 import type { ChildRequest } from '../../core/rules/placement';
 import { setParamWithinRules } from '../../core/rules/paramAdjustment';
@@ -119,13 +118,11 @@ function changeDesign(state: DesignState, design: Design, mergeKey?: string): De
   return { design, history: recordChange(state.history, state.design, design, { mergeKey, at: Date.now() }) };
 }
 
-const instanceIdPrefixOf: InstanceIdPrefixOf = (typeId) => activeDomain.objectTypes.find((objectType) => objectType.id === typeId)?.instanceIdPrefix;
-
 /** Id:n som byts när man går från `current` till `next`: en borttagning, eller en borttagning som ångras. */
 function describeIdChange(current: Design, next: Design): InstanceIdChange | undefined {
-  const removal = findRemoval(current.root, next.root, instanceIdPrefixOf);
+  const removal = findRemoval(current.root, next.root);
   if (removal) return { design: next, renames: removal.renames, removedIds: removal.removedIds };
-  const restored = findRemoval(next.root, current.root, instanceIdPrefixOf);
+  const restored = findRemoval(next.root, current.root);
   if (!restored) return undefined;
   const renames = new Map([...restored.renames].map(([before, after]) => [after, before]));
   return { design: next, renames, removedIds: [], addedId: restored.removedId };
@@ -161,7 +158,7 @@ function showDesignFromHistory(state: DesignState, step: { design: Design; histo
 
 /** Tar bort objektet och numrerar om de andra av samma sort, t.ex. S3 och S4 blir S2 och S3 när S2 tas bort. */
 function removeFromDesign(state: DesignState, instanceId: string): DesignStateUpdate {
-  const removal = removeAndRenumber(state.design.root, instanceId, instanceIdPrefixOf);
+  const removal = removeAndRenumber(state.design.root, instanceId);
   const design = { ...state.design, root: removal.root };
   return { ...changeDesign(state, design), ...keepSelections(state, design, { design, renames: removal.renames, removedIds: removal.removedIds }) };
 }

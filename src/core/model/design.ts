@@ -1,7 +1,7 @@
 import type { Mm } from '../geometry/vector';
 
 /** Höjs när formatet ändras. Varje höjning får en migrering i `migrateDesign`. */
-export const DESIGN_SCHEMA_VERSION = 1;
+export const DESIGN_SCHEMA_VERSION = 2;
 
 /** Var ett objekt sitter på sin förälder, i kopplingspunktens eget koordinatsystem. */
 export interface Attachment {

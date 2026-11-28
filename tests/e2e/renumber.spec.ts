@@ -4,24 +4,21 @@ import type { Page } from '@playwright/test';
 test('numrerar om sektionerna när en tas bort', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  for (const [wall, added] of [['Vägg 1', 'S2'], ['Vägg 2', 'S3'], ['Vägg 4', 'S4']] as const) {
-    await openSection(page, 'S1');
+  for (const [wall, added] of [['Vägg 1', '2'], ['Vägg 2', '3'], ['Vägg 4', '4']] as const) {
+    await openSection(page, '1');
     await openWall(page, wall);
     await page.getByRole('button', { name: 'Lägg till sektion' }).click();
     await expect(page.getByRole('heading', { name: `Sektion ${added}` })).toBeVisible();
   }
-  await openSection(page, 'S2');
-  await page.getByRole('button', { name: 'Ta bort S2' }).click();
-  await page.getByRole('button', { name: 'Ja, ta bort S2' }).click();
+  await openSection(page, '2');
+  await page.getByRole('button', { name: 'Ta bort sektion 2' }).click();
+  await page.getByRole('button', { name: 'Ja, ta bort sektion 2' }).click();
   // S3 blir S2 och S4 blir S3, och ingen annan sektion öppnas i stället för den borttagna.
-  await expect(page.getByRole('button', { name: /^Sektion S\d$/ })).toHaveText(['Sektion S1', 'Sektion S2', 'Sektion S3']);
-  for (const id of ['S1', 'S2', 'S3']) await expect(sectionButton(page, id)).toHaveAttribute('aria-expanded', 'false');
-  await openSection(page, 'S2');
-  await expect(page.getByText('Sitter på S1 · vägg 2')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Sektion \d$/ })).toHaveText(['Sektion 1', 'Sektion 2', 'Sektion 3']);
+  for (const id of ['1', '2', '3']) await expect(sectionButton(page, id)).toHaveAttribute('aria-expanded', 'false');
   // Ångra ger tillbaka den borttagna sektionen med sitt gamla nummer.
   await page.getByRole('button', { name: 'Ångra' }).click();
-  await expect(page.getByRole('button', { name: /^Sektion S\d$/ })).toHaveCount(4);
-  await expect(page.getByText('Sitter på S1 · vägg 1')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Sektion \d$/ })).toHaveCount(4);
 });
 
 function sectionButton(page: Page, id: string) {

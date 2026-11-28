@@ -32,16 +32,16 @@ test('får tillbaka huset med Ångra efter Börja om', async ({ page }) => {
   await page.goto('/');
   await openWall(page, 'Vägg 2');
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
   await page.getByRole('button', { name: 'Ja, börja om' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ångra', exact: true }).click();
   // Inställningar står kvar öppen, så sektionen fälls ut först.
-  await page.getByRole('button', { name: 'Sektion S1' }).click();
+  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await openWall(page, 'Vägg 2');
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
 });
 
 function stepButton(page: Page, fieldLabel: string, name: 'Öka' | 'Minska') {

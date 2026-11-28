@@ -15,13 +15,13 @@ test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
   await page.getByRole('button', { name: 'Ja, börja om' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   await openSavedHouses(page);
   await page.getByRole('button', { name: 'Öppna Kyrkan' }).click();
   await expect(page.getByText('Kyrkan är öppnat. Ångra tar tillbaka huset du hade.')).toBeVisible();
-  await page.getByRole('button', { name: 'Sektion S1' }).click();
+  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await openWall(page, 'Vägg 2');
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
   // Huset finns kvar efter en omladdning.
   await page.reload();
   await openSavedHouses(page);
@@ -49,14 +49,14 @@ test('öppnar ett hus från en delad länk på en annan enhet', async ({ browser
   await expect(phone.getByText('Huset från länken är öppnat.', { exact: false })).toBeVisible();
   expect(new URL(phone.url()).hash).toBe('');
   // Ingen sektion står öppen och inget är markerat.
-  await expect(phone.getByRole('button', { name: 'Sektion S1' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(phone.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(phone.getByRole('button', { name: /^Vägg \d$/ })).toHaveCount(0);
   await phone.getByRole('button', { name: 'Stäng', exact: true }).click();
-  await phone.getByRole('button', { name: 'Sektion S1' }).click();
+  await phone.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await openWall(phone, 'Vägg 2');
-  await expect(phone.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
   await phone.getByRole('button', { name: 'Ångra', exact: true }).click();
-  await expect(phone.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+  await expect(phone.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   await context.close();
   await other.close();
 });
@@ -134,7 +134,7 @@ test('öppnar en delad länk med vinkeln den delades med', async ({ browser }) =
 async function addWindow(page: Page) {
   await openWall(page, 'Vägg 2');
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
 }
 
 async function openSavedHouses(page: Page) {

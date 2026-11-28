@@ -6,21 +6,21 @@ test('börjar om från början och glömmer det sparade huset', async ({ page })
   await page.goto('/');
   await openWall(page, 'Vägg 2');
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
   // Man får bekräfta först, och kan ångra sig.
   await page.getByRole('button', { name: 'Avbryt' }).click();
-  await page.getByRole('button', { name: 'Sektion S1' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
   await page.getByRole('button', { name: 'Ja, börja om' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   await page.waitForTimeout(600);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Sektion S1' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sektion 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
 });
 
 test.describe('pekskärm', () => {
@@ -31,7 +31,7 @@ test.describe('pekskärm', () => {
     await page.getByRole('button', { name: 'Visa konfiguration' }).click();
     await openWall(page, 'Vägg 2');
     await page.getByRole('button', { name: 'Lägg till fönster' }).click();
-    const remove = page.getByRole('button', { name: 'Ta bort F1' });
+    const remove = page.getByRole('button', { name: 'Ta bort fönster 1' });
     const content = page.locator('.panel-content');
     // Knappen står längst ner i arket, så att bekräftelsen hamnar nedanför kanten.
     await remove.evaluate((button) => {
@@ -42,7 +42,7 @@ test.describe('pekskärm', () => {
     });
     await page.waitForTimeout(300);
     await remove.tap();
-    const confirm = page.getByRole('button', { name: 'Ja, ta bort F1' });
+    const confirm = page.getByRole('button', { name: 'Ja, ta bort fönster 1' });
     const cancel = page.getByRole('button', { name: 'Avbryt' });
     await expect
       .poll(async () => {
@@ -53,7 +53,7 @@ test.describe('pekskärm', () => {
       .toBe(true);
     await expect(page.getByRole('button', { name: 'Dölj konfiguration' })).toBeInViewport();
     await confirm.tap();
-    await expect(page.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   });
 });
 
