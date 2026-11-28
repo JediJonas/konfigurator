@@ -5,15 +5,19 @@ import { length3, subtract3 } from './vector';
 const MIN_TURN_DEGREES = 25;
 /** Så stor del av en sträcka som högst används till rundningen, så att två hörn intill varandra inte äter upp sträckan. */
 const MAX_SHARE_OF_LEG = 0.45;
-/** Sträckorna intill en topp ska vara minst så här många gånger radien, så att små toppar, t.ex. på ett spetsbågefönster, lämnas som de är. */
+/** Den längre sträckan intill en topp ska vara minst så här många gånger radien, så att små toppar, t.ex. på ett spetsbågefönster, lämnas som de är. */
 const MIN_LEG_RADII = 4;
+/** Svängar skarpare än så här är hörn, t.ex. runt ett fönster, och inte toppar. */
+const MAX_PEAK_TURN_DEGREES = 60;
+/** Så här mycket får en sträcka stiga bort från toppen och ändå räknas som vågrät. */
+const LEVEL_TOLERANCE_MM = 0.01;
 /** Antal bitar en rundning delas i. */
 const ROUND_STEPS = 4;
 
 /**
  * Rundar topparna på en linje, t.ex. taknocken sedd från gaveln (ägarens
- * önskan, bara där): en skarp topp, där båda sträckorna går nedåt (y är upp),
- * byts mot en mjuk kurva som börjar `radius` före toppen och slutar `radius`
+ * önskan, bara där): en trubbig topp, där ingen sträcka stiger bort från den
+ * och minst en går nedåt (y är upp), byts mot en mjuk kurva som börjar `radius` före toppen och slutar `radius`
  * efter den (kortare om sträckan inte räcker). Andra hörn, t.ex. runt
  * fönster och dörrar, lämnas skarpa. Ändarna ligger kvar, och en sluten
  * linje rundas också där den börjar.
@@ -40,11 +44,12 @@ function roundCorner(before: Vec3, corner: Vec3, after: Vec3, radius: Mm): Vec3[
   const [toBefore, toAfter] = [subtract3(before, corner), subtract3(after, corner)];
   const [lengthBefore, lengthAfter] = [length3(toBefore), length3(toAfter)];
   if (lengthBefore === 0 || lengthAfter === 0) return [corner];
-  const isPeak = before.y < corner.y && after.y < corner.y;
-  if (!isPeak || Math.min(lengthBefore, lengthAfter) < MIN_LEG_RADII * radius) return [corner];
+  const isNotRising = before.y <= corner.y + LEVEL_TOLERANCE_MM && after.y <= corner.y + LEVEL_TOLERANCE_MM;
+  const isFalling = before.y < corner.y - LEVEL_TOLERANCE_MM || after.y < corner.y - LEVEL_TOLERANCE_MM;
+  if (!isNotRising || !isFalling || Math.max(lengthBefore, lengthAfter) < MIN_LEG_RADII * radius) return [corner];
   const cosine = (toBefore.x * toAfter.x + toBefore.y * toAfter.y + toBefore.z * toAfter.z) / (lengthBefore * lengthAfter);
   const turnDegrees = 180 - (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
-  if (turnDegrees < MIN_TURN_DEGREES) return [corner];
+  if (turnDegrees < MIN_TURN_DEGREES || turnDegrees > MAX_PEAK_TURN_DEGREES) return [corner];
   const reach = Math.min(radius, MAX_SHARE_OF_LEG * Math.min(lengthBefore, lengthAfter));
   const start = moveFrom(corner, toBefore, reach / lengthBefore);
   const end = moveFrom(corner, toAfter, reach / lengthAfter);

@@ -4,7 +4,7 @@ import { vec3 } from '../../src/core/geometry/vector';
 
 describe('roundLineCorners', () => {
   it('byter en topp mot en kurva som börjar och slutar före toppen och behåller ändarna', () => {
-    const line = [vec3(-20, 0, 0), vec3(0, 20, 0), vec3(20, 0, 0)];
+    const line = [vec3(-40, 0, 0), vec3(0, 20, 0), vec3(40, 0, 0)];
     const rounded = roundLineCorners(line, 3);
     expect(rounded[0]).toEqual(line[0]);
     expect(rounded[rounded.length - 1]).toEqual(line[2]);
@@ -12,7 +12,18 @@ describe('roundLineCorners', () => {
     // Kurvan ligger under den skarpa toppen och börjar 3 mm från den längs sträckan.
     expect(Math.max(...rounded.map((point) => point.y))).toBeLessThan(20);
     const distances = rounded.map((point) => Math.hypot(point.x, point.y - 20));
-    expect(Math.min(...distances)).toBeGreaterThan(1);
+    expect(Math.min(...distances)).toBeGreaterThan(0.5);
+  });
+
+  it('rundar de två hörnen vid en kort vågrät bit mellan två sluttande kanter, t.ex. över nocken', () => {
+    const gable = [vec3(-45, 0, 0), vec3(-3, 42, 0), vec3(3, 42, 0), vec3(45, 0, 0)];
+    const rounded = roundLineCorners(gable, 6);
+    expect(rounded).not.toContainEqual(vec3(-3, 42, 0));
+    expect(rounded).not.toContainEqual(vec3(3, 42, 0));
+    expect(Math.max(...rounded.map((point) => point.y))).toBeLessThanOrEqual(42);
+    // Ett vågrätt fönsterhörn på 90° rundas inte.
+    const window = [vec3(0, 0, 0), vec3(0, 30, 0), vec3(30, 30, 0)];
+    expect(roundLineCorners(window, 6)).toEqual(window);
   });
 
   it('lämnar andra hörn än toppar skarpa, t.ex. runt ett fönster', () => {
@@ -31,10 +42,10 @@ describe('roundLineCorners', () => {
   });
 
   it('rundar en sluten linjes topp också där den börjar', () => {
-    const triangle = [vec3(0, 30, 0), vec3(20, 0, 0), vec3(-20, 0, 0), vec3(0, 30, 0)];
+    const triangle = [vec3(0, 20, 0), vec3(40, 0, 0), vec3(-40, 0, 0), vec3(0, 20, 0)];
     const rounded = roundLineCorners(triangle, 3);
     expect(rounded[0]).toEqual(rounded[rounded.length - 1]);
-    expect(rounded).not.toContainEqual(vec3(0, 30, 0));
-    expect(rounded).toContainEqual(vec3(20, 0, 0));
+    expect(rounded).not.toContainEqual(vec3(0, 20, 0));
+    expect(rounded).toContainEqual(vec3(40, 0, 0));
   });
 });

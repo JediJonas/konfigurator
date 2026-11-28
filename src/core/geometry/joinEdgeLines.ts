@@ -43,20 +43,20 @@ export function joinEdgeLines(lines: readonly Vec3[][], joinDistance: Mm): Vec3[
   const joinedGroups: LineEnd[][] = [];
   for (const group of groups) {
     const peak = group.length > 2 ? findPeak(group, usable) : undefined;
-    // En topp, t.ex. två takkanter som möts i nocken sedd från gaveln, blir en obruten linje med toppen i skärningspunkten; övriga ändar knyts till den.
-    const center = peak?.point ?? averageOf(group.map((end) => end.point));
-    const target = peak?.point ?? findStraightMeetingPoint(group, usable) ?? center;
+    // En topp, t.ex. två takkanter som möts i nocken sedd från gaveln, blir en obruten linje mellan kanternas ändar, i nockens höjd; ändarna ligger kvar så att kristyren inte läggs ovanpå nockens sträng.
+    const center = averageOf(group.map((end) => end.point));
+    const target = findStraightMeetingPoint(group, usable) ?? center;
     for (const end of group) {
       const line = usable[end.lineIndex] as Vec3[];
       const endIndex = end.isStart ? 0 : line.length - 1;
       const isInPeak = peak?.ends.includes(end) === true;
       if (line.length !== 2) line[endIndex] = target;
       // Där flera kanter möts, t.ex. två takkanter och nocken, ligger de redan så nära att strängarna rör vid varandra: en rak kant lämnas där den är, i stället för att dras ut till en punkt i luften.
-      else if (group.length === 2 || isInPeak) line[endIndex] = moveAlongLine(line[end.isStart ? 1 : 0] as Vec3, end.point, target);
+      else if (isInPeak) continue;
+      else if (group.length === 2) line[endIndex] = moveAlongLine(line[end.isStart ? 1 : 0] as Vec3, end.point, target);
       else if (group.length > 2) {
         settledEnds.add(end.point);
-        // Vid en topp ligger nockens ände redan under den rundade toppen; en sträng upp till toppens spets skulle sticka upp ovanför den.
-        if (!peak && length3(subtract3(end.point, center)) > IDENTICAL_POINT_MM) bridges.push([end.point, center]);
+        if (length3(subtract3(end.point, center)) > IDENTICAL_POINT_MM) bridges.push([end.point, center]);
       }
     }
     joinedGroups.push(peak ? peak.ends : group);
