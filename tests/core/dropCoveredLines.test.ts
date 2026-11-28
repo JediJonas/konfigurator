@@ -31,9 +31,11 @@ describe('dropCoveredLines: ändar', () => {
     const hole = [[vec3(0, 0, 0), vec3(0, 50, 0)]];
     // Bladets överkant går ut från hålets rand i 45°.
     const leaf = [[vec3(0, 50, 0), vec3(20, 50, 20)]];
-    const [trimmed] = dropCoveredLines(leaf, hole, 3.7);
+    const [trimmed] = dropCoveredLines(leaf, hole, 3.7, 2.5);
     expect(trimmed?.[0]?.x).toBeGreaterThan(0);
-    expect(Math.hypot(trimmed?.[0]?.x ?? 0, (trimmed?.[0]?.z ?? 0))).toBeGreaterThanOrEqual(3.7 * 0.99);
+    // Kortas bara tills den ligger närmare än 2,5 mm, inte hela vägen ut till 3,7 mm.
+    expect(Math.hypot(trimmed?.[0]?.x ?? 0, trimmed?.[0]?.z ?? 0)).toBeGreaterThanOrEqual(2.5 * 0.99);
+    expect(Math.hypot(trimmed?.[0]?.x ?? 0, trimmed?.[0]?.z ?? 0)).toBeLessThan(3.2);
     expect(trimmed?.[1]).toEqual(leaf[0]?.[1]);
   });
 });

@@ -13,8 +13,9 @@ const PARALLEL_TOLERANCE_DEGREES = 10;
  * strängarna går ihop. Det som blir kvar av en linje delas i bitar. Används
  * för att lägga en rand ovanpå en annan utan att den blir dubbelt tjock där
  * de ligger intill varandra, t.ex. ett dörrblads gångjärnskant intill hålets rand.
+ * Ändarna kortas bara tills de ligger närmare än `trimDistance` från den täckande kanten, så att det inte blir något glapp mellan strängarna.
  */
-export function dropCoveredLines(lines: readonly Vec3[][], covering: readonly Vec3[][], distance: Mm): Vec3[][] {
+export function dropCoveredLines(lines: readonly Vec3[][], covering: readonly Vec3[][], distance: Mm, trimDistance: Mm = distance): Vec3[][] {
   const coveringSegments = covering.flatMap((line) => line.slice(1).map((point, index) => [line[index] as Vec3, point] as const));
   const result: Vec3[][] = [];
   for (const line of lines) {
@@ -31,7 +32,7 @@ export function dropCoveredLines(lines: readonly Vec3[][], covering: readonly Ve
     });
     if (run.length > 1) result.push(run);
   }
-  return result.map((run) => trimRunEnds(run, coveringSegments, distance));
+  return result.map((run) => trimRunEnds(run, coveringSegments, trimDistance));
 }
 
 /**

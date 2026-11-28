@@ -28,6 +28,9 @@ const BOUNDARY_STEPS = 8;
 /** En rand som går intill en annan närmare än två strängradier plus så här mycket täcks av den. */
 const COVER_MARGIN_MM = 1;
 
+/** Ett dörrblads rand går så här stor del av två strängradier från hålets rand, så att strängarna överlappar lite och inget glapp syns. */
+const TOUCH_SHARE = 0.8;
+
 export interface OuterEdgeOptions {
   /**
    * Parallella kanter närmare varandra än så här blir en, i mitten mellan dem,
@@ -112,6 +115,7 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     ),
     edges,
     options.holeMargin * 2 + COVER_MARGIN_MM,
+    options.holeMargin * 2 * TOUCH_SHARE,
   );
   const lines = [...edges, ...separateEdges, ...faceEdges];
   return options.cornerRadius ? lines.map((line) => roundLineCorners(line, options.cornerRadius as Mm)) : lines;
