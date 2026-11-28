@@ -5,7 +5,7 @@ test('fönstrets fält stannar där fönstret inte går att bygga, även när se
   await page.goto('/');
   await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();
-  const window = page.locator('[data-instance-id="F1"]');
+  const window = page.locator('[data-instance-id="S1:F1"]');
   const width = window.getByLabel(/^Bredd/);
   // Väggen är 215 mm; fönstret behöver 15 mm hel vägg på var sida.
   await expect(width).toHaveAttribute('max', '175');

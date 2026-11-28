@@ -7,12 +7,13 @@ import type { RuleViolation } from '../../core/rules/rule';
 import type { OffsetRange } from '../../core/rules/placement';
 import { measureOffsetReach, SNAP_STEP_MM } from '../../core/rules/placement';
 import { fromShownOffset, toShownOffset, toShownOffsetRange } from './shownOffset';
-import { activeDomain, translate } from '../activeDomain';
+import { activeDomain } from '../activeDomain';
 import { OFFSET_KEY } from '../rules/ruleRanges';
 import type { KnownRanges } from '../rules/useRuleRanges';
 import { useRuleRanges } from '../rules/useRuleRanges';
 import { useDesignStore } from '../state/designStore';
 import { AddToWall } from './AddToWall';
+import { nameInstance } from './instanceNames';
 import { ConfirmAction } from './ConfirmAction';
 import { NumberInput } from './NumberInput';
 import { ParamForm } from './ParamForm';
@@ -103,17 +104,18 @@ interface InstanceHeadingProps {
   bodyId: string;
 }
 
-/** Objektets rubrik, t.ex. "Fönster F1", som fäller ut och fäller ihop det. */
+/** Objektets rubrik, t.ex. "Fönster 1", som fäller ut och fäller ihop det. */
 export function InstanceHeading({ entry, headingLevel, isOpen, onToggle, bodyId }: InstanceHeadingProps) {
   const Heading = (['h2', 'h3', 'h4'] as const)[headingLevel - 2] ?? 'h3';
   const iconSize = headingLevel === 2 ? 20 : 18;
+  const { design } = useDesignStore();
   return (
     <Heading>
       <button type="button" className="disclosure" aria-expanded={isOpen} aria-controls={bodyId} onClick={onToggle}>
         <svg className="disclosure-icon" aria-hidden="true" viewBox="0 0 24 24" width={iconSize} height={iconSize}>
           <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        {translate(entry.objectType.labelKey)} <span className="instance-id">{entry.instance.id}</span>
+        {nameInstance(design.root, entry.instance.id)}
       </button>
     </Heading>
   );
@@ -128,7 +130,6 @@ export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; kno
   if (!socket || !parentId) return null;
   return (
     <>
-      <p className="instance-place">{uiStrings.attachedTo(uiStrings.socketName(parentId, translate(socket.labelKey)))}</p>
       <NumberInput id={offsetId} label={activeDomain.strings[`offset.${socket.kind}`] ?? uiStrings.offsetAlongSocket} field={offsetField(toShownOffsetRange(offsetRange))} value={toShownOffset(instance.attachment?.u ?? 0)} onChange={(shown) => moveAlongSocket(instance.id, fromShownOffset(shown))} />
       {/* Fältets min och max visar hur långt det kan flyttas; texten behövs bara när det inte går alls. */}
       {knownRanges[OFFSET_KEY] && offsetRange.min === offsetRange.max ? <p className="field-hint">{uiStrings.noRoomToMove}</p> : null}
@@ -137,16 +138,17 @@ export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; kno
 }
 
 /**
- * "Ta bort F1" sist i det utfällda objektet, så att listan inte har en knapp på varje rad (ägarens val).
+ * "Ta bort fönster 1" sist i det utfällda objektet, så att listan inte har en knapp på varje rad (ägarens val).
  * Man bekräftar först, som för "Börja om" (ägarens val).
  */
 export function RemoveButton({ instance }: { instance: Instance }) {
-  const { removeChild } = useDesignStore();
+  const { removeChild, design } = useDesignStore();
+  const name = nameInstance(design.root, instance.id);
   return (
     <ConfirmAction
-      label={uiStrings.remove(instance.id)}
-      question={uiStrings.removeQuestion(instance.id, instance.children.length > 0)}
-      confirmLabel={uiStrings.confirmRemove(instance.id)}
+      label={uiStrings.remove(name)}
+      question={uiStrings.removeQuestion(name, instance.children.length > 0)}
+      confirmLabel={uiStrings.confirmRemove(name)}
       onConfirm={() => removeChild(instance.id)}
       className="remove-button"
     />

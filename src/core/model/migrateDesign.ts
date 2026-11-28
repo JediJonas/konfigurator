@@ -1,5 +1,6 @@
 import type { Design } from './design';
 import { DESIGN_SCHEMA_VERSION } from './design';
+import { renumberInstances } from './instanceNumbering';
 
 /**
  * Gör om en sparad design till dagens format. Varje höjning av
@@ -10,8 +11,10 @@ import { DESIGN_SCHEMA_VERSION } from './design';
 export function migrateDesign(stored: unknown): Design {
   if (!isDesignLike(stored)) throw new Error('Det sparade är ingen design.');
   if (stored.version > DESIGN_SCHEMA_VERSION) throw new Error(`Designen är från en nyare version (${stored.version}).`);
-  // Version 1 är den första; här läggs stegen till när formatet ändras.
-  return stored;
+  let design = stored;
+  // Version 2: id:n hör till sin sektion, S1:F1 i stället för löpnummer F1, F2 … i hela huset.
+  if (design.version < 2) design = { ...design, version: 2, root: renumberInstances(design.root).root };
+  return design;
 }
 
 function isDesignLike(value: unknown): value is Design {

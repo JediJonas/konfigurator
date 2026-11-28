@@ -70,19 +70,19 @@ test('bygger till huset och laddar ner ritningen', async ({ page }) => {
   await page.goto('/');
   await openWall(page, 'Vägg 1');
   await page.getByRole('button', { name: 'Lägg till sektion' }).click();
-  await expect(page.getByRole('heading', { name: 'Sektion S2' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sektion 2' })).toBeVisible();
   // Läget står överst i den nya sektionen, utan egen rubrik.
-  await expect(page.getByText('Sitter på S1 · vägg 1')).toBeVisible();
+  await expect(page.getByLabel('Läge längs väggen (0 = mitten)')).toBeVisible();
   // Bara den nya sektionen är öppen, så att panelen inte blir för lång.
-  const mainSection = page.getByRole('button', { name: 'Sektion S1' });
+  const mainSection = page.getByRole('button', { name: 'Sektion 1', exact: true });
   await expect(mainSection).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Tak', exact: true })).toHaveCount(1);
   // Rubriken byter till den sektionen och stänger den som var öppen.
   await mainSection.click();
   await expect(mainSection).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('button', { name: 'Sektion S2' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Sektion 2', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: 'Vägg 4', exact: true })).toHaveCount(1);
-  await page.getByRole('button', { name: 'Sektion S2' }).click();
+  await page.getByRole('button', { name: 'Sektion 2', exact: true }).click();
   // En tillbyggnad har tre väggar.
   await expect(page.getByRole('button', { name: /^Vägg \d$/ })).toHaveCount(3);
 
@@ -95,12 +95,12 @@ test('bygger till huset och laddar ner ritningen', async ({ page }) => {
   expect(download.suggestedFilename()).toBe('ritning.pdf');
 
   // Man får bekräfta först, och kan ångra sig.
-  await page.getByRole('button', { name: 'Ta bort S2' }).click();
+  await page.getByRole('button', { name: 'Ta bort sektion 2' }).click();
   await page.getByRole('button', { name: 'Avbryt' }).click();
-  await expect(page.getByRole('heading', { name: 'Sektion S2' })).toBeVisible();
-  await page.getByRole('button', { name: 'Ta bort S2' }).click();
-  await page.getByRole('button', { name: 'Ja, ta bort S2' }).click();
-  await expect(page.getByRole('heading', { name: 'Sektion S2' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sektion 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ta bort sektion 2' }).click();
+  await page.getByRole('button', { name: 'Ja, ta bort sektion 2' }).click();
+  await expect(page.getByRole('heading', { name: 'Sektion 2' })).toHaveCount(0);
 });
 
 test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om', async ({ page }) => {
@@ -108,17 +108,17 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
   await page.goto('/');
   await openWall(page, 'Vägg 2');
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
   await page.getByLabel('Fönsterluckor').check();
   await page.getByLabel('Form').selectOption({ label: 'Rundbåge' });
 
   await openWall(page, 'Vägg 1');
   // Fönstret fälls ihop med sin vägg när en annan vägg öppnas.
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Lägg till dörr' }).click();
-  await expect(page.getByRole('heading', { name: 'Dörr D1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dörr 1' })).toBeVisible();
   // Fälls dörren ihop står väggen kvar öppen.
-  await page.getByRole('button', { name: 'Dörr D1' }).click();
+  await page.getByRole('button', { name: 'Dörr 1', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   // En dörr per vägg: knappen är avstängd och säger varför.
   await expect(page.getByRole('button', { name: 'Lägg till dörr' })).toBeDisabled();
@@ -130,14 +130,14 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
   await page.reload();
   // Fönster och dörrar ligger under väggen de sitter på.
   const houseSection = page.locator('[data-instance-id="S1"]');
-  await expect(houseSection.getByRole('heading', { level: 3, name: 'Dörr D1' })).toBeVisible();
+  await expect(houseSection.getByRole('heading', { level: 3, name: 'Dörr 1' })).toBeVisible();
   await openWall(page, 'Vägg 2');
-  await expect(houseSection.getByRole('heading', { level: 3, name: 'Fönster F1' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Dörr D1' })).toHaveCount(0);
+  await expect(houseSection.getByRole('heading', { level: 3, name: 'Fönster 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dörr 1' })).toHaveCount(0);
   // De syns bara när sektionen är utfälld; på toppnivån finns bara sektioner och Inställningar.
-  await page.getByRole('button', { name: 'Sektion S1' }).click();
-  await expect(page.getByRole('button', { name: 'Sektion S1' })).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('heading', { name: 'Fönster F1' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
 });
 
 test('öppnar fönstret när man trycker på det i 3D-vyn', async ({ page }) => {
@@ -146,13 +146,13 @@ test('öppnar fönstret när man trycker på det i 3D-vyn', async ({ page }) => 
   await openWall(page, 'Vägg 2');
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();
   // Fönstret stängs men sektionen blir kvar öppen, och vyn hinner rita innan man trycker mitt i fönsterhålet.
-  await page.getByRole('button', { name: 'Fönster F1' }).click();
-  await expect(page.getByRole('button', { name: 'Sektion S1' })).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('button', { name: 'Fönster F1' })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Fönster 1', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByLabel('Höjd över golvet')).toBeHidden();
   await waitForViewToSettle(page);
   await page.mouse.click(590, 520);
-  await expect(page.getByRole('button', { name: 'Fönster F1' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel('Höjd över golvet')).toBeVisible();
 });
 
@@ -175,11 +175,11 @@ test('fäller ut takets fält när man trycker på taket i 3D-vyn', async ({ pag
 test('öppnar sektionen och väggen när man trycker på väggen, även samma vägg igen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sektion S1' }).click();
-  await expect(page.getByRole('button', { name: 'Sektion S1' })).toHaveAttribute('aria-expanded', 'false');
+  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await waitForViewToSettle(page);
   await page.mouse.click(540, 660);
-  await expect(page.getByRole('button', { name: 'Sektion S1' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel(/^Längd/)).toBeVisible();
   const openWalls = page.getByRole('button', { name: /^Vägg \d$/, expanded: true });
   await expect(openWalls).toHaveCount(1);
@@ -197,7 +197,7 @@ test('ställer en sektion bredvid huset när den blir högre än väggen', async
   await openWall(page, 'Vägg 2');
   await expect(page.getByRole('button', { name: 'Lägg till sektion' })).toHaveCount(1);
   await page.getByRole('button', { name: 'Lägg till sektion' }).click();
-  await expect(page.getByRole('heading', { name: 'Sektion S2' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sektion 2' })).toBeVisible();
   // Högre än husets vägg blir den ett torn som står bredvid, i stället för ett fel.
   await openWall(page, 'Vägg 1');
   const wallHeight = page.getByLabel(/^Vägghöjd/);
@@ -339,7 +339,7 @@ test.describe('pekskärm', () => {
     await expect.poll(() => measureHeadingGap(page, /^Fönster/)).toBeLessThanOrEqual(HEADING_GAP_PX);
     await openWall(page, 'Vägg 2');
     await page.getByRole('button', { name: 'Lägg till sektion' }).click();
-    await expect.poll(() => measureHeadingGap(page, /^Sektion S2/)).toBeLessThanOrEqual(HEADING_GAP_PX);
+    await expect.poll(() => measureHeadingGap(page, /^Sektion 2/)).toBeLessThanOrEqual(HEADING_GAP_PX);
     await expect(page.getByRole('button', { name: 'Dölj konfiguration' })).toBeInViewport();
   });
 

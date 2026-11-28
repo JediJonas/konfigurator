@@ -1,6 +1,7 @@
 import type { Design, Instance } from '../model/design';
 import type { Domain } from '../model/domain';
-import { addChildInstance, listAncestorsFrom, nextInstanceId, updateInstance } from '../model/instanceTree';
+import { addChildInstance, listAncestorsFrom, updateInstance } from '../model/instanceTree';
+import { nextInstanceId } from '../model/instanceNumbering';
 import { pickInheritedParams } from '../model/paramForm';
 import { findObjectType, placeInstances } from '../pipeline/placeInstances';
 import type { MaxCountPerSocketRule, RuleViolation } from './rule';
@@ -76,7 +77,7 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
   // Objekttypen lägger själv de ärvda värdena på sina förslag, och får byta ut ett ärvt värde som inte går här.
   const findRelated = (typeId: string) => findInheritanceSource(design.root, parent.instance.id, typeId)?.params;
   const candidates = objectType.paramCandidates?.(socket, { thickness: design.material.thickness, socket }, inherited, findRelated) ?? [{ ...inherited }];
-  const id = nextInstanceId(design.root, objectType.instanceIdPrefix);
+  const id = nextInstanceId(design.root, parent.instance.id, objectType.id, objectType.instanceIdPrefix);
   const full = findFullCountRule(domain, parent.instance, socket, objectType);
   if (full) {
     const message = resolveLabel(full.messageKey);

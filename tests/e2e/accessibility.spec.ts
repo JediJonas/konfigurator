@@ -19,7 +19,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.goto('/');
     await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
     await page.getByRole('button', { name: 'Lägg till fönster' }).click();
-    await expect(page.getByRole('heading', { name: 'Fönster F1' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
     expect(await listAxeViolations(page)).toEqual([]);
   });
 

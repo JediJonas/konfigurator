@@ -197,7 +197,7 @@ describe('förslag på takkupa', () => {
   it('föreslår en kupa mitt på takfallet som går att bygga', () => {
     const proposal = proposeChild(designWithExtensions(), gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', objectTypeId: 'gb.dormer' });
     expect(proposal.violations).toEqual([]);
-    expect(proposal.instance.id).toBe('K1');
+    expect(proposal.instance.id).toBe('S1:K1');
     expect(proposal.instance.attachment?.u).toBe(0);
   });
 

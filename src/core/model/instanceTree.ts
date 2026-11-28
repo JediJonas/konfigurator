@@ -38,11 +38,3 @@ export function listAncestorsFrom(root: Instance, instanceId: string): Instance[
   }
   return [];
 }
-
-/** Nästa lediga id med prefixet, t.ex. S3 när S1 och S2 finns. */
-export function nextInstanceId(root: Instance, prefix: string): string {
-  const ids = new Set([root, ...listInstances(root)].map((instance) => instance.id));
-  let number = 1;
-  while (ids.has(`${prefix}${number}`)) number += 1;
-  return `${prefix}${number}`;
-}

@@ -6,12 +6,11 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   await page.goto('/');
   await openWall(page, 'Tak');
   await page.getByRole('button', { name: 'Lägg till takkupa på takfall mot vägg 2' }).click();
-  await expect(page.getByRole('heading', { name: 'Takkupa K1' })).toBeVisible();
-  await expect(page.getByText('Sitter på S1 · takfall mot vägg 2')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
   await expect(page.getByLabel('Läge längs taket (0 = mitten)')).toHaveValue('0');
   await expect(page.getByLabel(/^Avstånd från takfoten/)).toBeVisible();
   // Kupan sitter under Tak, inte som en egen sektion på toppnivån.
-  await expect(page.locator('[data-group-key="group.roof"]').getByRole('heading', { name: 'Takkupa K1' })).toBeVisible();
+  await expect(page.locator('[data-group-key="group.roof"]').getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
 
   // Fältet ger bara lägen där kupan har 15 mm helt tak mot takfoten.
   const eaveDistance = page.getByLabel(/^Avstånd från takfoten/);
@@ -24,19 +23,20 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   await expect(eaveDistance).toHaveValue(proposed);
 
   // En ny kupa får ett fönster i framväggen direkt, under kupan.
-  const dormer = page.locator('[data-instance-id="K1"]');
-  const dormerWindow = dormer.getByRole('button', { name: /^Fönster F\d+$/ });
+  const dormer = page.locator('[data-instance-id="S1:K1"]');
+  const dormerWindow = dormer.getByRole('button', { name: /^Fönster \d+$/ });
   await expect(dormerWindow).toBeVisible();
   await dormerWindow.click();
-  await expect(dormer.getByText(/^Sitter på K1 · kupans framvägg$/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Takkupa K1' })).toBeVisible();
+  // Fönstret i kupan räknas under kupan och har id:t S1:K1:F1 i ritningen.
+  await expect(page.locator('[data-instance-id="S1:K1:F1"]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
   await expect(dormer.getByRole('button', { name: 'Lägg till fönster' })).toBeVisible();
 
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).click()]);
   expect(download.suggestedFilename()).toBe('ritning.pdf');
-  await page.getByRole('button', { name: 'Ta bort K1' }).click();
-  await page.getByRole('button', { name: 'Ja, ta bort K1' }).click();
-  await expect(page.getByRole('heading', { name: 'Takkupa K1' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ta bort takkupa 1' }).click();
+  await page.getByRole('button', { name: 'Ja, ta bort takkupa 1' }).click();
+  await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toHaveCount(0);
 });
 
 async function openWall(page: Page, name: string) {

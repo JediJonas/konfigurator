@@ -76,7 +76,7 @@ describe('sparade hus', () => {
     useDesignStore.getState().setParam('S1', 'isRoofTurned', true);
     useDesignStore.getState().setParam('S1', 'wallHeight', 90);
     const design = useDesignStore.getState().design;
-    expect(findInstance(design.root, 'K1')?.attachment?.socketId).toBe('roof-front');
+    expect(findInstance(design.root, 'S1:K1')?.attachment?.socketId).toBe('roof-front');
     expect(() => evaluateDesign(design, gingerbreadDomain, (key) => key)).not.toThrow();
   });
 
