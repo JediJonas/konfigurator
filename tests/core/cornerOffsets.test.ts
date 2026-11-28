@@ -38,11 +38,5 @@ describe('shiftIntoCorners', () => {
     it('lämnar sträckan där den är utan kantens riktning, som förut', () => {
       expect(shiftIntoCorners(segment, backToBack, () => otherNormal, { radius: 2 })).toEqual([segment]);
     });
-
-    it('tar bort en bit som inte kan ligga där, men bara för rygg mot rygg', () => {
-      const isBlocked = () => true;
-      expect(shiftIntoCorners(segment, backToBack, () => otherNormal, { radius: 2, edgeOutward, isBlocked })).toEqual([]);
-      expect(shiftIntoCorners(segment, vec3(1, 0, 0), () => otherNormal, { radius: 2, edgeOutward, isBlocked })).toHaveLength(1);
-    });
   });
 });

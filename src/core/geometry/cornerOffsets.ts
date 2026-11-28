@@ -19,8 +19,6 @@ export interface CornerShiftOptions {
    * hörnet ligger då vid kanten av ytan som möts, och strängen flyttas ut från kanten.
    */
   edgeOutward?: Vec3;
-  /** Sant där en sträng inte kan ligga, t.ex. instängd i huset; en sådan bit av ett rygg mot rygg-hörn tas bort. */
-  isBlocked?: (point: Vec3) => boolean;
 }
 
 /**
@@ -35,7 +33,7 @@ export interface CornerShiftOptions {
  *
  * Ligger delens yta rygg mot rygg med den andra ytan (skalärprodukt nära −1) tar de två flyttarna ut
  * varandra, och hörnet är där delens kant slutar mot den andra ytan: då flyttas strängen ut från
- * kanten (`edgeOutward`) i stället, och en bit som inte kan ligga där (`isBlocked`) tas bort.
+ * kanten (`edgeOutward`) i stället.
  */
 export function shiftIntoCorners(segment: Segment3, ownerNormal: Vec3, findOtherNormal: (point: Vec3) => Vec3 | undefined, options: CornerShiftOptions): Segment3[] {
   const { radius } = options;
@@ -56,7 +54,7 @@ export function shiftIntoCorners(segment: Segment3, ownerNormal: Vec3, findOther
     const shift = offsets[first];
     const [start, end] = [pointAt(first / count), pointAt(index / count)];
     const piece = shift ? { start: add(start, shift.vector), end: add(end, shift.vector) } : { start, end };
-    if (!(shift?.isBackToBack && options.isBlocked?.(lerp(piece.start, piece.end, 0.5)))) pieces.push(piece);
+    pieces.push(piece);
     first = index;
   }
   return pieces;
