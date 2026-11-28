@@ -83,6 +83,13 @@ describe('länk till ett hus', () => {
     expect(opened?.design.root.children[0]?.children[0]?.params).toEqual({ mullions: 'four' });
   });
 
+  it('behåller Tre rutor i länken', async () => {
+    const design = simpleHousePreset.create();
+    design.root.children[0]?.children.push({ id: 'S1:F1', type: 'gb.window', params: { mullions: 'three' }, attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 }, children: [] });
+    const opened = await readHouseLink(new URL(await createHouseLink(PAGE_URL, { design }, gingerbreadDomain)).hash, gingerbreadDomain);
+    expect(opened?.design.root.children[0]?.children[0]?.params).toEqual({ mullions: 'three' });
+  });
+
   it('har kamerans vinkel med i länken, avrundad till hela millimeter', async () => {
     const view = { position: [260.4, 229.6, 340] as [number, number, number], target: [0, 70.2, -0.4] as [number, number, number] };
     const withName = await readHouseLink(new URL(await createHouseLink(PAGE_URL, { design: createFurnishedHouse(), name: 'Kyrkan', view }, gingerbreadDomain)).hash, gingerbreadDomain);

@@ -131,15 +131,17 @@ function ellipseOutline(radiusX: Mm, radiusY: Mm, centerY: Mm): Vec2[] {
 }
 
 /** Spröjsen: inga, eller så många rutor som öppningen delas i. */
-export const MULLION_STYLES = ['none', 'two', 'four', 'six'] as const;
+export const MULLION_STYLES = ['none', 'two', 'three', 'four', 'six'] as const;
 export type MullionStyle = (typeof MULLION_STYLES)[number];
 
 /**
- * Rutornas rutnät: två rutor har en lodrät spröjs i mitten, fyra ett kors och
- * sex en lodrät spröjs och två vågräta, så att rutorna blir stående (ägarens val av antal).
+ * Rutornas rutnät: två rutor har en lodrät spröjs i mitten, tre två vågräta så
+ * att rutorna ligger ovanpå varandra, fyra ett kors och sex en lodrät spröjs och
+ * två vågräta, så att rutorna blir stående (ägarens val av antal).
  */
 const PANE_GRIDS: Record<Exclude<MullionStyle, 'none'>, { columns: number; rows: number }> = {
   two: { columns: 2, rows: 1 },
+  three: { columns: 1, rows: 3 },
   four: { columns: 2, rows: 2 },
   six: { columns: 2, rows: 3 },
 };
