@@ -5,14 +5,18 @@ import { length3, subtract3 } from './vector';
 const MIN_TURN_DEGREES = 25;
 /** Så stor del av en sträcka som högst används till rundningen, så att två hörn intill varandra inte äter upp sträckan. */
 const MAX_SHARE_OF_LEG = 0.45;
+/** Sträckorna intill en topp ska vara minst så här många gånger radien, så att små toppar, t.ex. på ett spetsbågefönster, lämnas som de är. */
+const MIN_LEG_RADII = 4;
 /** Antal bitar en rundning delas i. */
 const ROUND_STEPS = 4;
 
 /**
- * Rundar hörnen på en linje: varje skarp sväng byts mot en mjuk kurva som
- * börjar `radius` före hörnet och slutar `radius` efter det (kortare om
- * sträckan inte räcker). Ändarna ligger kvar, och en sluten linje rundas
- * också där den börjar.
+ * Rundar topparna på en linje, t.ex. taknocken sedd från gaveln (ägarens
+ * önskan, bara där): en skarp topp, där båda sträckorna går nedåt (y är upp),
+ * byts mot en mjuk kurva som börjar `radius` före toppen och slutar `radius`
+ * efter den (kortare om sträckan inte räcker). Andra hörn, t.ex. runt
+ * fönster och dörrar, lämnas skarpa. Ändarna ligger kvar, och en sluten
+ * linje rundas också där den börjar.
  */
 export function roundLineCorners(line: readonly Vec3[], radius: Mm): Vec3[] {
   if (line.length < 3 || radius <= 0) return [...line];
@@ -31,11 +35,13 @@ export function roundLineCorners(line: readonly Vec3[], radius: Mm): Vec3[] {
   return isClosed ? [...result, result[0] as Vec3] : result;
 }
 
-/** Punkterna som ersätter hörnet `corner`, eller hörnet självt när svängen är liten. */
+/** Punkterna som ersätter hörnet `corner`, eller hörnet självt när det inte är en tydlig topp. */
 function roundCorner(before: Vec3, corner: Vec3, after: Vec3, radius: Mm): Vec3[] {
   const [toBefore, toAfter] = [subtract3(before, corner), subtract3(after, corner)];
   const [lengthBefore, lengthAfter] = [length3(toBefore), length3(toAfter)];
   if (lengthBefore === 0 || lengthAfter === 0) return [corner];
+  const isPeak = before.y < corner.y && after.y < corner.y;
+  if (!isPeak || Math.min(lengthBefore, lengthAfter) < MIN_LEG_RADII * radius) return [corner];
   const cosine = (toBefore.x * toAfter.x + toBefore.y * toAfter.y + toBefore.z * toAfter.z) / (lengthBefore * lengthAfter);
   const turnDegrees = 180 - (Math.acos(Math.max(-1, Math.min(1, cosine))) * 180) / Math.PI;
   if (turnDegrees < MIN_TURN_DEGREES) return [corner];

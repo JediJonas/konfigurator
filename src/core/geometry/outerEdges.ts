@@ -38,7 +38,7 @@ export interface OuterEdgeOptions {
    * kanten och ovanför framsidan, så att den ligger kant i kant med delen.
    */
   holeMargin: Mm;
-  /** Hörnen på linjerna rundas så här mycket; utan värde rundas de inte. */
+  /** Topparna på linjerna, t.ex. taknocken, rundas så här mycket; utan värde rundas de inte. */
   cornerRadius?: Mm;
 }
 
