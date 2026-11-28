@@ -142,6 +142,8 @@ function buildDoorLeaf(instanceId: string, leaf: DoorLeaf, thickness: Mm): Part 
     transform: doorLeafTransform(leaf, thickness),
     buildStep: BUILD_STEP.details,
     hasSeparateEdgeBead: true,
+    // Bladet med gångjärnet till höger är spegelvänt, så dess utsida är baksidan.
+    isEdgeBeadOnBack: leaf.hinge === 'right',
   };
 }
 

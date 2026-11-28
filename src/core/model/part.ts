@@ -44,6 +44,8 @@ export interface Part {
    * ligger kvar där delens kant är. Gäller t.ex. ett dörrblad.
    */
   hasSeparateEdgeBead?: boolean;
+  /** Sant när den separata randen ligger på baksidan (z = 0) i stället för framsidan, t.ex. på ett dörrblad som är spegelvänt. */
+  isEdgeBeadOnBack?: boolean;
   /**
    * Fältgruppen i objektets parametrar som styr delen, t.ex. taket. Trycker man
    * på delen i 3D-vyn öppnas den gruppen.

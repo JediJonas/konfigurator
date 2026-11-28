@@ -179,4 +179,11 @@ describe('del med hasSeparateEdgeBead', () => {
     expect(leftEdge.every((point) => Math.abs(point.y - 30) < 1e-6 || Math.abs(point.y - 50) < 1e-6)).toBe(true);
     expect(Math.max(...leafPoints.map((point) => point.x))).toBeCloseTo(51, 6);
   });
+
+  it('lägger randen på baksidan när delen har isEdgeBeadOnBack', () => {
+    const leaf = { ...plate('leaf', rectangle(0, 0, 20, 40), { hasInsideAtZero: true }), hasSeparateEdgeBead: true, isEdgeBeadOnBack: true };
+    const front = { ...leaf, isEdgeBeadOnBack: false };
+    expect(edges([leaf]).flat().every((point) => Math.abs(point.z) < 1e-9)).toBe(true);
+    expect(edges([front]).flat().every((point) => Math.abs(point.z - THICKNESS_MM) < 1e-9)).toBe(true);
+  });
 });
