@@ -65,6 +65,15 @@ describe('ytterkanter', () => {
     expect(verticalPlacesNear(edges([wallA, wallB]), vec3(50 + THICKNESS_MM + HOLE_MARGIN_MM, 0, THICKNESS_MM + HOLE_MARGIN_MM), 0.5)).toHaveLength(1);
   });
 
+  it('ger hörnet där en del ligger rygg mot rygg mot en annan en kant ut från kanten, inte inbäddad mellan delarna', () => {
+    // Remsan (z 0–4) har sin utsida mot z = 4; bakväggen (z 4–8) har sin utsida mot z = 4 och slutar vid x = 45, där remsan fortsätter.
+    const strip = plate('strip', rectangle(41, 10, 29, 50));
+    const backWall = plate('back', rectangle(0, 10, 90, 50), { transform: basisMatrix(vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(45, 0, 2 * THICKNESS_MM)) });
+    const corner = vec3(45 + HOLE_MARGIN_MM, 0, THICKNESS_MM + HOLE_MARGIN_MM);
+    // Strängen ligger an mot båda ytorna: en strängradie ut från bakväggens ände och från remsans yta.
+    expect(verticalPlacesNear(edges([strip, backWall]), corner, 0.5)).toHaveLength(1);
+  });
+
   it('ger en fog mellan två delar som möts kant mot kant en kant', () => {
     const lines = edges([plate('A', rectangle(0, 10, 50, 50)), plate('B', rectangle(50, 10, 50, 50))]);
     expect(verticalPlacesNear(lines, vec3(50, 0, THICKNESS_MM))).toHaveLength(1);
