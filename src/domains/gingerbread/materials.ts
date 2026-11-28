@@ -13,7 +13,7 @@ export const GINGERBREAD_DOUGH: Material = {
 const ICING_MERGE_DISTANCE_MM = MULLION_WIDTH_MM + 2;
 
 /** Topparna på kristyren, t.ex. taknocken, rundas lite (ägarens önskan). */
-const ICING_CORNER_RADIUS_MM = 3;
+const ICING_CORNER_RADIUS_MM = 6;
 
 /** Kristyr som spritsas längs ytterkanterna; visas bara i 3D-vyn. */
 export const ICING: EdgeBead = {

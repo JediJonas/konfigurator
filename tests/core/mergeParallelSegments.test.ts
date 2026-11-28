@@ -34,14 +34,28 @@ describe('skarvar', () => {
     expect(cornerLine?.every((point) => point.x === 0 && point.z === 0)).toBe(true);
   });
 
-  it('drar inte ut raka ändar till en punkt i luften där tre kanter möts', () => {
-    // Två takkanter slutar var sin sida om nocken, 2,8 mm från den. De lämnas där de är och knyts till nockens ände med korta strängar.
+  it('låter två takkanter mötas i en topp över nocken som en obruten linje och knyter nocken till den', () => {
+    // Två takkanter slutar var sin sida om nocken, 2,8 mm från den. De möts i en topp, och nockens ände knyts till toppen.
     const ridge = [vec3(0, 112.8, -188), vec3(0, 112.8, -100)];
     const left = [vec3(-45.7, 70, -188), vec3(-2.8, 112.8, -188)];
     const right = [vec3(2.8, 112.8, -188), vec3(45.7, 70, -188)];
     const lines = joinEdgeLines([ridge, left, right], MERGE_DISTANCE_MM);
-    expect(lines.flat().every((point) => point.y <= 112.8 + 1e-9)).toBe(true);
-    expect(lines.some((line) => line.length === 2 && line.every((point) => point.y === 112.8 && point.z === -188))).toBe(true);
+    const gable = lines.find((line) => line.length === 3);
+    expect(gable?.[0]).toEqual(left[0]);
+    expect(gable?.[2]).toEqual(right[1]);
+    // Toppen ligger mitt över nocken, där kanternas linjer skär varandra, och kanternas riktning är kvar.
+    expect(gable?.[1]?.x).toBeCloseTo(0, 6);
+    expect(gable?.[1]?.y).toBeGreaterThan(112.8);
+    const slope = ((gable?.[1]?.y ?? 0) - 70) / ((gable?.[1]?.x ?? 0) + 45.7);
+    expect(slope).toBeCloseTo((112.8 - 70) / (-2.8 + 45.7), 6);
+  });
+
+  it('drar inte ut raka ändar till en punkt i luften där en kant är vågrät', () => {
+    const wall = [vec3(0, 0, 0), vec3(0, 100, 0)];
+    const eave = [vec3(1.2, 102, -3), vec3(40, 102, -3)];
+    const other = [vec3(1.2, 102, -3), vec3(1.2, 102, 40)];
+    const lines = joinEdgeLines([wall, eave, other], MERGE_DISTANCE_MM);
+    expect(lines.flat().every((point) => point.y <= 102 + 1e-9)).toBe(true);
   });
 
   it('möts i skärningspunkten där två raka kanter korsar varandra', () => {

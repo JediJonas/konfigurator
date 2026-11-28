@@ -5,6 +5,8 @@ import { length3, subtract3 } from './vector';
 const SAME_POINT_MM = 0.5;
 /** Två punkter närmare än så här räknas som samma när en kedja sätts ihop. */
 const IDENTICAL_POINT_MM = 1e-6;
+/** En topp ska ha kanterna minst så här mycket lägre i andra änden, så att en vågrät kant inte räknas. */
+const PEAK_MIN_DROP_MM = 1;
 /** Två raka kanter möts där deras linjer kommer närmast, om ändarna då flyttas högst så här mycket. */
 const MAX_MEETING_SHIFT_MM = 10;
 /** Två raka kanter räknas som skärande om linjerna går så här nära varandra, t.ex. två kanter i ett hörn. */
@@ -38,22 +40,28 @@ export function joinEdgeLines(lines: readonly Vec3[][], joinDistance: Mm): Vec3[
   // Raka ändar där flera kanter möts lämnas där de är och knyts till mitten med en kort sträng.
   const settledEnds = new Set<Vec3>();
   const bridges: Vec3[][] = [];
+  const joinedGroups: LineEnd[][] = [];
   for (const group of groups) {
-    const center = averageOf(group.map((end) => end.point));
-    const target = findStraightMeetingPoint(group, usable) ?? center;
+    const peak = group.length > 2 ? findPeak(group, usable) : undefined;
+    // En topp, t.ex. två takkanter som möts i nocken sedd från gaveln, blir en obruten linje med toppen i skärningspunkten; övriga ändar knyts till den.
+    const center = peak?.point ?? averageOf(group.map((end) => end.point));
+    const target = peak?.point ?? findStraightMeetingPoint(group, usable) ?? center;
     for (const end of group) {
       const line = usable[end.lineIndex] as Vec3[];
       const endIndex = end.isStart ? 0 : line.length - 1;
+      const isInPeak = peak?.ends.includes(end) === true;
       if (line.length !== 2) line[endIndex] = target;
       // Där flera kanter möts, t.ex. två takkanter och nocken, ligger de redan så nära att strängarna rör vid varandra: en rak kant lämnas där den är, i stället för att dras ut till en punkt i luften.
-      else if (group.length === 2) line[endIndex] = moveAlongLine(line[end.isStart ? 1 : 0] as Vec3, end.point, target);
+      else if (group.length === 2 || isInPeak) line[endIndex] = moveAlongLine(line[end.isStart ? 1 : 0] as Vec3, end.point, target);
       else if (group.length > 2) {
         settledEnds.add(end.point);
-        if (length3(subtract3(end.point, center)) > IDENTICAL_POINT_MM) bridges.push([end.point, center]);
+        // Vid en topp ligger nockens ände redan under den rundade toppen; en sträng upp till toppens spets skulle sticka upp ovanför den.
+        if (!peak && length3(subtract3(end.point, center)) > IDENTICAL_POINT_MM) bridges.push([end.point, center]);
       }
     }
+    joinedGroups.push(peak ? peak.ends : group);
   }
-  const chains = chainLines(usable, groups);
+  const chains = chainLines(usable, joinedGroups);
   snapLooseEnds(chains, joinDistance, settledEnds);
   return [...chains, ...bridges];
 }
@@ -82,6 +90,27 @@ function snapLooseEnds(chains: Vec3[][], distance: Mm, settledEnds: ReadonlySet<
       if (nearest && nearest.gap > SAME_POINT_MM) chain[endIndex] = moveAlongLine(neighbor, end, nearest.point);
     }
   });
+}
+
+/**
+ * Två raka kanter i gruppen som möts i en topp: de skär varandra i en punkt
+ * och båda andra ändarna ligger lägre (y är upp), t.ex. de två takkanterna på
+ * var sin sida om nocken. Ger paret och punkten där de möts.
+ */
+function findPeak(group: readonly LineEnd[], lines: readonly Vec3[][]): { ends: LineEnd[]; point: Vec3 } | undefined {
+  let best: { ends: LineEnd[]; point: Vec3; shift: Mm } | undefined;
+  group.forEach((first, index) => {
+    for (const second of group.slice(index + 1)) {
+      const [lineA, lineB] = [lines[first.lineIndex] as Vec3[], lines[second.lineIndex] as Vec3[]];
+      const point = findCrossingPoint(lineA, lineB);
+      if (!point || first.lineIndex === second.lineIndex) continue;
+      const others = [lineA[first.isStart ? 1 : 0] as Vec3, lineB[second.isStart ? 1 : 0] as Vec3];
+      const isPeak = others.every((other) => other.y < point.y - PEAK_MIN_DROP_MM);
+      const shift = Math.max(length3(subtract3(point, first.point)), length3(subtract3(point, second.point)));
+      if (isPeak && shift <= MAX_MEETING_SHIFT_MM && (!best || shift < best.shift)) best = { ends: [first, second], point, shift };
+    }
+  });
+  return best;
 }
 
 /**
