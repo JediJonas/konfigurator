@@ -166,3 +166,15 @@ describe('ytterkanter på framsidan hålls för sig', () => {
     expect(Math.min(...loop.map((point) => point.x))).toBeCloseTo(60 + HOLE_MARGIN_MM, 6);
   });
 });
+
+describe('del med hasSeparateEdgeBead', () => {
+  it('låter en rand ligga kvar på delens kant även när hålets rand går intill', () => {
+    // Bladet står i hålets plan med sin kant 1 mm från hålets rand: de slås inte ihop.
+    const wall = plate('wall', rectangle(0, 0, 100, 80), { holes: [rectangle(40, 20, 20, 40)] });
+    const leaf = { ...plate('leaf', rectangle(41, 20, 18, 40), { hasInsideAtZero: false }), hasSeparateEdgeBead: true };
+    const lines = edges([wall, leaf]);
+    const leafLines = lines.filter((line) => line.every((point) => point.x >= 41 - 1e-9 && point.x <= 59 + 1e-9));
+    expect(leafLines.length).toBeGreaterThan(0);
+    expect(Math.min(...leafLines.flat().map((point) => point.x))).toBeCloseTo(41, 6);
+  });
+});

@@ -35,18 +35,27 @@ export function joinEdgeLines(lines: readonly Vec3[][], joinDistance: Mm): Vec3[
   const exact = clusterEnds(ends, SAME_POINT_MM);
   const free = exact.filter((group) => group.length === 1).map((group) => group[0] as LineEnd);
   const groups = [...exact.filter((group) => group.length > 1), ...clusterEnds(free, joinDistance)];
+  // Raka ändar där flera kanter möts lämnas där de är och knyts till mitten med en kort sträng.
+  const settledEnds = new Set<Vec3>();
+  const bridges: Vec3[][] = [];
   for (const group of groups) {
     const center = averageOf(group.map((end) => end.point));
     const target = findStraightMeetingPoint(group, usable) ?? center;
     for (const end of group) {
       const line = usable[end.lineIndex] as Vec3[];
       const endIndex = end.isStart ? 0 : line.length - 1;
-      line[endIndex] = line.length === 2 ? moveAlongLine(line[end.isStart ? 1 : 0] as Vec3, end.point, target) : target;
+      if (line.length !== 2) line[endIndex] = target;
+      // Där flera kanter möts, t.ex. två takkanter och nocken, ligger de redan så nära att strängarna rör vid varandra: en rak kant lämnas där den är, i stället för att dras ut till en punkt i luften.
+      else if (group.length === 2) line[endIndex] = moveAlongLine(line[end.isStart ? 1 : 0] as Vec3, end.point, target);
+      else if (group.length > 2) {
+        settledEnds.add(end.point);
+        if (length3(subtract3(end.point, center)) > IDENTICAL_POINT_MM) bridges.push([end.point, center]);
+      }
     }
   }
   const chains = chainLines(usable, groups);
-  snapLooseEnds(chains, joinDistance);
-  return chains;
+  snapLooseEnds(chains, joinDistance, settledEnds);
+  return [...chains, ...bridges];
 }
 
 /**
@@ -54,11 +63,12 @@ export function joinEdgeLines(lines: readonly Vec3[][], joinDistance: Mm): Vec3[
  * annan linje inom avståndet, så att t.ex. väggens hörn når upp till takets
  * kant i stället för att sluta en bit under.
  */
-function snapLooseEnds(chains: Vec3[][], distance: Mm): void {
+function snapLooseEnds(chains: Vec3[][], distance: Mm, settledEnds: ReadonlySet<Vec3>): void {
   chains.forEach((chain, chainIndex) => {
     if (chain.length < 2 || chain[0] === chain[chain.length - 1]) return;
     for (const endIndex of [0, chain.length - 1]) {
       const end = chain[endIndex] as Vec3;
+      if (settledEnds.has(end)) continue;
       let nearest: { point: Vec3; gap: Mm } | undefined;
       chains.forEach((other, otherIndex) => {
         if (otherIndex === chainIndex) return;

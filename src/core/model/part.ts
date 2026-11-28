@@ -39,6 +39,12 @@ export interface Part {
    */
   hasEdgeBeadOnFront?: boolean;
   /**
+   * Sant när delens kristyr läggs först och hålls för sig: den slås inte ihop
+   * med och knyts inte till andra kanter, t.ex. runt hålet delen sitter i, och
+   * ligger kvar där delens kant är. Gäller t.ex. ett dörrblad.
+   */
+  hasSeparateEdgeBead?: boolean;
+  /**
    * Fältgruppen i objektets parametrar som styr delen, t.ex. taket. Trycker man
    * på delen i 3D-vyn öppnas den gruppen.
    */
