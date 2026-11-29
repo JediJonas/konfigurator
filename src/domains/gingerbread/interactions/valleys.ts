@@ -326,21 +326,21 @@ function reachingWallRegions(part: Part, slabs: readonly HostRoofSlab[], walls: 
  * Skåran i värdens tak (ägarens önskan): där tillbyggnadens väggar går upp över
  * värdens vägg tas en långsmal rektangel längst ner i takskivan bort, med ett
  * rakt snitt på varje sida, så att väggarna får plats. Takskivan är hel mellan
- * väggarna högre upp. Skåran är lika bred som väggarnas ytterkant och lika
- * djup som tillbyggnadens takutsprång plus väggtjockleken, räknat från värdens vägg.
+ * väggarna högre upp. Skåran tar bara bort värdens takutsprång där tillbyggnaden
+ * sitter, så att den kommer intill väggen: lika bred som väggarnas ytterkant och
+ * från värdens vägg och utåt.
  */
 function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
   const outward = socket.frame.normal;
   const origin = transformPoint(extension.matrix, vec3(0, 0, 0));
   const across = subtract3(transformPoint(extension.matrix, vec3(1, 0, 0)), origin);
-  const { thickness } = extension.context;
   const halfWidth = Number(extension.params.width) / 2;
   const reverse = vec3(-across.x, -across.y, -across.z);
   const inward = vec3(-outward.x, -outward.y, -outward.z);
   const sides = [
     { normal: across, offset: dot3(across, origin) + halfWidth },
     { normal: reverse, offset: dot3(reverse, origin) + halfWidth },
-    { normal: inward, offset: dot3(inward, socket.frame.origin) + thickness + Number(extension.params.eaveOverhang) },
+    { normal: inward, offset: dot3(inward, socket.frame.origin) },
   ];
   return removeRegionsKeepingPieces(part, [regionThroughPart(part, sides)]);
 }
