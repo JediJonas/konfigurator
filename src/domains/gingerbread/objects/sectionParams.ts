@@ -14,16 +14,20 @@ const ROOFS_WITH_GABLE_OVERHANG: readonly RoofType[] = ['gable', 'shed', 'mansar
 export const STANDARD_ROOF_PITCH_DEGREES = 45;
 /** Lutningen ett pulpettak får när man väljer det (ägarens val); sadeltakets 45° blir för brant. */
 export const SHED_ROOF_PITCH_DEGREES = 15;
+/** Standardlutningen för tornspirorna; schemats standardvärde. */
+export const STANDARD_SPIRE_PITCH_DEGREES = 70;
 /**
- * Lutningen som sätts när man väljer en taktyp med lutning (ägarens val): varje
- * taktyp får sin egen, så att t.ex. ett sadeltak inte behåller pulpettakets 15°.
- * Tak utan `roofPitch` (platt tak, tornspiror) sätter inget.
+ * Lutningen som sätts när man väljer en taktyp (ägarens val): varje taktyp får
+ * sin egen, så att t.ex. ett sadeltak inte behåller pulpettakets 15°.
+ * Tornspirorna har ett eget fält, `spirePitch`. Platt tak sätter inget.
  */
 export const ROOF_VALUES_WHEN_CHOSEN = {
   gable: { roofPitch: STANDARD_ROOF_PITCH_DEGREES },
   shed: { roofPitch: SHED_ROOF_PITCH_DEGREES },
   hip: { roofPitch: STANDARD_ROOF_PITCH_DEGREES },
   mansard: { roofPitch: STANDARD_ROOF_PITCH_DEGREES },
+  spire4: { spirePitch: STANDARD_SPIRE_PITCH_DEGREES },
+  spire8: { spirePitch: STANDARD_SPIRE_PITCH_DEGREES },
 } as const;
 
 /** Fältgruppen för taket; takets delar pekar på den. */
@@ -66,7 +70,7 @@ export const sectionParams = z.object({
     .max(150)
     .default(40)
     .meta({ labelKey: 'param.mansardBreakHeight', unit: 'mm', step: 5, visibleWhen: { roof: ['mansard'] }, ...roofField }),
-  spirePitch: z.number().min(45).max(80).default(70).meta({ labelKey: 'param.spirePitch', unit: '°', step: 1, visibleWhen: { roof: SPIRES }, ...roofField }),
+  spirePitch: z.number().min(45).max(80).default(STANDARD_SPIRE_PITCH_DEGREES).meta({ labelKey: 'param.spirePitch', unit: '°', step: 1, visibleWhen: { roof: SPIRES }, ...roofField }),
   rimHeight: z.number().min(5).max(40).default(15).meta({ labelKey: 'param.rimHeight', unit: 'mm', step: 1, visibleWhen: { roof: ['flat'] }, ...roofField }),
   eaveOverhang: z
     .number()

@@ -7,7 +7,7 @@ import { proposeChild } from '../../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../../src/domains/gingerbread';
 import { SECTION_TYPE_ID } from '../../../src/domains/gingerbread/objects/section';
 import { dormerParams } from '../../../src/domains/gingerbread/objects/dormer/dormerParams';
-import { SHED_ROOF_PITCH_DEGREES, STANDARD_ROOF_PITCH_DEGREES, sectionParams } from '../../../src/domains/gingerbread/objects/sectionParams';
+import { SHED_ROOF_PITCH_DEGREES, STANDARD_ROOF_PITCH_DEGREES, STANDARD_SPIRE_PITCH_DEGREES, sectionParams } from '../../../src/domains/gingerbread/objects/sectionParams';
 import { simpleHousePreset } from '../../../src/domains/gingerbread/presets/simpleHouse';
 
 /** Ursprungsläget med en föreslagen tillbyggnad (sadeltak 45°) på främre gaveln. */
@@ -72,6 +72,11 @@ describe('byte av taktyp med en ärvd lutning', () => {
   it('rör inte lutningen när man väljer ett tak utan lutning', () => {
     const shed = setExtensionParam(startWithFrontExtension(), 'roof', 'shed');
     expect(paramsOf(setExtensionParam(shed, 'roof', 'flat'))).toMatchObject({ roof: 'flat', roofPitch: SHED_ROOF_PITCH_DEGREES });
+  });
+
+  it('ger tornspiran sin egen lutning när man byter antal sidor', () => {
+    const spire = setExtensionParam(setExtensionParam(startWithFrontExtension(), 'roof', 'spire4'), 'spirePitch', 55);
+    expect(paramsOf(setExtensionParam(spire, 'roof', 'spire8'))).toMatchObject({ roof: 'spire8', spirePitch: STANDARD_SPIRE_PITCH_DEGREES });
   });
 
   it('ändrar bara fältet när ett tal ändras', () => {
