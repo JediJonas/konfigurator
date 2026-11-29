@@ -17,6 +17,7 @@ import { PickAreaMesh } from './PickAreaMesh';
 import type { SelectionHighlight } from '../ui/selectionHighlight';
 import { lightPositionForView } from './viewerLight';
 import { cameraPositionOutsideParts, prepareClearanceParts } from './cameraClearance';
+import { levelCameraHorizon } from './levelHorizon';
 import type { ClearancePart } from './cameraClearance';
 import type { CaptureOverview } from './OverviewCapture';
 import { OverviewCapture, VIEWER_LIGHT_NAME } from './OverviewCapture';
@@ -115,6 +116,7 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
       ))}
       <OverviewCapture partsRef={partsRef} captureRef={captureRef} />
       <CameraClearance parts={parts} />
+      <HorizonLeveling />
       <OrbitControls
         makeDefault
         target={CAMERA_TARGET_MM}
@@ -158,6 +160,26 @@ function CameraClearance({ parts }: { parts: Part[] }) {
     controls.addEventListener('change', keepOutside);
     return () => controls.removeEventListener('change', keepOutside);
   }, [controls, camera, clearanceParts, invalidate]);
+  return null;
+}
+
+/**
+ * Håller horisonten vågrät: varje gång vyn ändras, t.ex. när man scrollar
+ * mitt i Centreras glidning, rättas kameran om den har börjat luta.
+ */
+function HorizonLeveling() {
+  const controls = useThree((state) => state.controls) as unknown as OrbitControlsLike | null;
+  const camera = useThree((state) => state.camera);
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    if (!controls) return;
+    const keepLevel = () => {
+      if (levelCameraHorizon(camera, controls.target)) invalidate();
+    };
+    controls.addEventListener('change', keepLevel);
+    return () => controls.removeEventListener('change', keepLevel);
+  }, [controls, camera, invalidate]);
   return null;
 }
 

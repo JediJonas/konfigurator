@@ -5,6 +5,7 @@ import type { RefObject } from 'react';
 import type { PerspectiveCamera, Vector3 } from 'three';
 import type { Part } from '../../core/model/part';
 import { COVERS_VIEW_ATTRIBUTE, fitCameraToParts } from './cameraFit';
+import { WORLD_UP } from './levelHorizon';
 import type { CameraView } from '../state/cameraView';
 import { useCameraView } from '../state/cameraView';
 import type { ViewRequest } from '../state/designStore';
@@ -74,6 +75,8 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
 /**
  * Glider till läget där huset fyller bilden med en liten marginal
  * (`fitCameraToParts`). Ramen ställer bara in kamerans när- och fjärrgräns.
+ * Upp-riktningen anges, så att glidningen slutar med vågrät horisont även
+ * om kameran lutade när den började.
  */
 function fitToParts(bounds: ReturnType<typeof useBounds>, parts: Part[], camera: PerspectiveCamera, canvas: HTMLCanvasElement): void {
   bounds.refresh().clip();
@@ -89,7 +92,7 @@ function fitToParts(bounds: ReturnType<typeof useBounds>, parts: Part[], camera:
     return;
   }
   const { position, target } = fitted;
-  bounds.moveTo([position.x, position.y, position.z]).lookAt({ target: [target.x, target.y, target.z] });
+  bounds.moveTo([position.x, position.y, position.z]).lookAt({ target: [target.x, target.y, target.z], up: [...WORLD_UP] });
 }
 
 /**
