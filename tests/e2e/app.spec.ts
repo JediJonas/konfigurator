@@ -155,7 +155,7 @@ test('öppnar fönstret när man trycker på det i 3D-vyn', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByLabel('Höjd över golvet')).toBeHidden();
   await waitForViewToSettle(page);
-  await page.mouse.click(670, 505);
+  await page.mouse.click(645, 495);
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel('Höjd över golvet')).toBeVisible();
 });

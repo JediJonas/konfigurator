@@ -8,7 +8,7 @@ import type { Part } from '../../core/model/part';
  * höjd på varje sida (ägarens önskan: närmare än förut men med lite luft i kanterna).
  * Den räknas från kanten av den fria ytan, innanför knapparna och tipset ovanpå vyn.
  */
-export const FIT_MARGIN_SHARE = 0.05;
+export const FIT_MARGIN_SHARE = 0.1;
 /** Varv där siktpunkten flyttas i sidled så att huset hamnar mitt i den fria ytan. */
 const CENTERING_ROUNDS = 6;
 /** Riktningar närmare lodrätt än så här ger ingen säker sidled. */
