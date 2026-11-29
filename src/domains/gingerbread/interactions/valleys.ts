@@ -10,7 +10,6 @@ import { regionOnPart, regionThroughPart, removeRegionsFromPart, removeRegionsKe
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
-import { OPENING_INSET_MM } from '../objects/sectionSockets';
 import { WALL_SURFACE } from '../socketKinds';
 
 /** En del räknas som upprätt (vägg eller takkant) när normalen nästan saknar höjd. */
@@ -88,9 +87,8 @@ export const valleyResolver: InteractionResolver = {
         return clipped ? [clipped] : [];
       };
       const own = new Map(current.filter((part) => part.sourceInstanceId === entry.instance.id).map((part) => [part.id, clipOwn(part)]));
-      const ownRoof = [...own.values()].flat().filter((part) => !isUpright(part));
       return current.flatMap((part) => {
-        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) && hasWallsAboveHost(entry) ? openHostRoof(part, entry, ownRoof) : [part];
+        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) && hasWallsAboveHost(entry) ? openHostRoof(part, entry, socket) : [part];
         return own.get(part.id) ?? [part];
       });
     }, [...parts]),
@@ -325,27 +323,26 @@ function reachingWallRegions(part: Part, slabs: readonly HostRoofSlab[], walls: 
 }
 
 /**
- * Hålet i värdens tak (ägarens val): när tillbyggnadens väggar går upp över
- * värdens vägg är den öppen mot värdens tak i stället för att ha en vägg mot huset. Hålet är där takskivan ligger under
- * tillbyggnadens tak, mellan väggarna och `OPENING_INSET_MM` innanför dem.
+ * Skåran i värdens tak (ägarens önskan): där tillbyggnadens väggar går upp över
+ * värdens vägg tas en långsmal rektangel längst ner i takskivan bort, med ett
+ * rakt snitt på varje sida, så att väggarna får plats. Takskivan är hel mellan
+ * väggarna högre upp. Skåran är lika bred som väggarnas ytterkant och lika
+ * djup som tillbyggnadens takutsprång plus väggtjockleken, räknat från värdens vägg.
  */
-function openHostRoof(part: Part, extension: PlacedInstance, ownRoof: readonly Part[]): Part[] {
-  const ownSlabs = describeHostRoof(extension);
-  if (ownSlabs.length === 0 || ownRoof.length === 0) return [part];
+function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
+  const outward = socket.frame.normal;
   const origin = transformPoint(extension.matrix, vec3(0, 0, 0));
   const across = subtract3(transformPoint(extension.matrix, vec3(1, 0, 0)), origin);
   const { thickness } = extension.context;
-  const halfOpening = Number(extension.params.width) / 2 - thickness - OPENING_INSET_MM;
-  if (halfOpening <= 0) return [part];
+  const halfWidth = Number(extension.params.width) / 2;
   const reverse = vec3(-across.x, -across.y, -across.z);
+  const inward = vec3(-outward.x, -outward.y, -outward.z);
   const sides = [
-    { normal: across, offset: dot3(across, origin) + halfOpening },
-    { normal: reverse, offset: dot3(reverse, origin) + halfOpening },
+    { normal: across, offset: dot3(across, origin) + halfWidth },
+    { normal: reverse, offset: dot3(reverse, origin) + halfWidth },
+    { normal: inward, offset: dot3(inward, socket.frame.origin) + thickness + Number(extension.params.eaveOverhang) },
   ];
-  const underRoof = ownSlabs.map((slab) => ({ normal: slab.normal, offset: dot3(slab.normal, slab.underside) }));
-  // Bara där tillbyggnadens tak finns kvar efter rännan, inte bortom husets nock där det klipptes bort.
-  const roofPlan = convexHull(ownRoof.flatMap((roof) => roof.outline.map((point) => transformPoint(roof.transform, vec3(point.x, point.y, 0)))).map((point) => vec2(point.x, point.z)));
-  return removeRegionsKeepingPieces(part, [regionThroughPart(part, [...sides, ...underRoof, ...insidePlan(roofPlan, 0)])]);
+  return removeRegionsKeepingPieces(part, [regionThroughPart(part, sides)]);
 }
 
 /** Det som tas bort från en vägg eller takkant: där den når upp i en takyta på värden. */

@@ -49,8 +49,11 @@ describe('tillbyggnad vars väggar går upp över värdens vägg (ägarens önsk
     expect(Math.max(...corners.map((corner) => corner.y))).toBeCloseTo(ABOVE_HOST_WALL.wallHeight);
   });
 
-  it('ger husets tak ett hål under tillbyggnadens tak, så att den är öppen mot taket', () => {
-    expect(areaOf(parts, 'S1/roof-right')).toBeLessThan(areaOf(alone, 'S1/roof-right') - 100);
+  it('tar bara en smal skåra längst ner i husets takskiva, så att väggarna får plats (ägarens önskan)', () => {
+    const slab = areaOf(parts, 'S1/roof-right');
+    const full = areaOf(alone, 'S1/roof-right');
+    expect(slab).toBeLessThan(full - 10);
+    expect(slab).toBeGreaterThan(full * 0.8);
     expect(areaOf(parts, 'S1/roof-left')).toBeCloseTo(areaOf(alone, 'S1/roof-left'));
   });
 
