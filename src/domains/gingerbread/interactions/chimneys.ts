@@ -7,7 +7,7 @@ import { dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
 import type { Part } from '../../../core/model/part';
 import type { InteractionConflict, InteractionResolver } from '../../../core/pipeline/interaction';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
-import { regionThroughPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
+import { markCutouts, regionThroughPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import { CHIMNEY_TYPE_ID, isOnWall } from '../objects/chimney/chimney';
 import { wallChimneyBody, wallChimneyTop } from '../objects/chimney/chimneyOnWall';
@@ -52,7 +52,8 @@ function notchHostRoof(entry: PlacedInstance, parts: readonly Part[]): Part[] {
   const reachInward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, inward)));
   return parts.flatMap((part) => {
     if (part.sourceInstanceId !== entry.parentId || isUpright(part)) return [part];
-    const clipped = removeRegionsFromPart(part, [regionThroughPart(part, body)], reachInward);
+    const cutout = regionThroughPart(part, body);
+    const clipped = removeRegionsFromPart(markCutouts(part, [cutout]), [cutout], reachInward);
     return clipped ? [clipped] : [];
   });
 }
