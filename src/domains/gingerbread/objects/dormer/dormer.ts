@@ -109,7 +109,21 @@ function listDormerCandidates(socket: Socket, inherited: Record<string, unknown>
   });
   if (Object.keys(inherited).length === 0) return scaled;
   const roof = Object.fromEntries(ROOF_KEYS.filter((key) => key in inherited).map((key) => [key, inherited[key]]));
-  return [{ ...scaled[0], ...inherited }, ...scaled.map((candidate) => ({ ...candidate, ...roof }))];
+  return [{ ...scaled[0], ...inherited }, ...listShrunkInherited(inherited, eaveDistance).map((candidate) => ({ ...candidate, ...roof })), ...scaled.map((candidate) => ({ ...candidate, ...roof }))];
+}
+
+/**
+ * Den ärvda kupan minskad steg för steg med samma form och samma avstånd från takfoten,
+ * så att en kupa som inte ryms som förra ändå blir så lik den som möjligt innan förslagen från takfallets storlek prövas.
+ */
+function listShrunkInherited(inherited: Record<string, unknown>, fallbackEaveDistance: Mm): Record<string, unknown>[] {
+  const { width, wallHeight, eaveDistance } = inherited;
+  if (typeof width !== 'number' || typeof wallHeight !== 'number') return [];
+  return PROPOSAL_SCALES.slice(1).map((scale) => ({
+    eaveDistance: typeof eaveDistance === 'number' ? eaveDistance : fallbackEaveDistance,
+    width: roundToStep(width * scale, MIN_DORMER_WIDTH_MM),
+    wallHeight: roundToStep(wallHeight * scale, MIN_DORMER_WALL_HEIGHT_MM),
+  }));
 }
 
 function proposedWallHeight(width: Mm): Mm {

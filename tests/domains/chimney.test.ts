@@ -137,6 +137,15 @@ describe('ny skorsten', () => {
     const second = added.root.children[0]?.children.filter((child) => child.type === 'gb.chimney')[1];
     expect(second?.params).toMatchObject({ width: 20, depth: 15, height: 40 });
   });
+
+  it('krymper den ärvda skorstenen när den inte ryms på takfallet i stället för att börja om', () => {
+    const design = designWithExtensions(chimneyOn('roof-right', { width: 50, depth: 50, height: 40 }));
+    const added = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-left', objectTypeId: 'gb.chimney' });
+    const second = added.root.children[0]?.children.filter((child) => child.type === 'gb.chimney')[1];
+    expect(second).toBeDefined();
+    expect(Number(second?.params.width)).toBeLessThan(50);
+    expect(second?.params.height).toBe(40);
+  });
 });
 
 describe('skorsten mot väggen', () => {
