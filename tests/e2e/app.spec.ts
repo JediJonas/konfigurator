@@ -45,8 +45,8 @@ test('ändrar huset när ett mått ändras', async ({ page }) => {
   await openWall(page, 'Vägg 1');
   const width = page.getByLabel(/^Längd/);
   await width.fill('500');
-  // Gaveln ryms på plåten (400 × 300 mm) upp till 360 mm bredd med mallens vägghöjd och tak.
-  await expect(page.getByText('Välj ett värde mellan 60 och 360.')).toBeVisible();
+  // Gaveln ryms på plåten (400 × 300 mm) upp till 320 mm bredd med mallens vägghöjd och tak.
+  await expect(page.getByText('Välj ett värde mellan 60 och 320.')).toBeVisible();
   await width.fill('200');
   await expect(width).toHaveAttribute('aria-invalid', 'false');
 });
@@ -61,7 +61,7 @@ test('ändrar ett mått med − och +', async ({ page }) => {
   await stepButton(page, 'Längd', 'Minska').click();
   await stepButton(page, 'Längd', 'Minska').click();
   await expect(width).toHaveValue(String(start - 5));
-  await width.fill('360');
+  await width.fill('320');
   await expect(stepButton(page, 'Längd', 'Öka')).toBeDisabled();
 });
 
@@ -155,7 +155,7 @@ test('öppnar fönstret när man trycker på det i 3D-vyn', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByLabel('Höjd över golvet')).toBeHidden();
   await waitForViewToSettle(page);
-  await page.mouse.click(590, 520);
+  await page.mouse.click(612, 530);
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel('Höjd över golvet')).toBeVisible();
 });

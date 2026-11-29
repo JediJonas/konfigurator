@@ -14,7 +14,7 @@ describe('mallens hus', () => {
   it('är större än schemats standardmått, som sparade hus och länkar räknar med', () => {
     const params = simpleHousePreset.create().root.children[0]?.params;
     const defaults = sectionParams.parse({});
-    expect(params).toEqual({ width: 170, depth: 215, wallHeight: 120 });
+    expect(params).toEqual({ width: 250, depth: 300, wallHeight: 140 });
     expect(defaults).toMatchObject({ width: 140, depth: 180, wallHeight: 100 });
   });
 });

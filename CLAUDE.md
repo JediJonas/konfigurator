@@ -129,7 +129,7 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 
 ## Mallen
 
-- Mallens hus (`presets/simpleHouse.ts`) är 170 × 215 mm med 120 mm vägghöjd, cirka 20 % större än schemats standardvärden 140 × 180 × 100 (ägarens önskan). Måtten står i mallen och inte i schemat, eftersom sparade hus och länkar utelämnar fält med standardvärdet och då skulle ändras.
+- Mallens hus (`presets/simpleHouse.ts`) är 250 × 300 mm med 140 mm vägghöjd (gavlarna cirka 25 cm, ägarens önskan), större än schemats standardvärden 140 × 180 × 100 (ägarens önskan). Måtten står i mallen och inte i schemat, eftersom sparade hus och länkar utelämnar fält med standardvärdet och då skulle ändras.
 
 ## Lagring
 
