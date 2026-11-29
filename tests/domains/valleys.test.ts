@@ -42,9 +42,12 @@ describe('vinkelränna mot en hög tillbyggnad på långväggen', () => {
     expect(errorsFor(design)).toEqual([]);
   });
 
-  it('lämnar huvudhusets tak helt (snickarmetoden)', () => {
+  it('tar bara ur en triangel ur huvudhusets takutsprång där tillbyggnadens tak når upp i det (ägarens önskan)', () => {
     const alone = buildParts(designWithExtensions(), gingerbreadDomain);
-    for (const id of ['S1/roof-right', 'S1/roof-left']) expect(partById(parts, id)).toEqual(partById(alone, id));
+    expect(partById(parts, 'S1/roof-left')).toEqual(partById(alone, 'S1/roof-left'));
+    const area = (list: typeof parts) => Math.abs(signedArea(partById(list, 'S1/roof-right').outline));
+    expect(area(parts)).toBeLessThan(area(alone));
+    expect(area(parts)).toBeGreaterThan(area(alone) * 0.8);
   });
 
   it('lägger tillbyggnadens tak på huvudtakets ovansida längs rännan', () => {
@@ -77,11 +80,10 @@ describe('vinkelränna när tillbyggnaden är lika hög som huset', () => {
   const same = { ...EXTENSION_PARAMS, wallHeight: HOST_PARAMS.wallHeight };
   const parts = buildParts(designWithExtensions(extension('side-right', same)), gingerbreadDomain);
 
-  it('kapar tillbyggnadens väggar där de skulle gå upp i husets takutsprång', () => {
+  it('kapar inte tillbyggnadens väggar mot husets takutsprång, som är urtaget där den sitter (ägarens önskan)', () => {
     const wall = partById(parts, 'S2/side-right');
-    // Under takutsprånget (10 mm längs lutningen) följer väggens överkant takets undersida ner.
-    const underOverhang = allCorners(wall).filter((corner) => corner.x > HOST_HALF_WIDTH + 1 && corner.x < HOST_HALF_WIDTH + 10);
-    expect(Math.min(...underOverhang.map((corner) => corner.y))).toBeLessThan(HOST_PARAMS.wallHeight - 5);
+    const nearHost = allCorners(wall).filter((corner) => corner.x > HOST_HALF_WIDTH + 1 && corner.x < HOST_HALF_WIDTH + 10);
+    expect(Math.min(...nearHost.map((corner) => corner.y))).toBeGreaterThan(HOST_PARAMS.wallHeight - 5);
     expect(Math.max(...allCorners(wall).map((corner) => corner.y))).toBeCloseTo(HOST_PARAMS.wallHeight);
   });
 
