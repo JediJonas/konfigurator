@@ -11,7 +11,7 @@ import type { Instance } from '../../../core/model/design';
 import type { Modifier } from '../../../core/model/modifier';
 import type { BuildContext, PartParam, Socket } from '../../../core/model/objectType';
 import { WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
-import { isExtension, isNeighbor, listRoofCorners, roofContext } from './sectionGeometry';
+import { isExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstWall } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import type { WallSide } from './sectionWalls';
 import { listWallSides, profileAlong, wallSupport, wallTopProfile } from './sectionWalls';
@@ -62,7 +62,9 @@ function wallLabelKey(sideId: string, sides: readonly WallSide[]): string {
  *
  * Varje sektion har också en punkt per vägg för en sektion bredvid
  * (`WALL_BESIDE`). Den har samma ram och yta, men det är bara grannens mitt
- * som behöver ligga på väggen. Även en tillbyggnad har dem, så att t.ex. ett
+ * som behöver ligga på väggen. Den har kvar `topBounds`, men regeln prövar
+ * inte grannens topp (`sectionSocketTopOutline` är tom); ryms grannens tak
+ * där läggs det i vinkelränna (`hasRoofInValley`). Även en tillbyggnad har dem, så att t.ex. ett
  * torn kan stå bredvid ett block som sitter på ett annat torn i en borg.
  */
 export function buildSectionSockets(instance: Instance, params: SectionParams, context: BuildContext): Socket[] {
@@ -70,7 +72,7 @@ export function buildSectionSockets(instance: Instance, params: SectionParams, c
   const surfaces = buildWallSurfaceSockets(instance, params, context).map((socket) => withRoofsAbove(socket, roofs));
   return [
     ...surfaces,
-    ...surfaces.map((socket) => ({ ...socket, id: `${BESIDE_SOCKET_PREFIX}${socket.id}`, kind: WALL_BESIDE, topBounds: undefined, alternativePartIds: undefined })),
+    ...surfaces.map((socket) => ({ ...socket, id: `${BESIDE_SOCKET_PREFIX}${socket.id}`, kind: WALL_BESIDE, alternativePartIds: undefined })),
     ...roofs,
   ];
 }
@@ -95,7 +97,7 @@ function buildWallSurfaceSockets(instance: Instance, params: SectionParams, cont
     // Kopplingspunktens u går åt andra hållet än väggens, så att u × normal pekar uppåt.
     const u = vec3((start.x - end.x) / length, 0, (start.z - end.z) / length);
     const normal = vec3(u.z, 0, -u.x);
-    const bounds = wallBounds(wallTopProfile(params, roofContext(context, false), side), length);
+    const bounds = wallBounds(wallTopProfile(params, roofContext(params, context, false), side), length);
     const roofInSocket = roofCorners.map((corner) => vec2(dot3(subtract3(corner, origin), u), corner.y));
     return {
       id: side.id,
@@ -169,7 +171,7 @@ export function buildOpening(params: SectionParams, context: BuildContext): Modi
 function undersideHalfPlanes(params: SectionParams, context: BuildContext): HalfPlane[] {
   const halfWidth = params.width / 2;
   const line = { outerStart: vec2(-halfWidth, -params.depth / 2), outerEnd: vec2(halfWidth, -params.depth / 2) };
-  const profile = profileAlong(wallSupport(params, roofContext(context, false)), line).map((point) => vec2(point.x - halfWidth, point.y));
+  const profile = profileAlong(wallSupport(params, roofContext(params, context, false)), line).map((point) => vec2(point.x - halfWidth, point.y));
   return profile.slice(1).map((end, index) => shrinkHalfPlane(halfPlaneLeftOf(end, profile[index] ?? end), OPENING_INSET_MM));
 }
 
@@ -203,7 +205,7 @@ export function sectionSocketOutline(params: SectionParams, context: BuildContex
   const [right, left] = listWallSides(params, true);
   const heightAtBack = (side: typeof right) => {
     if (!side) return params.wallHeight;
-    const profile = wallTopProfile(params, roofContext(context, false), side);
+    const profile = wallTopProfile(params, roofContext(params, context, false), side);
     const atBack = side.outerStart.y < side.outerEnd.y ? profile[0] : profile.at(-1);
     return atBack?.y ?? params.wallHeight;
   };
@@ -226,13 +228,7 @@ function nearestContactX(params: SectionParams, context: BuildContext): Mm {
  */
 export function sectionSocketTopOutline(params: SectionParams, context: BuildContext): Vec3[] {
   if (!isExtension(context)) return [];
-  const halfWidth = params.width / 2;
-  const seen = convexHull(listRoofCorners(params, context).map((corner) => vec2(corner.x, corner.y)));
-  const withinWalls = clipByHalfPlanes(seen, [
-    { normal: vec2(1, 0), offset: halfWidth },
-    { normal: vec2(-1, 0), offset: halfWidth },
-  ]);
-  return withinWalls.map((point) => vec3(point.x, point.y, -params.depth / 2));
+  return roofSeenAgainstWall(params, roofContext(params, context, false)).map((point) => vec3(point.x, point.y, -params.depth / 2));
 }
 
 /**
