@@ -65,6 +65,16 @@ describe('tillbyggnad vars väggar går upp över värdens vägg (ägarens önsk
     expect(areaOf(lower, 'S1/roof-right')).toBeCloseTo(areaOf(alone, 'S1/roof-right'));
   });
 
+  it('har tillbyggnadens tak rakt intill väggen utan hack, eftersom urtaget sitter i husets tak (ägarens önskan)', () => {
+    const flush = { ...EXTENSION_PARAMS, wallHeight: HOST_PARAMS.wallHeight - 4, roofPitch: 45, eaveOverhang: 0, gableOverhang: 0 };
+    const roof = worldCorners(buildParts(designWithExtensions(extension('side-right', flush)), gingerbreadDomain).find((part) => part.id === 'S2/roof-right') as Part);
+    const hostWallX = HOST_PARAMS.width / 2;
+    // Rakt vid väggen (två hörn på olika höjd) och sedan snett upp: inget hörn strax utanför väggen.
+    const atWall = roof.filter((corner) => Math.abs(corner.x - hostWallX) < 0.01);
+    expect(new Set(atWall.map((corner) => Math.round(corner.y))).size).toBeGreaterThanOrEqual(2);
+    expect(roof.filter((corner) => corner.x > hostWallX + 0.5 && corner.x < hostWallX + 10)).toEqual([]);
+  });
+
   it('flyttar tillbyggnaden bredvid när väggarna går upp över husets nock, med egen vägg och bara tak över sig själv', () => {
     const tall = setParamWithinRules(design, gingerbreadDomain, { instanceId: 'S2', key: 'wallHeight', value: HOST_RIDGE_MM + 10 });
     expect(findInstance(tall.root, 'S2')?.attachment?.socketId).toBe('beside-side-right');
