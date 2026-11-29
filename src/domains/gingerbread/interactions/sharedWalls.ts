@@ -1,4 +1,5 @@
 import { addRegion, subtractRegions } from '../../../core/geometry/clipping';
+import { markCutouts } from '../../../core/pipeline/partRegions';
 import { clipByHalfPlanes } from '../../../core/geometry/halfPlane';
 import { convexHull } from '../../../core/geometry/hull';
 import { invertRigidMatrix, transformPoint } from '../../../core/geometry/matrix';
@@ -96,7 +97,7 @@ function cutLoserWall(parts: Part[], keeper: WallOfSection, loser: WallOfSection
   let current = parts;
   for (const piece of wallPieces(parts, loser)) {
     const hole = describeHole(piece, keeperPieces, { keeper: keeper.side, loser: loser.side });
-    current = replacePart(current, piece, subtractRegions(piece, [hole.region]));
+    current = replacePart(current, markCutouts(piece, [hole.region]), subtractRegions(piece, [hole.region]));
     current = hole.coveredCorners.reduce((result, corner) => extendWallsAtCorner(result, loser, corner, piece.thickness), current);
   }
   return current;
