@@ -152,7 +152,7 @@ describe('takkupa', () => {
   });
 
   it('går att bygga mitt på takfallet', () => {
-    expect(errorKeys(design)).toEqual([]);
+    expect(errorKeys(design, 'S1:K1')).toEqual([]);
   });
 
   it('kan inte vridas', () => {
@@ -194,6 +194,7 @@ describe('takkupans regler', () => {
 });
 
 describe('förslag på takkupa', () => {
+  const DEPTH_MM = 140;
   it('föreslår en kupa mitt på takfallet som går att bygga', () => {
     const proposal = proposeChild(designWithExtensions(), gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', objectTypeId: 'gb.dormer' });
     expect(proposal.violations).toEqual([]);
@@ -207,6 +208,21 @@ describe('förslag på takkupa', () => {
     expect(proposal.violations).toEqual([]);
     expect(proposal.instance.params).toMatchObject({ width: 35, wallHeight: 20, roofPitch: 50 });
     expect(proposal.instance.attachment?.u).not.toBe(0);
+  });
+
+  it('krymper den ärvda kupan i stället för att börja om från förslagen när den inte ryms bredvid den första', () => {
+    const first = dormerOn('roof-right', { width: 40, wallHeight: 20, eaveDistance: 25 }, 0, 'S1:K1');
+    const design = designWithExtensions(first);
+    const host = design.root.children[0];
+    if (!host) throw new Error('Saknar sektion');
+    host.params = { ...HOST_PARAMS, depth: DEPTH_MM };
+    expect(errorKeys(design, 'S1:K1')).toEqual([]);
+    const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', objectTypeId: 'gb.dormer' });
+    expect(proposal.violations).toEqual([]);
+    const params = proposal.instance.params as { width: number; wallHeight: number; eaveDistance: number };
+    expect(params.width).toBeLessThan(40);
+    expect(params.eaveDistance).toBe(25);
+    expect(params.wallHeight / params.width).toBeCloseTo(0.5, 1);
   });
 });
 
@@ -246,7 +262,7 @@ describe('takkupa med pulpettak', () => {
     const front = boundsOf(partById(parts, 'K1/gable-front').outline);
     expect(front.maxY - front.minY).toBeCloseTo(25, 0);
     expect(partById(parts, 'K1/side-right').outline.length).toBeGreaterThanOrEqual(3);
-    expect(errorKeys(design)).toEqual([]);
+    expect(errorKeys(design, 'S1:K1')).toEqual([]);
   });
 
   it('går inte att bygga när taket lutar lika brant som husets', () => {

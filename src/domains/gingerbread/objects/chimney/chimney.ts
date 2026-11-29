@@ -6,7 +6,7 @@ import { BUILD_STEP } from '../../buildOrder';
 import { ROOF_SURFACE, WALL_SURFACE } from '../../socketKinds';
 import { measureHostPitch, pitchOfNormal, uprightOnRoofMatrix } from '../roofMount';
 import type { ChimneyParams } from './chimneyParams';
-import { chimneyParams } from './chimneyParams';
+import { chimneyParams, MIN_CHIMNEY_SIZE_MM } from './chimneyParams';
 import { buildWallChimneyDrafts, describeWallChimneySurface, wallChimneyBase, wallChimneyMountMatrix, wallChimneyTop } from './chimneyOnWall';
 import { buildChimneyDrafts, CHIMNEY_MARGIN_MM, chimneyFootprintOnRoof } from './chimneyShape';
 
@@ -28,6 +28,9 @@ const EAVE_DISTANCE_STEP_MM = 5;
  * den flyttas ut förbi takfoten till väggen under (ägarens val). Takfallet
  * prövas först (`attachesTo`), så den flyttar upp på taket igen när avståndet ökas.
  */
+/** Hur mycket mindre än den ärvda skorstenen som prövas när den inte ryms. */
+const SHRINK_SCALES = [0.85, 0.7, 0.55];
+
 export const chimneyType: ObjectType<ChimneyParams> = {
   id: CHIMNEY_TYPE_ID,
   labelKey: 'object.chimney',
@@ -90,7 +93,7 @@ function listChimneyCandidates(socket: Socket, inherited: Record<string, unknown
       height: PROPOSED_HEIGHT_MM,
     })),
   );
-  return Object.keys(inherited).length === 0 ? candidates : [{ ...candidates[0], ...inherited }, ...candidates];
+  return Object.keys(inherited).length === 0 ? candidates : [{ ...candidates[0], ...inherited }, ...listShrunkInherited(inherited), ...candidates];
 }
 
 function eaveDistanceBelowRidge(upSlope: Mm, belowRidge: Mm): Mm {
@@ -100,5 +103,17 @@ function eaveDistanceBelowRidge(upSlope: Mm, belowRidge: Mm): Mm {
 /** Mot en vägg är avståndet från takfoten alltid 0; storlekarna är desamma som på taket. */
 function listWallCandidates(inherited: Record<string, unknown>): Record<string, unknown>[] {
   const candidates = PROPOSED_SIZES_MM.map((size) => ({ eaveDistance: 0, width: size, depth: size, height: PROPOSED_HEIGHT_MM }));
-  return Object.keys(inherited).length === 0 ? candidates : [{ ...candidates[0], ...inherited, eaveDistance: 0 }, ...candidates];
+  if (Object.keys(inherited).length === 0) return candidates;
+  return [{ ...candidates[0], ...inherited, eaveDistance: 0 }, ...listShrunkInherited(inherited).map((candidate) => ({ ...candidate, eaveDistance: 0 })), ...candidates];
+}
+
+/** Den ärvda skorstenen med smalare och grundare form i steg, och samma höjd och avstånd, innan förslagen från takfallet prövas. */
+function listShrunkInherited(inherited: Record<string, unknown>): Record<string, unknown>[] {
+  const { width, depth } = inherited;
+  if (typeof width !== 'number' || typeof depth !== 'number') return [];
+  return SHRINK_SCALES.map((scale) => ({
+    ...inherited,
+    width: Math.max(MIN_CHIMNEY_SIZE_MM, Math.round(width * scale)),
+    depth: Math.max(MIN_CHIMNEY_SIZE_MM, Math.round(depth * scale)),
+  }));
 }
