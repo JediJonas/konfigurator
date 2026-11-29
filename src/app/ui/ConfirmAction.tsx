@@ -3,12 +3,19 @@ import { revealInPanel } from './scrollToHeading';
 import { uiStrings } from './strings.sv';
 
 interface ConfirmActionProps {
-  /** Knappens text, t.ex. "Ta bort S2". */
+  /** Knappens text, t.ex. "Ta bort". */
   label: string;
+  /**
+   * Knappens namn för skärmläsare när texten inte räcker för att skilja den från andra,
+   * t.ex. "Ta bort sektion 2". Det ska börja med den synliga texten (WCAG 2.5.3).
+   */
+  accessibleLabel?: string;
   /** Vad som händer, visas ovanför knapparna. */
   question: string;
-  /** Texten på knappen som gör det, t.ex. "Ja, ta bort S2". */
+  /** Texten på knappen som gör det, t.ex. "Ja, ta bort". */
   confirmLabel: string;
+  /** Namnet för skärmläsare på knappen som gör det, t.ex. "Ja, ta bort sektion 2". */
+  confirmAccessibleLabel?: string;
   onConfirm: () => void;
   className?: string;
 }
@@ -17,7 +24,7 @@ interface ConfirmActionProps {
  * En knapp som man får bekräfta i panelen innan något tas bort eller ersätts.
  * Knapparna rullas fram så att de syns, även längst ner i arket i mobilen.
  */
-export function ConfirmAction({ label, question, confirmLabel, onConfirm, className = '' }: ConfirmActionProps) {
+export function ConfirmAction({ label, accessibleLabel, question, confirmLabel, confirmAccessibleLabel, onConfirm, className = '' }: ConfirmActionProps) {
   const [isConfirming, setIsConfirming] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -29,18 +36,19 @@ export function ConfirmAction({ label, question, confirmLabel, onConfirm, classN
   }, [isConfirming]);
   if (!isConfirming) {
     return (
-      <button type="button" className={`secondary-button ${className}`} onClick={() => setIsConfirming(true)}>
+      <button type="button" className={`secondary-button ${className}`} aria-label={accessibleLabel} onClick={() => setIsConfirming(true)}>
         {label}
       </button>
     );
   }
   return (
-    <div ref={groupRef} className="confirm-action" role="group" aria-label={label}>
+    <div ref={groupRef} className="confirm-action" role="group" aria-label={accessibleLabel ?? label}>
       <p className="field-hint">{question}</p>
       <div className="confirm-action-buttons">
         <button
           type="button"
           className="secondary-button"
+          aria-label={confirmAccessibleLabel}
           onClick={() => {
             setIsConfirming(false);
             onConfirm();

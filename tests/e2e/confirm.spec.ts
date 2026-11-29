@@ -41,8 +41,12 @@ test.describe('pekskärm', () => {
       container.scrollTop -= gap;
     });
     await page.waitForTimeout(300);
+    // Knappen visar bara "Ta bort"; namnet står i frågan och i namnet för skärmläsare.
+    await expect(remove).toHaveText('Ta bort');
     await remove.tap();
+    await expect(page.getByText('Fönster 1 tas bort.')).toBeVisible();
     const confirm = page.getByRole('button', { name: 'Ja, ta bort fönster 1' });
+    await expect(confirm).toHaveText('Ja, ta bort');
     const cancel = page.getByRole('button', { name: 'Avbryt' });
     await expect
       .poll(async () => {
