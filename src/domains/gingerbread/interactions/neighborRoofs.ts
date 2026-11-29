@@ -9,7 +9,7 @@ import { cross3, dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vect
 import type { Part } from '../../../core/model/part';
 import type { InteractionConflict } from '../../../core/pipeline/interaction';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
-import { regionOnPart, regionThroughPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
+import { markCutouts, regionOnPart, regionThroughPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { SectionInBuilding } from './buildings';
 import { bodyHalfSpaces, isRoofPartOf, listPairsAcrossBuildings, wallPlanOf } from './buildings';
@@ -142,7 +142,8 @@ function cutRoofsInto(parts: readonly Part[], owner: PlacedInstance, neighbor: P
 function cutRoofAt(part: Part, neighbor: PlacedInstance): Part | undefined {
   const center = planCenter(neighbor);
   const reachAway = (points: Vec3[]) => Math.max(...points.map((point) => Math.hypot(point.x - center.x, point.z - center.z)));
-  return removeRegionsFromPart(part, [regionThroughPart(part, bodyHalfSpaces(neighbor, 0))], reachAway);
+  const cutout = regionThroughPart(part, bodyHalfSpaces(neighbor, 0));
+  return removeRegionsFromPart(markCutouts(part, [cutout]), [cutout], reachAway);
 }
 
 function planCenter(entry: PlacedInstance): Vec3 {
