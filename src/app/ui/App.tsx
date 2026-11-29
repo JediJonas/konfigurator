@@ -84,8 +84,8 @@ export function App() {
             edgeBead={isEdgeBeadShown ? activeDomain.edgeBead : undefined}
             onUserMoveView={() => markHintSeen('view')}
           />
-          {hasMovedView ? null : <p className="viewport-hint">{uiStrings.viewHint}</p>}
-          <div className="view-actions">
+          {hasMovedView ? null : <p className="viewport-hint" data-covers-view="bottom">{uiStrings.viewHint}</p>}
+          <div className="view-actions" data-covers-view="top">
             <HistoryButtons />
             <button type="button" className="view-button" onClick={() => fitRef.current?.()}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">

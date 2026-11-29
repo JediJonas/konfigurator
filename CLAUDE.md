@@ -117,6 +117,7 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 ## 3D-vyn
 
 - Huset med alla tillbyggnader, sektioner och takutsprång står alltid mitt på fatet (ägarens önskan). 3D-vyn flyttar delarna så att mitten av rutan runt dem sett uppifrån hamnar i fatets mitt (`app/three/plateCentering.ts`). Ritningen och regelkontrollen räknar som förut; bara vyn flyttar.
+- **Centrera** (ägarens önskan: närmare, men med lite marginal) räknar kamerans avstånd exakt ur alla delarnas hörn och synfältet på bredden och höjden, sett från samma håll som förut (`app/three/cameraFit.ts`). Marginalen är 5 % av bildens bredd och höjd (`FIT_MARGIN_SHARE`), räknad från kanten av den fria ytan: knapparna upptill och tipset nertill (märkta `data-covers-view`) räknas som täckta, så att huset hamnar mitt i den fria ytan och aldrig bakom dem.
 
 ## Kristyr
 

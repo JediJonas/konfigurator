@@ -100,6 +100,7 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
         <circleGeometry args={[SHADOW_FLOOR_RADIUS_MM, 64]} />
         <shadowMaterial opacity={FLOOR_SHADOW_OPACITY} />
       </mesh>
+      {/* Ramen glider kameran och ställer när- och fjärrgränsen; var kameran ska stå räknar cameraFit.ts. */}
       <Bounds margin={1.6}>
         <CameraFitting parts={parts} fitRef={fitRef} viewRequest={viewRequest} />
         <group ref={partsRef}>
