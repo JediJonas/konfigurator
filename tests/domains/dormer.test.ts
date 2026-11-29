@@ -226,6 +226,21 @@ describe('förslag på takkupa', () => {
   });
 });
 
+describe('förslag på takkupa med pulpettak', () => {
+  it('behåller taktypen när den ärvda kupan måste bli mindre', () => {
+    const first = dormerOn('roof-right', { roof: 'shed', roofPitch: 15, width: 40, wallHeight: 20, eaveDistance: 25 }, 0, 'S1:K1');
+    const design = designWithExtensions(first);
+    const host = design.root.children[0];
+    if (!host) throw new Error('Saknar sektion');
+    host.params = { ...HOST_PARAMS, depth: 140 };
+    expect(errorKeys(design, 'S1:K1')).toEqual([]);
+    const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', objectTypeId: 'gb.dormer' });
+    expect(proposal.violations).toEqual([]);
+    expect(Number(proposal.instance.params.width)).toBeLessThan(40);
+    expect(proposal.instance.params).toMatchObject({ roof: 'shed', roofPitch: 15 });
+  });
+});
+
 /** Delens hörn sett uppifrån, för att jämföra kupor på olika takfall. */
 function planOf(part: Part): { x: number; z: number }[] {
   return worldCorners(part).map((corner) => ({ x: corner.x, z: corner.z }));
