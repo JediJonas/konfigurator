@@ -26,8 +26,6 @@ const TOUCH_TOLERANCE_MM = 0.5;
 const GROUND_LEVEL_MM = 0.5;
 /** Utåtriktningar med så här liten skalärprodukt ligger rygg mot rygg. */
 const BACK_TO_BACK_MAX = -0.9;
-/** En kant som ligger så här nära kanten på ett urtag (`Part.cutouts`) hör till urtaget och får ingen rand. */
-const CUTOUT_TOLERANCE_MM = 0.05;
 /** Så många halveringar gränsen mot en dold bit söks med; 8 mm / 2^8 ≈ 0,03 mm. */
 const BOUNDARY_STEPS = 8;
 
@@ -96,7 +94,6 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
       for (const z of zs) {
         ring.forEach((point, index) => {
           const next = ring[(index + 1) % ring.length] ?? point;
-          if (isOnCutout(owner.part, ringIndex === 0 ? { start: point, end: next } : undefined, ringIndex > 0 ? owner.part.holes[ringIndex - 1] : undefined)) return;
           const edgeOutward = findEdgeOutward(owner, ring, { start: point, end: next }, ringIndex > 0);
           const ownerNormal = findOuterNormal(owner, z);
           const isCovered = (at: Vec3) => at.y <= GROUND_LEVEL_MM || isHidden(at, prepared, ownerIndex) || isEnclosed(findBeadPosition(at, prepared, ownerIndex, { ownerNormal, edgeOutward, radius: options.holeMargin }), enclosureParts);
@@ -166,19 +163,6 @@ function findCoverBoundary(visibleT: number, coveredT: number, pointAt: (t: numb
     else inside = middle;
   }
   return inside;
-}
-
-/**
- * Sant när kanten (på konturen) eller hela hålet ligger på kanten av ett urtag i delen. Där något står i
- * ett urtag, t.ex. en tillbyggnad vid husets takutsprång, är kanten inte en ytterkant att pryda (ägarens önskan).
- */
-function isOnCutout(part: Part, edge: { start: Vec2; end: Vec2 } | undefined, hole: Polygon | undefined): boolean {
-  const cutouts = part.cutouts ?? [];
-  if (cutouts.length === 0) return false;
-  const isOnBoundary = (point: Vec2) => cutouts.some((cutout) => distanceToBoundary(point, cutout) <= CUTOUT_TOLERANCE_MM);
-  if (hole) return hole.every(isOnBoundary);
-  if (!edge) return false;
-  return isOnBoundary(edge.start) && isOnBoundary(edge.end) && isOnBoundary({ x: (edge.start.x + edge.end.x) / 2, y: (edge.start.y + edge.end.y) / 2 });
 }
 
 /** Utåtriktningen på delens yta vid z, i världen. */

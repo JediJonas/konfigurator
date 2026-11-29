@@ -82,12 +82,6 @@ export function regionThroughPart(part: Part, halfSpaces: readonly Pick<WorldHal
   return clipByHalfPlanes(squareAround(center, halfSize), halfPlanes);
 }
 
-/** Delen med områdena märkta som urtag, så att kanterna längs dem inte får kristyr (`Part.cutouts`). */
-export function markCutouts(part: Part, regions: readonly Vec2[][]): Part {
-  const usable = regions.filter((region) => region.length >= 3);
-  return usable.length === 0 ? part : { ...part, cutouts: [...(part.cutouts ?? []), ...usable] };
-}
-
 /**
  * Tar bort områdena från delen. Blir delen flera bitar behålls den som
  * `score` ger högst värde, t.ex. den som når längst bort från ett annat

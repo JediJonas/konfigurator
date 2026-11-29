@@ -77,12 +77,6 @@ describe('tillbyggnad vars väggar går upp över värdens vägg (ägarens önsk
     }
   });
 
-  it('märker urtaget i husets tak, så att kanterna längs det inte får kristyr (ägarens önskan)', () => {
-    expect(parts.find((part) => part.id === 'S1/roof-right')?.cutouts?.length).toBeGreaterThan(0);
-    expect(alone.find((part) => part.id === 'S1/roof-right')?.cutouts).toBeUndefined();
-    expect(parts.find((part) => part.id === 'S1/roof-left')?.cutouts).toBeUndefined();
-  });
-
   it('flyttar tillbyggnaden bredvid när väggarna går upp över husets nock, med egen vägg och bara tak över sig själv', () => {
     const tall = setParamWithinRules(design, gingerbreadDomain, { instanceId: 'S2', key: 'wallHeight', value: HOST_RIDGE_MM + 10 });
     expect(findInstance(tall.root, 'S2')?.attachment?.socketId).toBe('beside-side-right');

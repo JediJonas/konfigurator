@@ -49,20 +49,6 @@ function verticalPlacesNear(lines: EdgeLine[], near: Vec3, toleranceMm = 1): str
 }
 
 describe('ytterkanter', () => {
-  it('ger ingen rand längs kanten på ett urtag, men längs resten (ägarens önskan)', () => {
-    // En platta med ett hack i överkanten: hackets kanter ligger på urtagets kant.
-    const notched = [vec2(0, 0), vec2(100, 0), vec2(100, 50), vec2(60, 50), vec2(60, 30), vec2(40, 30), vec2(40, 50), vec2(0, 50)];
-    const lifted = { ...plate('A', notched, { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 20, 0)) }) };
-    const hasNotchEdge = (lines: EdgeLine[]) => segmentsOf(lines).some(({ start, end }) => Math.abs(start.x - 40) < 0.5 && Math.abs(end.x - 40) < 0.5);
-    expect(hasNotchEdge(edges([lifted]))).toBe(true);
-    const cutout = [vec2(40, 30), vec2(60, 30), vec2(60, 200), vec2(40, 200)];
-    const marked = { ...lifted, cutouts: [cutout] };
-    const lines = edges([marked]);
-    expect(hasNotchEdge(lines)).toBe(false);
-    // Plattans andra kanter har kvar sin rand.
-    expect(segmentsOf(lines).some(({ start, end }) => Math.abs(start.x) < 0.5 && Math.abs(end.x) < 0.5)).toBe(true);
-  });
-
   it('ger ett hörn där två väggar möts bara en kant, på den genomgående väggens ytterhörn', () => {
     // Vägg A går ut till hörnet; vägg B står mellan med utsidan jäms med A:s ände.
     const wallA = plate('A', rectangle(0, 10, 100, 50));
