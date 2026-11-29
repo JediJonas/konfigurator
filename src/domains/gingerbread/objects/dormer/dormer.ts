@@ -36,8 +36,8 @@ const MAX_PROPOSED_WIDTH_MM = 80;
 const PROPOSED_HEIGHT_PER_WIDTH = 0.5;
 /** Framväggen föreslås så långt upp på takfallet, i förhållande till takfallets längd, och minst `DORMER_MARGIN_MM`. */
 const PROPOSED_EAVE_DISTANCE_SHARE = 0.15;
-/** Fälten som ärvs även när förra kupans storlek inte ryms. */
-const ROOF_KEYS = ['roofPitch', 'eaveOverhang', 'gableOverhang'] as const;
+/** Fälten som ärvs även när förra kupans storlek inte ryms: taktypen, lutningen och utsprången. */
+const ROOF_KEYS = ['roof', 'roofPitch', 'eaveOverhang', 'gableOverhang'] as const;
 
 /**
  * Takkupa (SPEC.md avsnitt 8): en liten sektion med sadel- eller pulpettak som står på ett
