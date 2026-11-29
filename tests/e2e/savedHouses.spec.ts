@@ -26,8 +26,12 @@ test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await page.reload();
   await openSavedHouses(page);
   await expect(page.getByLabel('Namn', { exact: true })).toHaveValue('Kyrkan');
-  await page.getByRole('button', { name: 'Ta bort Kyrkan' }).click();
-  await page.getByRole('button', { name: 'Ja, ta bort Kyrkan' }).click();
+  const remove = page.getByRole('button', { name: 'Ta bort Kyrkan' });
+  await expect(remove).toHaveText('Ta bort');
+  await remove.click();
+  const confirm = page.getByRole('button', { name: 'Ja, ta bort Kyrkan' });
+  await expect(confirm).toHaveText('Ja, ta bort');
+  await confirm.click();
   await expect(page.getByText('Inga sparade hus än.', { exact: false })).toBeVisible();
 });
 

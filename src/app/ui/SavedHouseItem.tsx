@@ -42,7 +42,14 @@ export function SavedHouseItem({ house, onRename, onOpen, onRemove }: SavedHouse
           <button type="button" className="secondary-button" aria-label={uiStrings.renameHouseLabel(house.name)} onClick={() => setDraftName(house.name)}>
             {uiStrings.renameHouse}
           </button>
-          <ConfirmAction label={uiStrings.removeHouse(house.name)} question={uiStrings.removeHouseQuestion(house.name)} confirmLabel={uiStrings.confirmRemoveHouse(house.name)} onConfirm={onRemove} />
+          <ConfirmAction
+            label={uiStrings.remove}
+            accessibleLabel={uiStrings.removeHouseLabel(house.name)}
+            question={uiStrings.removeHouseQuestion(house.name)}
+            confirmLabel={uiStrings.confirmRemove}
+            confirmAccessibleLabel={uiStrings.confirmRemoveHouseLabel(house.name)}
+            onConfirm={onRemove}
+          />
         </div>
       ) : (
         <form className="field" onSubmit={(event) => void handleRename(event)}>

@@ -146,9 +146,11 @@ export function RemoveButton({ instance }: { instance: Instance }) {
   const name = nameInstance(design.root, instance.id);
   return (
     <ConfirmAction
-      label={uiStrings.remove(name)}
+      label={uiStrings.remove}
+      accessibleLabel={uiStrings.removeLabel(name)}
       question={uiStrings.removeQuestion(name, instance.children.length > 0)}
-      confirmLabel={uiStrings.confirmRemove(name)}
+      confirmLabel={uiStrings.confirmRemove}
+      confirmAccessibleLabel={uiStrings.confirmRemoveLabel(name)}
       onConfirm={() => removeChild(instance.id)}
       className="remove-button"
     />
