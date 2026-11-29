@@ -165,7 +165,7 @@ export function buildOpening(params: SectionParams, context: BuildContext): Modi
     ...hostTopHalfPlanes(context.socket, context.attachment?.u ?? 0),
   ];
   const region = clipByHalfPlanes(squareAround(vec2(0, 0), OPENING_WORK_AREA_MM), halfPlanes);
-  return [{ kind: 'removeRegion', targetPartId, region: region.map((point) => vec3(point.x, point.y, backZ)) }];
+  return [{ kind: 'removeRegion', targetPartId, region: region.map((point) => vec3(point.x, point.y, backZ)), isCutout: true }];
 }
 
 /** Under takets undersida längs tillbyggnadens bakkant, `OPENING_INSET_MM` mätt vinkelrätt mot taket. */

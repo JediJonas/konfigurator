@@ -2,6 +2,7 @@ import { subtractRegion } from '../geometry/clipping';
 import { invertRigidMatrix, transformPoint } from '../geometry/matrix';
 import type { Modifier } from '../model/modifier';
 import type { Part } from '../model/part';
+import { markCutouts } from './partRegions';
 
 /** Påverkan från ett visst objekt, så att ett misslyckande kan visas på rätt objekt. */
 export interface SourcedModifier {
@@ -44,5 +45,6 @@ function removeRegion(part: Part, modifier: Modifier): Part | undefined {
   const pieces = subtractRegion(part, region);
   const [piece] = pieces;
   if (!piece || pieces.length > 1) return undefined;
-  return { ...part, outline: piece.outline, holes: piece.holes };
+  const marked = modifier.isCutout ? markCutouts(part, [region]) : part;
+  return { ...marked, outline: piece.outline, holes: piece.holes };
 }
