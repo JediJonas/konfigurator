@@ -6,7 +6,7 @@ import { dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
 import type { Part } from '../../../core/model/part';
 import type { InteractionResolver } from '../../../core/pipeline/interaction';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
-import { markCutouts, regionOnPart, regionThroughPart, removeRegionsFromPart, removeRegionsKeepingPieces } from '../../../core/pipeline/partRegions';
+import { regionOnPart, regionThroughPart, removeRegionsFromPart, removeRegionsKeepingPieces } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
@@ -380,8 +380,7 @@ function describeStrip(extension: PlacedInstance, socket: Socket) {
  */
 function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
   const { right, left, behind } = describeStrip(extension, socket);
-  const cutout = regionThroughPart(part, [right, left, behind, ...listRoofLimits(extension)]);
-  return removeRegionsKeepingPieces(markCutouts(part, [cutout]), [cutout]);
+  return removeRegionsKeepingPieces(part, [regionThroughPart(part, [right, left, behind, ...listRoofLimits(extension)])]);
 }
 
 /** Det som ligger utanför urtaget: bortom en sida, eller innanför värdens vägg. Varje halvrum är ett alternativ. */

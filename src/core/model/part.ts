@@ -57,12 +57,6 @@ export interface Part {
    * förrän samverkan har körts, så regler som mäter delen väntar till dess.
    */
   isAwaitingTrim?: boolean;
-  /**
-   * Urtag som har tagits ur delen för att något annat står där, t.ex. husets
-   * takutsprång där en tillbyggnad eller skorsten går upp. Områdena ligger i
-   * delens plan. Kanterna längs urtagen får ingen kristyr.
-   */
-  cutouts?: Polygon[];
 }
 
 /**
