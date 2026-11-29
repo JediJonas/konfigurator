@@ -7,7 +7,7 @@ import { PART_PIECE_SEPARATOR } from '../../../core/model/part';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import { SECTION_TYPE_ID } from '../objects/section';
-import { isExtension, roofContext } from '../objects/sectionGeometry';
+import { hasRoofInValley, isExtension, roofContext } from '../objects/sectionGeometry';
 import type { SectionParams } from '../objects/sectionParams';
 import type { WallId } from '../objects/sectionWalls';
 import { listWallSides, wallSupport } from '../objects/sectionWalls';
@@ -58,6 +58,17 @@ export function listPairsAcrossBuildings(sections: readonly SectionInBuilding[])
       .filter((second, offset) => second.buildingId !== first.buildingId && areBoxesNear(boxes[index], boxes[index + 1 + offset]))
       .map((second): [SectionInBuilding, SectionInBuilding] => [first, second]),
   );
+}
+
+/**
+ * Par som `listPairsAcrossBuildings`, utom en sektion bredvid och värden när
+ * dess tak ligger i vinkelränna mot värdens tak (`hasRoofInValley`). Taken
+ * möts då redan som en tillbyggnads, så de kapas inte mot varandra och är inget fel.
+ */
+export function listRoofPairsAcrossBuildings(sections: readonly SectionInBuilding[]): [SectionInBuilding, SectionInBuilding][] {
+  const isValleyPair = (host: PlacedInstance, neighbor: PlacedInstance) =>
+    neighbor.parentId === host.instance.id && hasRoofInValley(neighbor.params as SectionParams, neighbor.context);
+  return listPairsAcrossBuildings(sections).filter(([first, second]) => !isValleyPair(first.entry, second.entry) && !isValleyPair(second.entry, first.entry));
 }
 
 interface Box {
@@ -143,7 +154,7 @@ function signedPlanArea(plan: Polygon): number {
 export function bodyHalfSpaces(entry: PlacedInstance, depth: Mm): WorldHalfSpace[] {
   const origin = transformPoint(entry.matrix, vec3(0, 0, 0));
   const toWorld = (direction: Vec3) => subtract3(transformPoint(entry.matrix, direction), origin);
-  const support = wallSupport(entry.params as SectionParams, roofContext(entry.context, false));
+  const support = wallSupport(entry.params as SectionParams, roofContext(entry.params as SectionParams, entry.context, false));
   const thickness = entry.context.thickness;
   const belowRoofTop = support.map((plane): WorldHalfSpace => {
     // y − slopeX · x − slopeZ · z ≤ height i sektionens koordinater, med ovansidan

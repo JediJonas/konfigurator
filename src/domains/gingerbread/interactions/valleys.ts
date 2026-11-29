@@ -10,6 +10,8 @@ import { regionOnPart, removeRegionsFromPart } from '../../../core/pipeline/part
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
+import { hasRoofInValley } from '../objects/sectionGeometry';
+import type { SectionParams } from '../objects/sectionParams';
 import { WALL_SURFACE } from '../socketKinds';
 
 /** En del räknas som upprätt (vägg eller takkant) när normalen nästan saknar höjd. */
@@ -73,6 +75,7 @@ export const valleyResolver: InteractionResolver = {
           ? uprightRegions(part, slabs)
           : [
               ...roofRegions(part, slabs, walls, outward),
+              ...insideHostRim(part, host, slabs),
               ...besideHostWalls(part, slabs, walls, socket),
               beyondHost(part, walls, outward),
               ...insideHostWhenRising(part, socket),
@@ -83,11 +86,15 @@ export const valleyResolver: InteractionResolver = {
     }, [...parts]),
 };
 
-/** Värden när objektet är en tillbyggnad på en annan sektions vägg. */
-function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): PlacedInstance | undefined {
-  if (entry.instance.type !== SECTION_TYPE_ID || entry.socket?.kind !== WALL_SURFACE) return undefined;
+/** Värden när objektet är en tillbyggnad på en annan sektions vägg, eller står bredvid den med taket i vinkelränna. */
+export function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): PlacedInstance | undefined {
+  if (entry.instance.type !== SECTION_TYPE_ID || !hasValleyRoof(entry)) return undefined;
   const host = placed.find((candidate) => candidate.instance.id === entry.parentId);
   return host?.instance.type === SECTION_TYPE_ID ? host : undefined;
+}
+
+function hasValleyRoof(entry: PlacedInstance): boolean {
+  return entry.socket?.kind === WALL_SURFACE || hasRoofInValley(entry.params as SectionParams, entry.context);
 }
 
 function partNormal(part: Part): Vec3 {
@@ -210,6 +217,26 @@ function grooveRegions(part: Part, slabs: readonly HostRoofSlab[], crossing: (sl
       return [regionOnPart(part, [...between, crossing(slab)]), regionOnPart(part, [...between, crossing(other)])];
     }),
   );
+}
+
+/** Delarna i kanten runt ett platt tak heter "rim-…". */
+const RIM_PART_PREFIX = 'rim-';
+/** En takskiva räknas som plan när normalens höjd är så nära 1. */
+const LEVEL_NORMAL_Y = 1 - 1e-9;
+
+/**
+ * Innanför kanten runt värdens platta tak. Kanten står runt hela takskivan och
+ * bryter av tillbyggnadens tak (ägarens önskan): det som når upp över skivans
+ * undersida innanför kantens ytterkant tas bort, så att taket slutar mot
+ * kanten i stället för att gå över skivan och genom kanten. Under skivan får
+ * det gå in under takutsprånget till väggen som förut.
+ */
+function insideHostRim(part: Part, host: PlacedInstance, slabs: readonly HostRoofSlab[]): Vec2[][] {
+  const hasRim = host.parts.some((hostPart) => hostPart.id.slice(hostPart.id.indexOf('/') + 1).startsWith(RIM_PART_PREFIX));
+  if (!hasRim) return [];
+  return slabs
+    .filter((slab) => slab.normal.y > LEVEL_NORMAL_Y)
+    .map((slab) => regionOnPart(part, [...insidePlan(slab.plan, part.thickness), aboveUndersideOf(slab, part.thickness)]));
 }
 
 /**

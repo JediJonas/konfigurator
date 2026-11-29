@@ -36,7 +36,7 @@ const LABEL_BASES: Record<string, string> = {
 export function buildRoofSurfaceSockets(instance: Instance, params: SectionParams, context: BuildContext): Socket[] {
   if (!SLOPED_ROOFS.includes(params.roof)) return [];
   const sides = listWallSides(params, isExtension(context));
-  return buildRoofParts(params, roofContext(context, false))
+  return buildRoofParts(params, roofContext(params, context, false))
     .filter((draft) => draft.id.startsWith('roof') && draft.id !== 'roof-plate')
     .map((draft) => roofFaceSocket(instance, draft, context.thickness, sides));
 }

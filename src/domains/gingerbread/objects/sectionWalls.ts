@@ -150,17 +150,22 @@ function wallStep(isExtension: boolean): number {
   return isExtension ? BUILD_STEP.connections : BUILD_STEP.walls;
 }
 
-export function buildWallParts(params: SectionParams, context: RoofContext): PartDraft[] {
+/**
+ * Väggarna under taket. `isExtension` gäller väggarna: en tillbyggnad saknar
+ * bakgavel. Taket kan vara en tillbyggnads även när sektionen har alla väggar,
+ * t.ex. bredvid en vägg med taket i vinkelränna.
+ */
+export function buildWallParts(params: SectionParams, context: RoofContext, isExtension: boolean): PartDraft[] {
   const support = wallSupport(params, context);
   const roles = wallCornerRoles(params, context);
-  return listWallSides(params, context.isExtension).map((side) => {
-    const span = wallSpan(side, roles[side.pair], context.thickness, context.isExtension);
+  return listWallSides(params, isExtension).map((side) => {
+    const span = wallSpan(side, roles[side.pair], context.thickness, isExtension);
     return {
       id: side.id,
       labelKey: side.labelKey,
       outline: wallOutline(support, span, context.thickness, params.wallHeight),
       transform: uprightTransform(span, context.thickness, 0),
-      buildStep: wallStep(context.isExtension),
+      buildStep: wallStep(isExtension),
     };
   });
 }

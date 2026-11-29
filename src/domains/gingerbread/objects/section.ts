@@ -5,7 +5,7 @@ import { GROUND, WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
 import { listExtensionCandidates } from './extensionProposal';
 import { listNeighborCandidates } from './neighborProposal';
 import { buildRoofParts } from './roof/roofParts';
-import { roofContext } from './sectionGeometry';
+import { isExtension, roofContext } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import { ROOF_GROUP_KEY, sectionParams } from './sectionParams';
 import {
@@ -48,8 +48,8 @@ export const sectionType: ObjectType<SectionParams> = {
   sockets: (instance, params, context) => buildSectionSockets(instance, params, context),
   parts: (instance, params, context) =>
     [
-      ...buildWallParts(params, roofContext(context, true)),
-      ...buildRoofParts(params, roofContext(context, true)).map((draft) => ({ ...draft, paramGroupKey: ROOF_GROUP_KEY })),
+      ...buildWallParts(params, roofContext(params, context, true), isExtension(context)),
+      ...buildRoofParts(params, roofContext(params, context, true)).map((draft) => ({ ...draft, paramGroupKey: ROOF_GROUP_KEY })),
     ].map((draft) => sectionPart(instance, context, draft)),
   modifiers: (_instance, params, context) => buildOpening(params, context),
   mountMatrix: (params, context) => wallMountMatrix(params, context),

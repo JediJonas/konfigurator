@@ -63,7 +63,7 @@ export const dormerType: ObjectType<DormerParams> = {
 
 function buildDormerParts(instance: Instance, params: DormerParams, context: BuildContext): Part[] {
   const shape = describeDormer(params, context, true);
-  const drafts: PartDraft[] = [...buildWallParts(shape.section, shape.roofContext), ...buildRoofParts(shape.section, shape.roofContext)];
+  const drafts: PartDraft[] = [...buildWallParts(shape.section, shape.roofContext, true), ...buildRoofParts(shape.section, shape.roofContext)];
   return drafts.map((draft) => ({
     ...draft,
     id: `${instance.id}/${draft.id}`,
