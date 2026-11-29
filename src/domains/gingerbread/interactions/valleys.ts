@@ -209,14 +209,13 @@ export function roofRegions(part: Part, slabs: readonly HostRoofSlab[], around: 
   const crossing = (slab: HostRoofSlab): WorldHalfSpace =>
     slopesDownOutward(slab, outward) ? { normal: vec3(0, -1, 0), offset: -slab.lowestUnderside, depth: top } : aboveUndersideOf(slab, top);
   // Med ett urtag i värdens tak kapas inget där urtaget är: bara utanför det (varje halvrum i `outsides` för sig).
-  const regionsOf = (spaces: WorldHalfSpace[]): Vec2[][] =>
-    outsides.length === 0 ? [regionOnPart(part, spaces)] : outsides.map((outside) => regionOnPart(part, [...spaces, outside]));
+  const regionsOf = (spaces: WorldHalfSpace[]) => listRegionsOutside(part, spaces, outsides);
   const throughSlabs = slabs.flatMap((slab) => [
     ...regionsOf([...insidePlan(slab.plan, 0), ...insidePlan(walls, 0), belowTopOf(slab, 0), ...slab.ends]),
     ...regionsOf([...insidePlan(slab.plan, 0), ...insidePlan(walls, 0), belowUndersideOf(slab, 0)]),
     ...regionsOf([...insidePlan(slab.plan, 0), belowTopOf(slab, 0), crossing(slab), ...slab.ends]),
   ]);
-  return [...throughSlabs, ...grooveRegions(part, slabs, crossing)];
+  return [...throughSlabs, ...grooveRegions(part, slabs, crossing, outsides)];
 }
 
 /**
@@ -226,12 +225,17 @@ export function roofRegions(part: Part, slabs: readonly HostRoofSlab[], around: 
  * ovansidorna och genom någon av skivorna, inom de två skivorna sett uppifrån.
  * Värdens tak är konvext, så det gäller alla skivor som möts.
  */
-function grooveRegions(part: Part, slabs: readonly HostRoofSlab[], crossing: (slab: HostRoofSlab) => WorldHalfSpace): Vec2[][] {
+/** Området i `spaces`, men bara utanför urtaget i värdens tak: ett område för varje halvrum i `outsides`. */
+function listRegionsOutside(part: Part, spaces: WorldHalfSpace[], outsides: readonly WorldHalfSpace[]): Vec2[][] {
+  return outsides.length === 0 ? [regionOnPart(part, spaces)] : outsides.map((outside) => regionOnPart(part, [...spaces, outside]));
+}
+
+function grooveRegions(part: Part, slabs: readonly HostRoofSlab[], crossing: (slab: HostRoofSlab) => WorldHalfSpace, outsides: readonly WorldHalfSpace[]): Vec2[][] {
   return slabs.flatMap((slab, index) =>
     slabs.slice(index + 1).flatMap((other) => {
       if (!isMeeting(slab, other)) return [];
       const between = [...insidePlan(convexHull([...slab.plan, ...other.plan]), 0), belowTopOf(slab, 0), belowTopOf(other, 0)];
-      return [regionOnPart(part, [...between, crossing(slab)]), regionOnPart(part, [...between, crossing(other)])];
+      return [...listRegionsOutside(part, [...between, crossing(slab)], outsides), ...listRegionsOutside(part, [...between, crossing(other)], outsides)];
     }),
   );
 }
