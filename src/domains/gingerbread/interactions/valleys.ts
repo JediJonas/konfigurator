@@ -54,8 +54,8 @@ export interface HostRoofSlab {
  * tillbyggnaden är lika hög som värden.
  *
  * Där tillbyggnadens tak ligger helt under värdens takutsprång får det gå in
- * under utsprånget till väggen. Tillbyggnadens väggar och takkanter kapas där
- * de skulle gå upp i värdens takutsprång.
+ * under utsprånget till väggen. Värdens takutsprång tas ur där tillbyggnaden
+ * sitter (`openHostRoof`), så väggar och takkanter behöver inte kapas mot det.
  */
 export const valleyResolver: InteractionResolver = {
   id: 'gb.valleys',
@@ -74,21 +74,21 @@ export const valleyResolver: InteractionResolver = {
         if (isUpright(part) && part.isAwaitingTrim) {
           return removeRegionsKeepingPieces(part, reachingWallRegions(part, slabs, walls, outward)).filter((piece) => !isInsidePlan(piece, walls));
         }
-        const regions = isUpright(part)
-          ? uprightRegions(part, slabs)
-          : [
-              ...roofRegions(part, slabs, walls, outward),
-              ...insideHostRim(part, host, slabs),
-              ...besideHostWalls(part, slabs, walls, socket),
-              beyondHost(part, walls, outward),
-              ...insideHostWhenRising(part, socket),
-            ];
+        // Väggar och takkanter kapas inte mot värdens takutsprång, som är urtaget där tillbyggnaden sitter.
+        if (isUpright(part)) return [part];
+        const regions = [
+          ...roofRegions(part, slabs, walls, outward),
+          ...insideHostRim(part, host, slabs),
+          ...besideHostWalls(part, slabs, walls, socket),
+          beyondHost(part, walls, outward),
+          ...insideHostWhenRising(part, socket),
+        ];
         const clipped = removeRegionsFromPart(part, regions, reachOutward);
         return clipped ? [clipped] : [];
       };
       const own = new Map(current.filter((part) => part.sourceInstanceId === entry.instance.id).map((part) => [part.id, clipOwn(part)]));
       return current.flatMap((part) => {
-        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) && hasWallsAboveHost(entry) ? openHostRoof(part, entry, socket) : [part];
+        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) ? openHostRoof(part, entry, socket) : [part];
         return own.get(part.id) ?? [part];
       });
     }, [...parts]),
@@ -290,11 +290,6 @@ function besideHostWalls(part: Part, slabs: readonly HostRoofSlab[], walls: Poly
   return [...besideRoof, ...underOverhang];
 }
 
-/** Om någon av tillbyggnadens väggar går upp över värdens vägg, så att den är öppen mot värdens tak. */
-function hasWallsAboveHost(extension: PlacedInstance): boolean {
-  return extension.parts.some((part) => isUpright(part) && part.isAwaitingTrim);
-}
-
 /** Takytor och takskivor, men inte takkanterna. */
 function isRoofSlabPart(part: Part): boolean {
   return ROOF_PART_PREFIXES.some((prefix) => part.id.slice(part.id.indexOf('/') + 1).startsWith(prefix)) && !isUpright(part);
@@ -323,12 +318,11 @@ function reachingWallRegions(part: Part, slabs: readonly HostRoofSlab[], walls: 
 }
 
 /**
- * Skåran i värdens tak (ägarens önskan): där tillbyggnadens väggar går upp över
- * värdens vägg tas en långsmal rektangel längst ner i takskivan bort, med ett
- * rakt snitt på varje sida, så att väggarna får plats. Takskivan är hel mellan
- * väggarna högre upp. Skåran tar bara bort värdens takutsprång där tillbyggnaden
- * sitter, så att den kommer intill väggen: lika bred som väggarnas ytterkant och
- * från värdens vägg och utåt.
+ * Skåran i värdens tak (ägarens önskan): för varje tillbyggnad tas en långsmal
+ * rektangel längst ner i värdens takskiva bort, med ett rakt snitt på varje
+ * sida. Den tar bara bort värdens takutsprång där tillbyggnaden sitter, så att
+ * den kommer intill väggen: lika bred som väggarnas ytterkant och från värdens
+ * vägg och utåt. Takskivan är hel ovanför väggen.
  */
 function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
   const outward = socket.frame.normal;
@@ -343,10 +337,4 @@ function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Pa
     { normal: inward, offset: dot3(inward, socket.frame.origin) },
   ];
   return removeRegionsKeepingPieces(part, [regionThroughPart(part, sides)]);
-}
-
-/** Det som tas bort från en vägg eller takkant: där den når upp i en takyta på värden. */
-function uprightRegions(part: Part, slabs: readonly HostRoofSlab[]): Vec2[][] {
-  const middle = part.thickness / 2;
-  return slabs.map((slab) => regionOnPart(part, [...insidePlan(slab.plan, middle), aboveUndersideOf(slab, middle)]));
 }
