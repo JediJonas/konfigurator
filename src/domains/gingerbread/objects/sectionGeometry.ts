@@ -1,5 +1,5 @@
 import { clipByHalfPlanes } from '../../../core/geometry/halfPlane';
-import { convexHull, isPointInPolygon } from '../../../core/geometry/hull';
+import { convexHull } from '../../../core/geometry/hull';
 import { transformPoint } from '../../../core/geometry/matrix';
 import type { Vec2, Vec3 } from '../../../core/geometry/vector';
 import { vec2, vec3 } from '../../../core/geometry/vector';
@@ -24,32 +24,9 @@ export function isNeighbor(context: BuildContext): boolean {
   return context.socket?.kind === WALL_BESIDE;
 }
 
-/** Så långt utanför värdens tak sett mot väggen som taket på en sektion bredvid får nå och ändå läggas i vinkelränna. */
-const VALLEY_FIT_TOLERANCE_MM = 0.01;
-
-/**
- * Det taket och väggarna behöver veta om sammanhanget. Taket på en sektion
- * bredvid som når upp i värdens tak läggs som en tillbyggnads tak, i vinkelränna
- * (`hasRoofInValley`); väggarna är kvar som de är.
- */
-export function roofContext(params: SectionParams, context: BuildContext, reachesIntoHost: boolean): RoofContext {
-  return { thickness: context.thickness, isExtension: isExtension(context) || hasRoofInValley(params, context), reachesIntoHost };
-}
-
-/**
- * Om en sektion bredvid en vägg har sitt tak i vinkelränna mot värdens tak, som
- * en tillbyggnad: när taket, inom sektionens väggar och sett rakt mot väggen,
- * ryms inom värdens vägg och tak (kopplingspunktens `topBounds`). Taket når då
- * upp i värdens tak och förlängs in över det, i stället för att sluta vid
- * värdens takfot. Ett högre torn har sitt tak ovanför och kapas mot värden som förut.
- */
-export function hasRoofInValley(params: SectionParams, context: BuildContext): boolean {
-  const topBounds = context.socket?.topBounds;
-  if (!isNeighbor(context) || !topBounds) return false;
-  const asExtension: RoofContext = { thickness: context.thickness, isExtension: true, reachesIntoHost: false };
-  const offset = context.attachment?.u ?? 0;
-  // Sektionens x går mot −u, med väggens mitt vid x = läget (se `sectionSockets.ts`).
-  return roofSeenAgainstWall(params, asExtension).every((point) => isPointInPolygon(vec2(offset - point.x, point.y), topBounds, VALLEY_FIT_TOLERANCE_MM));
+/** Det taket och väggarna behöver veta om sammanhanget. */
+export function roofContext(context: BuildContext, reachesIntoHost: boolean): RoofContext {
+  return { thickness: context.thickness, isExtension: isExtension(context), reachesIntoHost };
 }
 
 /** Takets hörn sett bakifrån mot väggen (x, höjd), inom sektionens väggar. */
@@ -69,7 +46,7 @@ export function roofSeenAgainstWall(params: SectionParams, context: RoofContext)
  * koordinater. En tillbyggnads tak räknas som om det slutade mot värdens vägg.
  */
 export function listRoofCorners(params: SectionParams, context: BuildContext): Vec3[] {
-  return buildRoofParts(params, roofContext(params, context, false)).flatMap((part) =>
+  return buildRoofParts(params, roofContext(context, false)).flatMap((part) =>
     [0, context.thickness].flatMap((z) => part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, z)))),
   );
 }

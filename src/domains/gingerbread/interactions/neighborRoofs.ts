@@ -12,7 +12,7 @@ import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
 import { regionOnPart, regionThroughPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { SectionInBuilding } from './buildings';
-import { bodyHalfSpaces, isRoofPartOf, listRoofPairsAcrossBuildings, wallPlanOf } from './buildings';
+import { bodyHalfSpaces, isRoofPartOf, listPairsAcrossBuildings, wallPlanOf } from './buildings';
 
 /** Tak som går in i varandra mindre än så räknas som att de bara nuddar. */
 const ROOF_CLASH_TOLERANCE_MM = 0.05;
@@ -30,7 +30,7 @@ const ROOF_CLASH_AREA_MM2 = 0.5;
  * genom det andra taket. Är takfötterna lika höga läggs den senare under.
  */
 export function cutRoofsAtNeighbors(sections: readonly SectionInBuilding[], parts: readonly Part[]): Part[] {
-  const pairs = listRoofPairsAcrossBuildings(sections);
+  const pairs = listPairsAcrossBuildings(sections);
   const cutAtBodies = pairs
     .flatMap(([first, second]) => [
       [first.entry, second.entry],
@@ -159,7 +159,7 @@ function planCenter(entry: PlacedInstance): Vec3 {
  * går in i varandra, så att kontrollen går fort.
  */
 export function listRoofClashes(sections: readonly SectionInBuilding[]): InteractionConflict[] {
-  const pairs = listRoofPairsAcrossBuildings(sections);
+  const pairs = listPairsAcrossBuildings(sections);
   let cutParts: Part[] | undefined;
   const cutRoofPartsOf = (instanceId: string) => {
     cutParts ??= cutRoofsAtNeighbors(sections, sections.flatMap((section) => section.entry.parts));

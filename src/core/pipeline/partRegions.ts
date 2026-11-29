@@ -1,11 +1,12 @@
 import type { HalfPlane } from '../geometry/halfPlane';
 import { clipByHalfPlanes, squareAround } from '../geometry/halfPlane';
 import { transformPoint } from '../geometry/matrix';
-import { boundsOf } from '../geometry/polygon';
+import { boundsOf, signedArea } from '../geometry/polygon';
 import type { Mm, Vec2, Vec3 } from '../geometry/vector';
 import { dot3, subtract3, vec2, vec3 } from '../geometry/vector';
 import { subtractRegions } from '../geometry/clipping';
 import type { Part } from '../model/part';
+import { PART_PIECE_SEPARATOR } from '../model/part';
 
 /** Halvrummet i världen där `normal · p ≤ offset`, prövat på en viss höjd i delens tjocklek. */
 export interface WorldHalfSpace {
@@ -92,4 +93,19 @@ export function removeRegionsFromPart(part: Part, regions: readonly Vec2[][], sc
   const scored = pieces.map((piece) => ({ piece, value: score(piece.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, 0)))) }));
   const best = scored.reduce<(typeof scored)[number] | undefined>((top, entry) => (!top || entry.value > top.value ? entry : top), undefined);
   return best && { ...part, outline: best.piece.outline, holes: best.piece.holes };
+}
+
+/**
+ * Tar bort områdena från delen och behåller alla bitar som blir kvar. Den
+ * största biten behåller id:t och de andra får id:n som "S1/roof-right~2".
+ */
+export function removeRegionsKeepingPieces(part: Part, regions: readonly Vec2[][]): Part[] {
+  if (regions.every((region) => region.length < 3)) return [part];
+  const pieces = [...subtractRegions(part, regions)].sort((a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)));
+  return pieces.map((piece, index) => ({
+    ...part,
+    id: index === 0 ? part.id : `${part.id}${PART_PIECE_SEPARATOR}${index + 1}`,
+    outline: piece.outline,
+    holes: piece.holes,
+  }));
 }

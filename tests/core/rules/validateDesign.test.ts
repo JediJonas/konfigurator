@@ -21,8 +21,13 @@ describe('kopplingsreglerna för pepparkakshus', () => {
     { name: 'tillbyggnad på långväggen', design: designWithExtensions(extension('side-right')), expected: [] },
     { name: 'tillbyggnad på framgaveln', design: designWithExtensions(extension('gable-front')), expected: [] },
     {
-      name: 'tillbyggnad som är för hög för långväggen',
-      design: designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight: 105 })),
+      name: 'tillbyggnad vars väggar går upp över husets vägg men under nocken (ägarens önskan)',
+      design: designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight: 105, roofPitch: 30 })),
+      expected: [],
+    },
+    {
+      name: 'tillbyggnad vars väggar går upp över husets nock',
+      design: designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight: 175 })),
       expected: ['error S2 rule.extensionFitsWall'],
     },
     {

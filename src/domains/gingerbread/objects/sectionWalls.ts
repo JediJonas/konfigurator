@@ -7,7 +7,7 @@ import { BUILD_STEP } from '../buildOrder';
 import type { CornerRole } from '../../../core/model/joint';
 import { buttJoint } from '../joints';
 import type { RoofContext } from './roof/roofLayout';
-import { buildRoofLayout } from './roof/roofLayout';
+import { buildRoofLayout, VALLEY_REACH_MM } from './roof/roofLayout';
 import type { SectionParams } from './sectionParams';
 import { isRoofTurned } from './sectionParams';
 import type { PartDraft, UprightLine } from './uprightPart';
@@ -98,16 +98,20 @@ export function wallCornerRoles(params: SectionParams, context: RoofContext): { 
 
 /**
  * Väggens ytterkant så lång som den står: hela vägen ut i hörnen eller
- * mellan de väggar som går ut. En tillbyggnads långväggar går ända fram till värdens vägg.
+ * mellan de väggar som går ut. En tillbyggnads långväggar går ända fram till
+ * värdens vägg, och in över värden när de går upp över värdens vägg (`hostReach`).
  */
-function wallSpan(side: WallSide, role: CornerRole, thickness: Mm, isExtension: boolean): UprightLine {
+function wallSpan(side: WallSide, role: CornerRole, thickness: Mm, host: { isExtension: boolean; reach: Mm }): UprightLine {
+  const { isExtension, reach: hostReach } = host;
   const inset = role === 'through' ? 0 : thickness;
   const { outerStart, outerEnd } = side;
   const length = Math.hypot(outerEnd.x - outerStart.x, outerEnd.y - outerStart.y);
   const along = vec2((outerEnd.x - outerStart.x) / length, (outerEnd.y - outerStart.y) / length);
   const isAtHost = (point: Vec2) => isExtension && side.pair === 'side' && point.y < 0;
-  const startInset = isAtHost(outerStart) ? 0 : inset;
-  const endInset = isAtHost(outerEnd) ? 0 : inset;
+  // Går väggen upp över värdens vägg förlängs den in över värden, där samverkan kapar den mot värdens tak.
+  const atHost = (point: Vec2) => (hostReach > 0 ? -hostReach : 0) * Number(isAtHost(point));
+  const startInset = isAtHost(outerStart) ? atHost(outerStart) : inset;
+  const endInset = isAtHost(outerEnd) ? atHost(outerEnd) : inset;
   return {
     outerStart: vec2(outerStart.x + along.x * startInset, outerStart.y + along.y * startInset),
     outerEnd: vec2(outerEnd.x - along.x * endInset, outerEnd.y - along.y * endInset),
@@ -152,15 +156,17 @@ function wallStep(isExtension: boolean): number {
 
 /**
  * Väggarna under taket. `isExtension` gäller väggarna: en tillbyggnad saknar
- * bakgavel. Taket kan vara en tillbyggnads även när sektionen har alla väggar,
- * t.ex. bredvid en vägg med taket i vinkelränna.
+ * bakgavel. Väggar som går upp över värdens vägg (`idsReachingHost`) förlängs in
+ * över värden och väntar på att samverkan kapar dem mot värdens tak.
  */
-export function buildWallParts(params: SectionParams, context: RoofContext, isExtension: boolean): PartDraft[] {
+export function buildWallParts(params: SectionParams, context: RoofContext, isExtension: boolean, idsReachingHost: readonly string[] = []): PartDraft[] {
   const support = wallSupport(params, context);
   const roles = wallCornerRoles(params, context);
   return listWallSides(params, isExtension).map((side) => {
-    const span = wallSpan(side, roles[side.pair], context.thickness, isExtension);
+    const isReaching = idsReachingHost.includes(side.id);
+    const span = wallSpan(side, roles[side.pair], context.thickness, { isExtension, reach: isReaching ? VALLEY_REACH_MM : 0 });
     return {
+      ...(isReaching ? { isAwaitingTrim: true } : {}),
       id: side.id,
       labelKey: side.labelKey,
       outline: wallOutline(support, span, context.thickness, params.wallHeight),

@@ -11,6 +11,7 @@ import { ROOF_GROUP_KEY, sectionParams } from './sectionParams';
 import {
   buildOpening,
   buildSectionSockets,
+  listWallIdsAboveHost,
   sectionBodyFootprint,
   sectionSocketOutline,
   sectionSocketTopOutline,
@@ -48,8 +49,8 @@ export const sectionType: ObjectType<SectionParams> = {
   sockets: (instance, params, context) => buildSectionSockets(instance, params, context),
   parts: (instance, params, context) =>
     [
-      ...buildWallParts(params, roofContext(params, context, true), isExtension(context)),
-      ...buildRoofParts(params, roofContext(params, context, true)).map((draft) => ({ ...draft, paramGroupKey: ROOF_GROUP_KEY })),
+      ...buildWallParts(params, roofContext(context, true), isExtension(context), listWallIdsAboveHost(params, context)),
+      ...buildRoofParts(params, roofContext(context, true)).map((draft) => ({ ...draft, paramGroupKey: ROOF_GROUP_KEY })),
     ].map((draft) => sectionPart(instance, context, draft)),
   modifiers: (_instance, params, context) => buildOpening(params, context),
   mountMatrix: (params, context) => wallMountMatrix(params, context),
