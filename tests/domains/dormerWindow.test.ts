@@ -85,6 +85,16 @@ describe('ny takkupa', () => {
     expect(evaluateDesign(design, gingerbreadDomain, keyAsLabel).violations.filter((violation) => violation.level === 'error')).toEqual([]);
   });
 
+  it('får fönstret från förra kupan, med samma storlek, form och spröjs, före husets fönster', () => {
+    const houseWindow: Instance = { id: 'F9', type: 'gb.window', params: { width: 30, height: 40, sillHeight: 30, shape: 'arch', mullions: 'four', hasShutters: false }, attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+    const dormerWindow = windowOn({ width: 15, height: 15, sillHeight: 5, shape: 'pointed', mullions: 'two' }, 'K1:F1');
+    const design = designWithExtensions(houseWindow, { ...dormerOn('roof-right', {}, 0, 'K1'), children: [dormerWindow] });
+    const added = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-left', objectTypeId: 'gb.dormer' });
+    const dormers = added.root.children.find((child) => child.id === 'S1')?.children.filter((child) => child.type === 'gb.dormer') ?? [];
+    expect(dormers).toHaveLength(2);
+    expect(dormers[1]?.children[0]?.params).toMatchObject({ width: 15, height: 15, sillHeight: 5, shape: 'pointed', mullions: 'two' });
+  });
+
   it('läggs till utan fönster när inget fönster ryms', () => {
     const tiny = { eaveDistance: 20, width: 30, wallHeight: 15, roofPitch: 20, eaveOverhang: 5, gableOverhang: 5 };
     const design = designWithExtensions(dormerOn('roof-right', tiny, -60, 'K1'));

@@ -72,10 +72,10 @@ interface SocketProposalRequest {
 
 function proposeInSocket(design: Design, domain: Domain, request: SocketProposalRequest): ChildProposal {
   const { parent, socket, objectType, resolveLabel } = request;
-  const source = findInheritanceSource(design.root, parent.instance.id, objectType.id);
+  const source = findInheritanceSource(design.root, parent.instance.id, objectType.id, isSiblingFirst(domain));
   const inherited = source ? pickInheritedParams(objectType.params, source.params) : {};
   // Objekttypen lägger själv de ärvda värdena på sina förslag, och får byta ut ett ärvt värde som inte går här.
-  const findRelated = (typeId: string) => findInheritanceSource(design.root, parent.instance.id, typeId)?.params;
+  const findRelated = (typeId: string) => findInheritanceSource(design.root, parent.instance.id, typeId, isSiblingFirst(domain))?.params;
   const candidates = objectType.paramCandidates?.(socket, { thickness: design.material.thickness, socket }, inherited, findRelated) ?? [{ ...inherited }];
   const id = nextInstanceId(design.root, parent.instance.id, objectType.id, objectType.instanceIdPrefix);
   const full = findFullCountRule(domain, parent.instance, socket, objectType);
@@ -111,17 +111,30 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
  * t.ex. taket till en tillbyggnad, annars det senast skapade objektet av samma typ
  * på föräldern, och finns inget där på närmaste förälder uppåt som har ett.
  * Så får ett fönster samma mått som förra fönstret på sektionen, och det första
- * fönstret på en tillbyggnad samma mått som fönstren på huset.
+ * fönstret på en tillbyggnad samma mått som fönstren på huset. När föräldertypen har
+ * `inheritsFromSiblings` och föräldern saknar ett sådant objekt prövas först det senaste
+ * syskonet av samma typ, så att fönstret i en ny takkupa blir som förra kupans fönster.
  */
-export function findInheritanceSource(root: Instance, parentId: string, objectTypeId: string): Instance | undefined {
+export function findInheritanceSource(root: Instance, parentId: string, objectTypeId: string, isSiblingFirst: (typeId: string) => boolean = () => false): Instance | undefined {
   const [parent, ...ancestors] = listAncestorsFrom(root, parentId);
   if (!parent) return undefined;
   if (parent.type === objectTypeId) return parent;
+  const grandparent = ancestors[0];
+  if (grandparent && isSiblingFirst(parent.type)) {
+    const siblings = grandparent.children.filter((child) => child.type === parent.type && child.id !== parent.id).reverse();
+    const fromSibling = siblings.map((sibling) => [...sibling.children].reverse().find((child) => child.type === objectTypeId)).find((child) => child !== undefined);
+    if (fromSibling && !parent.children.some((child) => child.type === objectTypeId)) return fromSibling;
+  }
   for (const holder of [parent, ...ancestors]) {
     const latest = [...holder.children].reverse().find((child) => child.type === objectTypeId);
     if (latest) return latest;
   }
   return undefined;
+}
+
+/** Sant för objekttyper vars barn hellre ärver från ett syskon av samma typ (`ObjectType.inheritsFromSiblings`). */
+function isSiblingFirst(domain: Domain): (typeId: string) => boolean {
+  return (typeId) => domain.objectTypes.some((type) => type.id === typeId && type.inheritsFromSiblings === true);
 }
 
 /** Regeln om högsta antal som redan är nådd i kopplingspunkten, t.ex. en dörr per vägg. */

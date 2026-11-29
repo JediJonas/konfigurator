@@ -58,6 +58,8 @@ export const dormerType: ObjectType<DormerParams> = {
   mountMatrix: (params, context) => dormerMountMatrix(params, context),
   surfaceAreas: (params, context) => describeDormerSurface(params, context),
   prefersSizeOverCenter: true,
+  // Fönstret i en ny kupa ärver från förra kupans fönster före husets (ägarens önskan).
+  inheritsFromSiblings: true,
   paramCandidates: (socket, _context, inherited) => listDormerCandidates(socket, inherited),
 };
 
