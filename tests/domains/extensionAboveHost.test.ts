@@ -57,9 +57,11 @@ describe('tillbyggnad vars väggar går upp över värdens vägg (ägarens önsk
     expect(areaOf(parts, 'S1/roof-left')).toBeCloseTo(areaOf(alone, 'S1/roof-left'));
   });
 
-  it('lämnar husets tak helt när väggarna inte når över husets vägg', () => {
+  it('tar bara ur takutsprånget även när väggarna inte når över husets vägg', () => {
     const low = buildParts(designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight: 80 })), gingerbreadDomain);
-    expect(areaOf(low, 'S1/roof-right')).toBeCloseTo(areaOf(alone, 'S1/roof-right'));
+    expect(areaOf(low, 'S1/roof-left')).toBeCloseTo(areaOf(alone, 'S1/roof-left'));
+    expect(areaOf(low, 'S1/roof-right')).toBeLessThan(areaOf(alone, 'S1/roof-right') - 10);
+    expect(areaOf(low, 'S1/roof-right')).toBeGreaterThan(areaOf(alone, 'S1/roof-right') * 0.8);
   });
 
   it('flyttar tillbyggnaden bredvid när väggarna går upp över husets nock, med egen vägg och bara tak över sig själv', () => {
