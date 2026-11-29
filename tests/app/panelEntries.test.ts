@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { placeInstances } from '../../src/core/pipeline/placeInstances';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
-import { groupPanelEntries } from '../../src/app/ui/panelEntries';
+import { findStartingOpenId, groupPanelEntries } from '../../src/app/ui/panelEntries';
 import { findAddedId } from '../../src/app/ui/useOpenInstance';
 import { designWithExtensions, extension } from '../domains/extensionFixtures';
 import { windowOn } from '../domains/openingFixtures';
@@ -19,5 +19,12 @@ describe('objekten i panelen', () => {
   it('öppnar objektet som lades till, var det än hamnar i listan', () => {
     expect(findAddedId(['S1', 'F1', 'S2'], ['S1', 'F1', 'F2', 'S2'])).toBe('F2');
     expect(findAddedId(['S1', 'F1'], ['S1'])).toBeUndefined();
+  });
+
+  it('öppnar sektionen och inte fönstret när appen startar, så att inget är markerat', () => {
+    const withWindowLast = designWithExtensions(extension('side-right'), windowOn('side-left', {}, 0, 'F1'));
+    expect(findStartingOpenId(placeInstances(withWindowLast, gingerbreadDomain))).toBe('S1');
+    const withSectionLast = designWithExtensions(windowOn('side-left', {}, 0, 'F1'), extension('side-right'));
+    expect(findStartingOpenId(placeInstances(withSectionLast, gingerbreadDomain))).toBe('S2');
   });
 });
