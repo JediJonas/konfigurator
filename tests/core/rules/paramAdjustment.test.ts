@@ -7,7 +7,7 @@ import { proposeChild } from '../../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../../src/domains/gingerbread';
 import { SECTION_TYPE_ID } from '../../../src/domains/gingerbread/objects/section';
 import { dormerParams } from '../../../src/domains/gingerbread/objects/dormer/dormerParams';
-import { SHED_ROOF_PITCH_DEGREES, sectionParams } from '../../../src/domains/gingerbread/objects/sectionParams';
+import { SHED_ROOF_PITCH_DEGREES, STANDARD_ROOF_PITCH_DEGREES, sectionParams } from '../../../src/domains/gingerbread/objects/sectionParams';
 import { simpleHousePreset } from '../../../src/domains/gingerbread/presets/simpleHouse';
 
 /** Ursprungsläget med en föreslagen tillbyggnad (sadeltak 45°) på främre gaveln. */
@@ -54,6 +54,24 @@ describe('byte av taktyp med en ärvd lutning', () => {
       expect(paramsOf(design)).toMatchObject({ roof, roofPitch: 45 });
       expect(listErrors(design)).toEqual([]);
     }
+  });
+
+  it('ger varje taktyp sin egen lutning när man byter tillbaka från pulpettak', () => {
+    for (const roof of ['gable', 'hip', 'mansard']) {
+      const design = setExtensionParam(setExtensionParam(startWithFrontExtension(), 'roof', 'shed'), 'roof', roof);
+      expect(paramsOf(design)).toMatchObject({ roof, roofPitch: STANDARD_ROOF_PITCH_DEGREES });
+      expect(listErrors(design)).toEqual([]);
+    }
+  });
+
+  it('sätter taktypens lutning även när en egen lutning var vald för en annan taktyp', () => {
+    const steep = setExtensionParam(startWithFrontExtension(), 'roofPitch', 30);
+    expect(paramsOf(setExtensionParam(steep, 'roof', 'hip'))).toMatchObject({ roof: 'hip', roofPitch: STANDARD_ROOF_PITCH_DEGREES });
+  });
+
+  it('rör inte lutningen när man väljer ett tak utan lutning', () => {
+    const shed = setExtensionParam(startWithFrontExtension(), 'roof', 'shed');
+    expect(paramsOf(setExtensionParam(shed, 'roof', 'flat'))).toMatchObject({ roof: 'flat', roofPitch: SHED_ROOF_PITCH_DEGREES });
   });
 
   it('ändrar bara fältet när ett tal ändras', () => {

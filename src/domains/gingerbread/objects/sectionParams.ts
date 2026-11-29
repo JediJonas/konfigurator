@@ -10,10 +10,21 @@ export const SLOPED_ROOFS: readonly RoofType[] = ['gable', 'shed', 'hip', 'mansa
 /** Tak med gavlar eller sidor där takutsprånget vid gaveln gäller. */
 const ROOFS_WITH_GABLE_OVERHANG: readonly RoofType[] = ['gable', 'shed', 'mansard'];
 
+/** Standardlutningen för sadeltak, valmat tak och mansardtakets övre takfall; schemats standardvärde. */
+export const STANDARD_ROOF_PITCH_DEGREES = 45;
 /** Lutningen ett pulpettak får när man väljer det (ägarens val); sadeltakets 45° blir för brant. */
 export const SHED_ROOF_PITCH_DEGREES = 15;
-/** Fält som sätts när man väljer en taktyp. */
-export const ROOF_VALUES_WHEN_CHOSEN = { shed: { roofPitch: SHED_ROOF_PITCH_DEGREES } } as const;
+/**
+ * Lutningen som sätts när man väljer en taktyp med lutning (ägarens val): varje
+ * taktyp får sin egen, så att t.ex. ett sadeltak inte behåller pulpettakets 15°.
+ * Tak utan `roofPitch` (platt tak, tornspiror) sätter inget.
+ */
+export const ROOF_VALUES_WHEN_CHOSEN = {
+  gable: { roofPitch: STANDARD_ROOF_PITCH_DEGREES },
+  shed: { roofPitch: SHED_ROOF_PITCH_DEGREES },
+  hip: { roofPitch: STANDARD_ROOF_PITCH_DEGREES },
+  mansard: { roofPitch: STANDARD_ROOF_PITCH_DEGREES },
+} as const;
 
 /** Fältgruppen för taket; takets delar pekar på den. */
 export const ROOF_GROUP_KEY = 'group.roof';
@@ -42,7 +53,7 @@ export const sectionParams = z.object({
     .boolean()
     .default(false)
     .meta({ labelKey: 'param.isRoofTurned', visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
-  roofPitch: z.number().min(10).max(60).default(45).meta({ labelKey: 'param.roofPitch', unit: '°', step: 1, visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
+  roofPitch: z.number().min(10).max(60).default(STANDARD_ROOF_PITCH_DEGREES).meta({ labelKey: 'param.roofPitch', unit: '°', step: 1, visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
   mansardLowerPitch: z
     .number()
     .min(50)
