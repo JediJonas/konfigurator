@@ -16,6 +16,17 @@ import { WALL_SURFACE } from '../socketKinds';
 const UPRIGHT_NORMAL_Y = 0.01;
 /** En takyta räknas som lutande nedåt utåt när den sjunker mer än så per mm. */
 const DOWNWARD_SLOPE = 1e-6;
+/** Om någon av tillbyggnadens väggar går upp över värdens vägg, så att värdens takutsprång tas ur där den sitter. */
+function hasWallsAboveHost(extension: PlacedInstance): boolean {
+  return extension.parts.some((part) => isUpright(part) && part.isAwaitingTrim);
+}
+
+/** Det som tas bort från en vägg eller takkant: där den når upp i en takyta på värden. */
+function uprightRegions(part: Part, slabs: readonly HostRoofSlab[]): Vec2[][] {
+  const middle = part.thickness / 2;
+  return slabs.map((slab) => regionOnPart(part, [...insidePlan(slab.plan, middle), aboveUndersideOf(slab, middle)]));
+}
+
 /** Takytor och takskivor; takkanterna ("rim-") står upprätt och räknas inte. */
 const ROOF_PART_PREFIXES = ['roof', 'spire-'];
 /** Områden som möts längs en linje får gå så här mycket in i varandra, så att ingen tunn remsa blir kvar mellan dem. */
@@ -69,26 +80,31 @@ export const valleyResolver: InteractionResolver = {
       const walls = hostWallPlan(host);
       const outward = socket.frame.normal;
       const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
+      // Går väggarna upp över värdens vägg tas värdens takutsprång ur där tillbyggnaden sitter, annars kapas tillbyggnaden mot det.
+      const isOpening = hasWallsAboveHost(entry);
+      const outsides = isOpening ? listOutsideStrip(entry, socket) : [];
       const clipOwn = (part: Part): Part[] => {
         // Väggar som går upp över värdens vägg kapas mot värdens tak och kan bli flera bitar.
         if (isUpright(part) && part.isAwaitingTrim) {
           return removeRegionsKeepingPieces(part, reachingWallRegions(part, slabs, walls, outward)).filter((piece) => !isInsidePlan(piece, walls));
         }
-        // Väggar och takkanter kapas inte mot värdens takutsprång, som är urtaget där tillbyggnaden sitter.
-        if (isUpright(part)) return [part];
-        const regions = [
-          ...roofRegions(part, slabs, walls, outward),
-          ...insideHostRim(part, host, slabs),
-          ...besideHostWalls(part, slabs, walls, socket),
-          beyondHost(part, walls, outward),
-          ...insideHostWhenRising(part, socket),
-        ];
+        // Väggar och takkanter kapas inte mot värdens takutsprång när det är urtaget där tillbyggnaden sitter.
+        if (isUpright(part) && isOpening) return [part];
+        const regions = isUpright(part)
+          ? uprightRegions(part, slabs)
+          : [
+              ...roofRegions(part, slabs, { walls, outward, outsides }),
+              ...insideHostRim(part, host, slabs),
+              ...besideHostWalls(part, slabs, walls, socket),
+              beyondHost(part, walls, outward),
+              ...insideHostWhenRising(part, socket),
+            ];
         const clipped = removeRegionsFromPart(part, regions, reachOutward);
         return clipped ? [clipped] : [];
       };
       const own = new Map(current.filter((part) => part.sourceInstanceId === entry.instance.id).map((part) => [part.id, clipOwn(part)]));
       return current.flatMap((part) => {
-        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) ? openHostRoof(part, entry, socket) : [part];
+        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) && isOpening ? openHostRoof(part, entry, socket) : [part];
         return own.get(part.id) ?? [part];
       });
     }, [...parts]),
@@ -187,6 +203,13 @@ function slopesDownOutward(surface: { normal: Vec3 }, outward: Vec3): boolean {
   return (-surface.normal.x * outward.x - surface.normal.z * outward.z) / surface.normal.y < -DOWNWARD_SLOPE;
 }
 
+/** Värdens omgivning för en tillbyggnads tak: väggarna sett uppifrån, utåt och halvrummen som ligger utanför urtaget i värdens tak. */
+export interface HostSurroundings {
+  walls: Polygon;
+  outward: Vec3;
+  outsides?: readonly WorldHalfSpace[];
+}
+
 /**
  * Det som tas bort från en takyta på tillbyggnaden: allt under värdens tak
  * innanför värdens väggar, och där den skulle gå genom en takyta på värden.
@@ -194,14 +217,18 @@ function slopesDownOutward(surface: { normal: Vec3 }, outward: Vec3): boolean {
  * nederkant som genom takytan, så att taket antingen ligger ovanpå eller går
  * hela vägen in under utsprånget, aldrig båda.
  */
-export function roofRegions(part: Part, slabs: readonly HostRoofSlab[], walls: Polygon, outward: Vec3): Vec2[][] {
+export function roofRegions(part: Part, slabs: readonly HostRoofSlab[], around: HostSurroundings): Vec2[][] {
+  const { walls, outward, outsides = [] } = around;
   const top = part.thickness;
   const crossing = (slab: HostRoofSlab): WorldHalfSpace =>
     slopesDownOutward(slab, outward) ? { normal: vec3(0, -1, 0), offset: -slab.lowestUnderside, depth: top } : aboveUndersideOf(slab, top);
+  // Med ett urtag i värdens tak kapas inget där urtaget är: bara utanför det (varje halvrum i `outsides` för sig).
+  const regionsOf = (spaces: WorldHalfSpace[]): Vec2[][] =>
+    outsides.length === 0 ? [regionOnPart(part, spaces)] : outsides.map((outside) => regionOnPart(part, [...spaces, outside]));
   const throughSlabs = slabs.flatMap((slab) => [
-    regionOnPart(part, [...insidePlan(slab.plan, 0), ...insidePlan(walls, 0), belowTopOf(slab, 0), ...slab.ends]),
-    regionOnPart(part, [...insidePlan(slab.plan, 0), ...insidePlan(walls, 0), belowUndersideOf(slab, 0)]),
-    regionOnPart(part, [...insidePlan(slab.plan, 0), belowTopOf(slab, 0), crossing(slab), ...slab.ends]),
+    ...regionsOf([...insidePlan(slab.plan, 0), ...insidePlan(walls, 0), belowTopOf(slab, 0), ...slab.ends]),
+    ...regionsOf([...insidePlan(slab.plan, 0), ...insidePlan(walls, 0), belowUndersideOf(slab, 0)]),
+    ...regionsOf([...insidePlan(slab.plan, 0), belowTopOf(slab, 0), crossing(slab), ...slab.ends]),
   ]);
   return [...throughSlabs, ...grooveRegions(part, slabs, crossing)];
 }
@@ -324,17 +351,36 @@ function reachingWallRegions(part: Part, slabs: readonly HostRoofSlab[], walls: 
  * den kommer intill väggen: lika bred som väggarnas ytterkant och från värdens
  * vägg och utåt. Takskivan är hel ovanför väggen.
  */
-function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
+function describeStrip(extension: PlacedInstance, socket: Socket) {
   const outward = socket.frame.normal;
   const origin = transformPoint(extension.matrix, vec3(0, 0, 0));
   const across = subtract3(transformPoint(extension.matrix, vec3(1, 0, 0)), origin);
   const halfWidth = Number(extension.params.width) / 2;
   const reverse = vec3(-across.x, -across.y, -across.z);
   const inward = vec3(-outward.x, -outward.y, -outward.z);
-  const sides = [
-    { normal: across, offset: dot3(across, origin) + halfWidth },
-    { normal: reverse, offset: dot3(reverse, origin) + halfWidth },
-    { normal: inward, offset: dot3(inward, socket.frame.origin) },
-  ];
-  return removeRegionsKeepingPieces(part, [regionThroughPart(part, sides)]);
+  return {
+    right: { normal: across, offset: dot3(across, origin) + halfWidth },
+    left: { normal: reverse, offset: dot3(reverse, origin) + halfWidth },
+    behind: { normal: inward, offset: dot3(inward, socket.frame.origin) },
+  };
+}
+
+function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
+  const { right, left, behind } = describeStrip(extension, socket);
+  return removeRegionsKeepingPieces(part, [regionThroughPart(part, [right, left, behind, ...listRoofLimits(extension)])]);
+}
+
+/** Det som ligger utanför urtaget: bortom en sida, eller innanför värdens vägg. Varje halvrum är ett alternativ. */
+function listOutsideStrip(extension: PlacedInstance, socket: Socket): WorldHalfSpace[] {
+  const { right, left, behind } = describeStrip(extension, socket);
+  return [right, left, behind].map((space) => ({ normal: vec3(-space.normal.x, -space.normal.y, -space.normal.z), offset: -space.offset, depth: 0 }));
+}
+
+/**
+ * Tillbyggnadens takytor som halvrum: det som ligger under alla takytorna är
+ * inne i tillbyggnaden. Urtaget i värdens tak blir bara så högt som
+ * tillbyggnaden når, och finns inte alls där tillbyggnaden är lägre än takutsprånget.
+ */
+function listRoofLimits(extension: PlacedInstance): WorldHalfSpace[] {
+  return describeHostRoof(extension).map((slab) => belowTopOf(slab, 0));
 }
