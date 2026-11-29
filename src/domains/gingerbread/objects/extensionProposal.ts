@@ -1,3 +1,4 @@
+import { findTopOfBounds } from './socketBounds';
 import type { Mm, Vec2 } from '../../../core/geometry/vector';
 import type { BuildContext, Socket } from '../../../core/model/objectType';
 import type { SectionParams } from './sectionParams';
@@ -104,19 +105,6 @@ function findHighestWall(socket: Socket, params: SectionParams, context: BuildCo
     ...room(sectionSocketTopOutline(params, placed), socket.topBounds ?? socket.bounds),
   );
 }
-/** Kopplingspunktens överkant rakt ovanför `x`. Utanför punkten finns ingen plats. */
-function findTopOfBounds(bounds: Vec2[], x: Mm): Mm {
-  let top = Number.NEGATIVE_INFINITY;
-  bounds.forEach((start, index) => {
-    const end = bounds[(index + 1) % bounds.length] ?? start;
-    const [left, right] = start.x <= end.x ? [start, end] : [end, start];
-    if (x < left.x || x > right.x) return;
-    const y = left.x === right.x ? Math.max(left.y, right.y) : left.y + ((x - left.x) / (right.x - left.x)) * (right.y - left.y);
-    top = Math.max(top, y);
-  });
-  return top;
-}
-
 /** Väggens höjd i hörnet: gavelns långväggshöjd eller långväggens överkant. */
 function measureCornerHeight(socket: Socket): Mm {
   const halfLength = Math.max(...socket.bounds.map((point) => point.x));

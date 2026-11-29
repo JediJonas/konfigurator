@@ -15,6 +15,7 @@ import { isExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstW
 import type { SectionParams } from './sectionParams';
 import type { WallSide } from './sectionWalls';
 import { listWallSides, profileAlong, wallSupport, wallTopProfile } from './sectionWalls';
+import { findTopOfBounds } from './socketBounds';
 import { wallNumberOf } from './wallNumbers';
 import { buildRoofSurfaceSockets } from './roof/roofSockets';
 
@@ -31,6 +32,8 @@ const OPENING_OVERCUT_MM = 1;
 export const OPENING_INSET_MM = 10;
 /** En sektion bredvid ska ha kontakt med väggen minst så många tjocklekar, så att hörnen står mot något. */
 const MIN_CONTACT_THICKNESSES = 1;
+/** En vägg räknas som högre än värdens vägg när den når över den med mer än så. */
+const ABOVE_HOST_TOLERANCE_MM = 0.01;
 /** Stort nog att rymma vilken öppning som helst innan den klipps till. */
 const OPENING_WORK_AREA_MM = 2000;
 
@@ -62,9 +65,7 @@ function wallLabelKey(sideId: string, sides: readonly WallSide[]): string {
  *
  * Varje sektion har också en punkt per vägg för en sektion bredvid
  * (`WALL_BESIDE`). Den har samma ram och yta, men det är bara grannens mitt
- * som behöver ligga på väggen. Den har kvar `topBounds`, men regeln prövar
- * inte grannens topp (`sectionSocketTopOutline` är tom); ryms grannens tak
- * där läggs det i vinkelränna (`hasRoofInValley`). Även en tillbyggnad har dem, så att t.ex. ett
+ * som behöver ligga på väggen. Även en tillbyggnad har dem, så att t.ex. ett
  * torn kan stå bredvid ett block som sitter på ett annat torn i en borg.
  */
 export function buildSectionSockets(instance: Instance, params: SectionParams, context: BuildContext): Socket[] {
@@ -97,7 +98,7 @@ function buildWallSurfaceSockets(instance: Instance, params: SectionParams, cont
     // Kopplingspunktens u går åt andra hållet än väggens, så att u × normal pekar uppåt.
     const u = vec3((start.x - end.x) / length, 0, (start.z - end.z) / length);
     const normal = vec3(u.z, 0, -u.x);
-    const bounds = wallBounds(wallTopProfile(params, roofContext(params, context, false), side), length);
+    const bounds = wallBounds(wallTopProfile(params, roofContext(context, false), side), length);
     const roofInSocket = roofCorners.map((corner) => vec2(dot3(subtract3(corner, origin), u), corner.y));
     return {
       id: side.id,
@@ -171,7 +172,7 @@ export function buildOpening(params: SectionParams, context: BuildContext): Modi
 function undersideHalfPlanes(params: SectionParams, context: BuildContext): HalfPlane[] {
   const halfWidth = params.width / 2;
   const line = { outerStart: vec2(-halfWidth, -params.depth / 2), outerEnd: vec2(halfWidth, -params.depth / 2) };
-  const profile = profileAlong(wallSupport(params, roofContext(params, context, false)), line).map((point) => vec2(point.x - halfWidth, point.y));
+  const profile = profileAlong(wallSupport(params, roofContext(context, false)), line).map((point) => vec2(point.x - halfWidth, point.y));
   return profile.slice(1).map((end, index) => shrinkHalfPlane(halfPlaneLeftOf(end, profile[index] ?? end), OPENING_INSET_MM));
 }
 
@@ -191,8 +192,8 @@ function hostTopHalfPlanes(socket: Socket, offset: Mm): HalfPlane[] {
 }
 
 /**
- * Tillbyggnadens väggar sett mot värdens vägg: långväggarnas bakre ände, där
- * de möter värden. Taket prövas för sig, se `sectionSocketTopOutline`. På
+ * Tillbyggnadens golv mot värdens vägg. Väggarnas och takets överkant prövas
+ * för sig mot värdens tak, se `sectionSocketTopOutline`. På
  * fatet: golvytan med takutsprången. Bredvid en vägg: bara den punkt på den
  * bakre gaveln som ligger närmast väggens mitt, minst en tjocklek innanför
  * gavelns hörn (ägarens val). Sektionen får då vara större än väggen och
@@ -202,15 +203,40 @@ export function sectionSocketOutline(params: SectionParams, context: BuildContex
   if (isNeighbor(context)) return [vec3(nearestContactX(params, context), 0, -params.depth / 2)];
   if (!isExtension(context)) return sectionFootprint(params, context).map((point) => vec3(point.x, 0, point.y));
   const backZ = -params.depth / 2;
+  const halfWidth = params.width / 2;
+  return [vec3(-halfWidth, 0, backZ), vec3(halfWidth, 0, backZ)];
+}
+
+/**
+ * Långväggarna vars överkant vid värdens vägg ligger över värdens vägg där den
+ * står (ägarens val: tillbyggnadens väggar får gå upp till värdens tak). De
+ * förlängs in över värden och kapas mot värdens tak (`interactions/valleys.ts`).
+ */
+export function listWallIdsAboveHost(params: SectionParams, context: BuildContext): string[] {
+  const socket = context.socket;
+  if (!isExtension(context) || !socket) return [];
+  const offset = context.attachment?.u ?? 0;
+  const [right, left] = listWallSides(params, true);
+  const tops = listWallTopsAtHost(params, context);
+  return [right, left].flatMap((side, index) => {
+    const top = tops[index];
+    if (!side || !top) return [];
+    const hostTop = findTopOfBounds(socket.bounds, offset - top.x);
+    return top.y > hostTop + ABOVE_HOST_TOLERANCE_MM ? [side.id] : [];
+  });
+}
+
+/** Väggarnas överkant vid värdens vägg, i sektionens koordinater (x, höjd). */
+function listWallTopsAtHost(params: SectionParams, context: BuildContext): Vec2[] {
   const [right, left] = listWallSides(params, true);
   const heightAtBack = (side: typeof right) => {
     if (!side) return params.wallHeight;
-    const profile = wallTopProfile(params, roofContext(params, context, false), side);
+    const profile = wallTopProfile(params, roofContext(context, false), side);
     const atBack = side.outerStart.y < side.outerEnd.y ? profile[0] : profile.at(-1);
     return atBack?.y ?? params.wallHeight;
   };
   const halfWidth = params.width / 2;
-  return [vec3(-halfWidth, 0, backZ), vec3(halfWidth, 0, backZ), vec3(halfWidth, heightAtBack(right), backZ), vec3(-halfWidth, heightAtBack(left), backZ)];
+  return [vec2(halfWidth, heightAtBack(right)), vec2(-halfWidth, heightAtBack(left))];
 }
 
 /**
@@ -223,12 +249,14 @@ function nearestContactX(params: SectionParams, context: BuildContext): Mm {
 }
 
 /**
- * Tillbyggnadens tak sett mot värdens vägg, inom väggarnas bredd. Takutsprången
- * får gå förbi hörnet, så länge de ligger under värdens tak, och räknas inte.
+ * Tillbyggnadens överkant sett mot värdens vägg, inom väggarnas bredd:
+ * väggarna och taket. De får gå upp till värdens tak (ägarens val) och inte
+ * högre. Takutsprången får gå förbi hörnet, så länge de ligger under värdens tak, och räknas inte.
  */
 export function sectionSocketTopOutline(params: SectionParams, context: BuildContext): Vec3[] {
   if (!isExtension(context)) return [];
-  return roofSeenAgainstWall(params, roofContext(params, context, false)).map((point) => vec3(point.x, point.y, -params.depth / 2));
+  const roof = roofSeenAgainstWall(params, roofContext(context, false));
+  return convexHull([...roof, ...listWallTopsAtHost(params, context)]).map((point) => vec3(point.x, point.y, -params.depth / 2));
 }
 
 /**

@@ -66,13 +66,15 @@ describe('tillbyggnader på varandras gavlar', () => {
     expect(proposal.instance.params).toMatchObject({ width: 60 });
   });
 
-  it('får lika höga väggar som huset men inte högre, nu när taket läggs i en vinkelränna', () => {
+  it('får väggar som går upp över husets vägg men inte över husets nock (ägarens önskan)', () => {
     const errorsWith = (wallHeight: number) =>
       evaluateDesign(designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight })), gingerbreadDomain, (key) => key)
         .violations.filter((violation) => violation.level === 'error')
         .map((violation) => violation.message);
+    const ridge = HOST_PARAMS.wallHeight + HOST_PARAMS.width / 2;
     expect(errorsWith(HOST_PARAMS.wallHeight)).toEqual([]);
-    expect(errorsWith(HOST_PARAMS.wallHeight + 5)).toContain('rule.extensionFitsWall');
+    expect(errorsWith(HOST_PARAMS.wallHeight + 5)).not.toContain('rule.extensionFitsWall');
+    expect(errorsWith(ridge + 5)).toContain('rule.extensionFitsWall');
   });
 
   it('får inte gå med nocken över husets nock', () => {

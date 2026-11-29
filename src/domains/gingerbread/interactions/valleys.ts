@@ -1,4 +1,4 @@
-import { convexHull } from '../../../core/geometry/hull';
+import { convexHull, isPointInPolygon } from '../../../core/geometry/hull';
 import { transformPoint } from '../../../core/geometry/matrix';
 import type { Polygon } from '../../../core/geometry/polygon';
 import type { Mm, Vec2, Vec3 } from '../../../core/geometry/vector';
@@ -6,12 +6,11 @@ import { dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
 import type { Part } from '../../../core/model/part';
 import type { InteractionResolver } from '../../../core/pipeline/interaction';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
-import { regionOnPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
+import { regionOnPart, regionThroughPart, removeRegionsFromPart, removeRegionsKeepingPieces } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
-import { hasRoofInValley } from '../objects/sectionGeometry';
-import type { SectionParams } from '../objects/sectionParams';
+import { OPENING_INSET_MM } from '../objects/sectionSockets';
 import { WALL_SURFACE } from '../socketKinds';
 
 /** En del räknas som upprätt (vägg eller takkant) när normalen nästan saknar höjd. */
@@ -24,6 +23,8 @@ const ROOF_PART_PREFIXES = ['roof', 'spire-'];
 const REGION_OVERLAP_MM = 0.01;
 /** En kant på en takskiva räknas som takfot när den ligger så nära skivans lägsta undersida. */
 const EAVE_TOLERANCE_MM = 0.01;
+/** En punkt räknas som innanför värdens väggar när den ligger inom så här mycket från ytterkanten. */
+const INSIDE_PLAN_TOLERANCE_MM = 0.01;
 /** Två takytor på värden möts när deras undersidor har ett hörn så nära varandra. */
 const MEETING_CORNER_MM = 0.01;
 
@@ -69,8 +70,11 @@ export const valleyResolver: InteractionResolver = {
       const walls = hostWallPlan(host);
       const outward = socket.frame.normal;
       const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
-      return current.flatMap((part) => {
-        if (part.sourceInstanceId !== entry.instance.id) return [part];
+      const clipOwn = (part: Part): Part[] => {
+        // Väggar som går upp över värdens vägg kapas mot värdens tak och kan bli flera bitar.
+        if (isUpright(part) && part.isAwaitingTrim) {
+          return removeRegionsKeepingPieces(part, reachingWallRegions(part, slabs, walls, outward)).filter((piece) => !isInsidePlan(piece, walls));
+        }
         const regions = isUpright(part)
           ? uprightRegions(part, slabs)
           : [
@@ -82,19 +86,21 @@ export const valleyResolver: InteractionResolver = {
             ];
         const clipped = removeRegionsFromPart(part, regions, reachOutward);
         return clipped ? [clipped] : [];
+      };
+      const own = new Map(current.filter((part) => part.sourceInstanceId === entry.instance.id).map((part) => [part.id, clipOwn(part)]));
+      const ownRoof = [...own.values()].flat().filter((part) => !isUpright(part));
+      return current.flatMap((part) => {
+        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) && hasWallsAboveHost(entry) ? openHostRoof(part, entry, ownRoof) : [part];
+        return own.get(part.id) ?? [part];
       });
     }, [...parts]),
 };
 
-/** Värden när objektet är en tillbyggnad på en annan sektions vägg, eller står bredvid den med taket i vinkelränna. */
-export function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): PlacedInstance | undefined {
-  if (entry.instance.type !== SECTION_TYPE_ID || !hasValleyRoof(entry)) return undefined;
+/** Värden när objektet är en tillbyggnad på en annan sektions vägg. */
+function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): PlacedInstance | undefined {
+  if (entry.instance.type !== SECTION_TYPE_ID || entry.socket?.kind !== WALL_SURFACE) return undefined;
   const host = placed.find((candidate) => candidate.instance.id === entry.parentId);
   return host?.instance.type === SECTION_TYPE_ID ? host : undefined;
-}
-
-function hasValleyRoof(entry: PlacedInstance): boolean {
-  return entry.socket?.kind === WALL_SURFACE || hasRoofInValley(entry.params as SectionParams, entry.context);
 }
 
 function partNormal(part: Part): Vec3 {
@@ -284,6 +290,62 @@ function besideHostWalls(part: Part, slabs: readonly HostRoofSlab[], walls: Poly
     slabs.map((slab) => regionOnPart(part, [edge, insideWall, ...insidePlan(slab.plan, middle), belowTopOf(slab, middle)])),
   );
   return [...besideRoof, ...underOverhang];
+}
+
+/** Om någon av tillbyggnadens väggar går upp över värdens vägg, så att den är öppen mot värdens tak. */
+function hasWallsAboveHost(extension: PlacedInstance): boolean {
+  return extension.parts.some((part) => isUpright(part) && part.isAwaitingTrim);
+}
+
+/** Takytor och takskivor, men inte takkanterna. */
+function isRoofSlabPart(part: Part): boolean {
+  return ROOF_PART_PREFIXES.some((prefix) => part.id.slice(part.id.indexOf('/') + 1).startsWith(prefix)) && !isUpright(part);
+}
+
+/** Om hela delen ligger innanför värdens väggar sett uppifrån, t.ex. en bit av en vägg bortom värdens nock. */
+function isInsidePlan(part: Part, walls: Polygon): boolean {
+  return part.outline.every((point) => {
+    const world = transformPoint(part.transform, vec3(point.x, point.y, 0));
+    return isPointInPolygon(vec2(world.x, world.z), walls, INSIDE_PLAN_TOLERANCE_MM);
+  });
+}
+
+/**
+ * Det som tas bort från en tillbyggnadsvägg som går upp över värdens vägg
+ * (ägarens val): det som ligger inuti värdens kropp, under värdens tak innanför
+ * väggarna, takskivorna där väggen går genom dem, och det som skulle hamna
+ * bortom värdens bortre vägg. Det som är kvar över takytan, kinden mot taket, är
+ * en egen bit.
+ */
+function reachingWallRegions(part: Part, slabs: readonly HostRoofSlab[], walls: Polygon, outward: Vec3): Vec2[][] {
+  const middle = part.thickness / 2;
+  const hostBody = regionOnPart(part, [...insidePlan(walls, middle), ...slabs.map((slab) => belowTopOf(slab, middle))]);
+  const throughSlabs = slabs.map((slab) => regionOnPart(part, [...insidePlan(slab.plan, middle), belowTopOf(slab, middle), aboveUndersideOf(slab, middle)]));
+  return [hostBody, ...throughSlabs, beyondHost(part, walls, outward)];
+}
+
+/**
+ * Hålet i värdens tak (ägarens val): när tillbyggnadens väggar går upp över
+ * värdens vägg är den öppen mot värdens tak i stället för att ha en vägg mot huset. Hålet är där takskivan ligger under
+ * tillbyggnadens tak, mellan väggarna och `OPENING_INSET_MM` innanför dem.
+ */
+function openHostRoof(part: Part, extension: PlacedInstance, ownRoof: readonly Part[]): Part[] {
+  const ownSlabs = describeHostRoof(extension);
+  if (ownSlabs.length === 0 || ownRoof.length === 0) return [part];
+  const origin = transformPoint(extension.matrix, vec3(0, 0, 0));
+  const across = subtract3(transformPoint(extension.matrix, vec3(1, 0, 0)), origin);
+  const { thickness } = extension.context;
+  const halfOpening = Number(extension.params.width) / 2 - thickness - OPENING_INSET_MM;
+  if (halfOpening <= 0) return [part];
+  const reverse = vec3(-across.x, -across.y, -across.z);
+  const sides = [
+    { normal: across, offset: dot3(across, origin) + halfOpening },
+    { normal: reverse, offset: dot3(reverse, origin) + halfOpening },
+  ];
+  const underRoof = ownSlabs.map((slab) => ({ normal: slab.normal, offset: dot3(slab.normal, slab.underside) }));
+  // Bara där tillbyggnadens tak finns kvar efter rännan, inte bortom husets nock där det klipptes bort.
+  const roofPlan = convexHull(ownRoof.flatMap((roof) => roof.outline.map((point) => transformPoint(roof.transform, vec3(point.x, point.y, 0)))).map((point) => vec2(point.x, point.z)));
+  return removeRegionsKeepingPieces(part, [regionThroughPart(part, [...sides, ...underRoof, ...insidePlan(roofPlan, 0)])]);
 }
 
 /** Det som tas bort från en vägg eller takkant: där den når upp i en takyta på värden. */

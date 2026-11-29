@@ -64,7 +64,8 @@ describe('nya objekt i en kopplingspunkt', () => {
   });
 
   it('låter huset bli kortare och lägre än tillbyggnaden, som då står bredvid', () => {
-    const design = designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight: 60 }));
+    // Hög nog att stå bredvid när huset blir lägre: väggarna får gå upp till husets tak, och taket ryms inte under det.
+    const design = designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight: 100 }));
     const depth = findAllowedParamRange(design, gingerbreadDomain, { instanceId: 'S1', param: 'depth', current: 180, step: 5, min: 60, max: 400 });
     // Blir huset kortare än tillbyggnaden står den bredvid i stället, ända ner till schemats minsta längd.
     // Uppåt stannar det vid 380 mm, där takfallen med 10 mm utsprång vid gavlarna blir lika långa som plåten.
@@ -108,11 +109,10 @@ describe('tak som ärvs till en ny tillbyggnad', () => {
     return design;
   };
 
-  it('gör ett ärvt pulpettak flackare när ingen vägg ryms på gaveln med förälderns lutning', () => {
+  it('behåller ett ärvt pulpettak på gaveln, eftersom väggarna får gå upp i värdens tak (ägarens önskan)', () => {
     const proposal = proposeChild(houseWithShedRoof(45), gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', objectTypeId: SECTION_TYPE_ID });
     expect(proposal.violations).toEqual([]);
-    expect(proposal.instance.params.roof).toBe('shed');
-    expect(proposal.instance.params.roofPitch).toBeLessThan(45);
+    expect(proposal.instance.params).toMatchObject({ roof: 'shed', roofPitch: 45 });
   });
 
   it('behåller förälderns lutning när någon storlek ryms med den', () => {
