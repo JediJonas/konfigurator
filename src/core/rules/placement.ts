@@ -95,9 +95,11 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
     return { instance, violations: findErrorsFor(candidateDesign, domain, { instanceId: id, before }, resolveLabel) };
   };
   const reach = Math.max(...socket.bounds.map((point) => Math.abs(point.x)));
-  const offsets = [0, ...listSearchOffsets(reach)];
+  const isSizeFirst = objectType.prefersSizeOverCenter ?? false;
+  // Storleken går före läget: varje storlek prövas först på de grova lägena och sedan på varje snäppläge, innan en mindre storlek prövas.
+  const offsets = [0, ...listSearchOffsets(reach), ...(isSizeFirst ? listFineSearchOffsets(reach) : [])];
   let centered: ChildProposal | undefined;
-  for (const [u, params] of listTrials(offsets, candidates, objectType.prefersSizeOverCenter ?? false)) {
+  for (const [u, params] of listTrials(offsets, candidates, isSizeFirst)) {
     const proposal = propose(params, u);
     if (proposal.violations.length === 0) return proposal;
     if (u === 0) centered = proposal;
@@ -141,6 +143,13 @@ function listTrials<T>(offsets: readonly number[], candidates: readonly T[], isS
 function listSearchOffsets(reach: number): number[] {
   const offsets: number[] = [];
   for (let distance = SEARCH_STEP_MM; distance <= reach; distance += SEARCH_STEP_MM) offsets.push(distance, -distance);
+  return offsets;
+}
+
+/** Lägen mellan de grova stegen, i snäppsteg: 5, −5, 15, −15 … */
+function listFineSearchOffsets(reach: number): number[] {
+  const offsets: number[] = [];
+  for (let distance = SNAP_STEP_MM; distance <= reach; distance += SEARCH_STEP_MM) offsets.push(distance, -distance);
   return offsets;
 }
 
