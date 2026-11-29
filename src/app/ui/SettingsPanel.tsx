@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { findOutermostNested, groupPanelEntries, listOpenChain } from './panelEntries';
+import { findOutermostNested, findStartingOpenId, groupPanelEntries, listOpenChain } from './panelEntries';
 import { followId, useOpenInstance } from './useOpenInstance';
 import { usePanelGroup } from './usePanelGroup';
 import type { PanelGroupKey } from './usePanelGroup';
@@ -65,7 +65,7 @@ export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPa
     instanceEntries.map((entry) => entry.instance.id),
     focus,
     idChange,
-    isOpenedFromLink,
+    isOpenedFromLink ? undefined : findStartingOpenId(evaluation.placed),
   );
   const openInstanceId = openInstance.openId;
   // Bara en toppnod är utfälld åt gången: en sektion, Mina hus eller Inställningar.

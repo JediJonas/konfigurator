@@ -55,3 +55,14 @@ export function listOpenChain(placed: readonly PlacedInstance[], openId: string 
   if (openId) chain.add(openId);
   return chain;
 }
+
+/**
+ * Sektionen som står öppen när appen startar: den som det senast skapade
+ * objektet hör till. Var det ett fönster, en dörr eller en kupa öppnas bara
+ * sektionen, så att inget är markerat i 3D-vyn från början (ägarens önskan).
+ */
+export function findStartingOpenId(placed: readonly PlacedInstance[]): string | undefined {
+  const last = placed.filter((entry) => entry.parentId !== undefined).at(-1);
+  if (!last || !isShownUnderParent(last)) return last?.instance.id;
+  return findOutermostNested(placed, last).parentId;
+}
