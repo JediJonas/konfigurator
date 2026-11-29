@@ -69,28 +69,31 @@ export const valleyResolver: InteractionResolver = {
       const walls = hostWallPlan(host);
       const outward = socket.frame.normal;
       const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
-      // Värdens takutsprång tas ur där tillbyggnaden sitter, så tillbyggnaden kapas inte mot det.
-      const outsides = listOutsideStrip(entry, socket);
+      // Värdens tak är helt så länge tillbyggnadens väggar inte går upp över värdens vägg; då kapas tillbyggnaden mot det.
+      // Annars tas värdens takutsprång ur där tillbyggnaden sitter och tillbyggnaden kapas inte där urtaget är.
+      const isOpeningHost = hasWallsAboveHost(entry);
+      const outsides = isOpeningHost ? listOutsideStrip(entry, socket) : [];
       const clipOwn = (part: Part): Part[] => {
         // Väggar som går upp över värdens vägg kapas mot värdens tak och kan bli flera bitar.
         if (isUpright(part) && part.isAwaitingTrim) {
           return removeRegionsKeepingPieces(part, reachingWallRegions(part, slabs, walls, outward)).filter((piece) => !isInsidePlan(piece, walls));
         }
-        // Väggar och takkanter kapas inte mot värdens takutsprång, som är urtaget där tillbyggnaden sitter.
-        if (isUpright(part)) return [part];
-        const regions = [
-          ...roofRegions(part, slabs, { walls, outward, outsides }),
-          ...insideHostRim(part, host, slabs),
-          ...besideHostWalls(part, slabs, walls, socket),
-          beyondHost(part, walls, outward),
-          ...insideHostWhenRising(part, socket),
-        ];
+        if (isUpright(part) && isOpeningHost) return [part];
+        const regions = isUpright(part)
+          ? uprightRegions(part, slabs)
+          : [
+              ...roofRegions(part, slabs, { walls, outward, outsides }),
+              ...insideHostRim(part, host, slabs),
+              ...besideHostWalls(part, slabs, walls, socket),
+              beyondHost(part, walls, outward),
+              ...insideHostWhenRising(part, socket),
+            ];
         const clipped = removeRegionsFromPart(part, regions, reachOutward);
         return clipped ? [clipped] : [];
       };
       const own = new Map(current.filter((part) => part.sourceInstanceId === entry.instance.id).map((part) => [part.id, clipOwn(part)]));
       return current.flatMap((part) => {
-        if (part.sourceInstanceId === host.instance.id) return isRoofSlabPart(part) ? openHostRoof(part, entry, socket) : [part];
+        if (part.sourceInstanceId === host.instance.id) return isOpeningHost && isRoofSlabPart(part) ? openHostRoof(part, entry, socket) : [part];
         return own.get(part.id) ?? [part];
       });
     }, [...parts]),
@@ -305,6 +308,17 @@ function besideHostWalls(part: Part, slabs: readonly HostRoofSlab[], walls: Poly
     slabs.map((slab) => regionOnPart(part, [edge, insideWall, ...insidePlan(slab.plan, middle), belowTopOf(slab, middle)])),
   );
   return [...besideRoof, ...underOverhang];
+}
+
+/** Om någon av tillbyggnadens väggar går upp över värdens vägg, så att den är öppen mot värdens tak. */
+function hasWallsAboveHost(extension: PlacedInstance): boolean {
+  return extension.parts.some((part) => isUpright(part) && part.isAwaitingTrim);
+}
+
+/** Det som tas bort från en vägg eller takkant: där den når upp i en takyta på värden. */
+function uprightRegions(part: Part, slabs: readonly HostRoofSlab[]): Vec2[][] {
+  const middle = part.thickness / 2;
+  return slabs.map((slab) => regionOnPart(part, [...insidePlan(slab.plan, middle), aboveUndersideOf(slab, middle)]));
 }
 
 /** Takytor och takskivor, men inte takkanterna. */
