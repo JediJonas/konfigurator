@@ -27,6 +27,22 @@ describe('regler för fönster och dörrar', () => {
     expect(errorsFor(houseWithOpenings(windowOn('side-right', {}, 65)), 'F1')).toEqual(['rule.windowOnWall']);
   });
 
+  it('mäter kanten runt fönstrets form, så att en halvmåne och ett runt fönster kan sitta högt i gaveln', () => {
+    // Med en rektangel runt fönstret stannade halvmånen vid 100 mm, fast formen har 15 mm vägg till taket ända upp till cirka 120 mm.
+    const halfMoon = (sillHeight: number) => houseWithOpenings(windowOn('gable-front', { shape: 'halfMoon', width: 40, sillHeight }));
+    expect(errorsFor(halfMoon(115), 'F1')).toEqual([]);
+    expect(errorsFor(halfMoon(125), 'F1')).toEqual(['rule.windowOnWall']);
+    const circle = (sillHeight: number) => houseWithOpenings(windowOn('gable-front', { shape: 'circle', width: 30, sillHeight }));
+    expect(errorsFor(circle(110), 'F1')).toEqual([]);
+    expect(errorsFor(circle(120), 'F1')).toEqual(['rule.windowOnWall']);
+  });
+
+  it('kräver fortfarande 15 mm vägg runt ett fyrkantigt fönsters hörn mot gaveln', () => {
+    const rect = (sillHeight: number) => houseWithOpenings(windowOn('gable-front', { width: 40, height: 20, sillHeight }));
+    expect(errorsFor(rect(95), 'F1')).toEqual([]);
+    expect(errorsFor(rect(110), 'F1')).toEqual(['rule.windowOnWall']);
+  });
+
   it('kräver 15 mm mellan två öppningar', () => {
     const near = houseWithOpenings(windowOn('side-right'), windowOn('side-right', {}, 40, 'F2'));
     expect(errorsFor(near, 'F2')).toEqual(['rule.windowOnWall']);

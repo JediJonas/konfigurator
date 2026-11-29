@@ -53,8 +53,9 @@ describe('fönster i takkupans framvägg', () => {
 
   it('behöver 5 mm hel vägg runt sig i kupan', () => {
     expect(errorKeys(dormerWith(windowOn({ width: 15, height: 15, sillHeight: 5 })), 'F1')).toEqual([]);
-    // Ovankanten med kanten når över gaveln: vid 12,5 mm från mitten är väggen 27,5 mm hög.
-    expect(errorKeys(dormerWith(windowOn({ width: 15, height: 20, sillHeight: 5 })), 'F1')).toContain('rule.windowOnWall');
+    // Kanten följer fönstrets hörn: med överkanten vid 25 mm är hörnet 5,3 mm från gaveln (väggen är 40 − |x| mm hög), vid 30 mm bara 1,8 mm.
+    expect(errorKeys(dormerWith(windowOn({ width: 15, height: 20, sillHeight: 5 })), 'F1')).toEqual([]);
+    expect(errorKeys(dormerWith(windowOn({ width: 15, height: 25, sillHeight: 5 })), 'F1')).toContain('rule.windowOnWall');
     expect(errorKeys(dormerWith(windowOn({ width: 35, height: 15, sillHeight: 5 })), 'F1')).toContain('rule.windowOnWall');
   });
 

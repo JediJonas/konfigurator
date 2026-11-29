@@ -7,7 +7,8 @@ import type { Mm } from '../../../../core/geometry/vector';
 import { BUILD_STEP } from '../../buildOrder';
 import { DORMER_WALL, WALL_SURFACE } from '../../socketKinds';
 import type { OpeningShape, OpeningSize } from './openingShape';
-import { arePanesBigEnough, listPanes, MULLION_STYLES, WINDOW_SHAPES, shutterOutlines, toWallPlane, wallRectangle } from './openingShape';
+import { arePanesBigEnough, listPanes, MULLION_STYLES, openingOutline, WINDOW_SHAPES, shutterOutlines, toWallPlane, wallRectangle } from './openingShape';
+import { convexHull, growConvexHull } from '../../../../core/geometry/hull';
 import { eaveHeightOf, openingMarginOf, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
 import { DOOR_TYPE_ID } from './door';
 import { MAX_WALL_HEIGHT_MM } from '../sectionParams';
@@ -90,18 +91,20 @@ function buildWindowOpening(params: WindowParams, targetPartId: string | undefin
   return panes.map((pane) => ({ kind: 'removeRegion', targetPartId, region: toWallPlane(pane) }));
 }
 
-/** Kanten runt fönstret ska vara hel vägg, och luckorna ska ligga mot väggen. */
+/**
+ * Kanten runt fönstret ska vara hel vägg och följa fönstrets form, så att t.ex.
+ * ett runt fönster eller en halvmåne kan sitta högt upp i en gavel. Luckorna ska ligga mot väggen.
+ */
 function describeWindowSurface(params: WindowParams, targetPartId: string | undefined, margin: Mm): SurfaceArea[] {
   if (!targetPartId) return [];
-  const half = params.width / 2;
-  const coveredHalf = hasShutters(params) ? params.width : half;
-  const solidHalf = Math.max(half + margin, coveredHalf);
-  const top = params.sillHeight + windowSizeOf(params).height;
+  const size = windowSizeOf(params);
+  const opening = openingOutline(size);
+  const shutters = hasShutters(params) ? shutterOutlines(size).flat() : [];
   return [
     {
       targetPartId,
-      solidRegion: wallRectangle(-solidHalf, params.sillHeight - margin, solidHalf, top + margin),
-      coveredRegion: wallRectangle(-coveredHalf, params.sillHeight, coveredHalf, top),
+      solidRegion: toWallPlane(convexHull([...growConvexHull(opening, margin), ...shutters])),
+      coveredRegion: toWallPlane(convexHull([...opening, ...shutters])),
     },
   ];
 }

@@ -56,3 +56,19 @@ function distanceToSegment(point: Vec2, a: Vec2, b: Vec2): number {
   const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSquared));
   return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
 }
+
+/** Hörn i cirkeln runt varje punkt i `growConvexHull`, delbart med 4 så att vågräta och lodräta kanter flyttas exakt. */
+const ROUND_SEGMENTS = 32;
+
+/**
+ * Konvexa höljet runt punkterna förstorat med avståndet åt alla håll, med
+ * rundade hörn: höljet runt en cirkel kring varje punkt. Cirkelns hörn ligger
+ * på cirkeln, så en sned kant kan hamna högst avståndet · (1 − cos(π/32)), under 0,5 %, för nära.
+ */
+export function growConvexHull(points: readonly Vec2[], distance: number): Vec2[] {
+  const circle = Array.from({ length: ROUND_SEGMENTS }, (_, index) => {
+    const angle = (2 * Math.PI * index) / ROUND_SEGMENTS;
+    return { x: distance * Math.cos(angle), y: distance * Math.sin(angle) };
+  });
+  return convexHull(points.flatMap((point) => circle.map((offset) => ({ x: point.x + offset.x, y: point.y + offset.y }))));
+}
