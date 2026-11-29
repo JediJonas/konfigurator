@@ -83,7 +83,7 @@ function buildDormerHole(params: DormerParams, context: BuildContext): Modifier[
   const targetPartId = context.socket?.ownerPartId;
   if (!targetPartId) return [];
   const region = dormerHoleOnRoof(params, describeDormer(params, context, false));
-  return region.length > 0 ? [{ kind: 'removeRegion', targetPartId, region, isCutout: true }] : [];
+  return region.length > 0 ? [{ kind: 'removeRegion', targetPartId, region }] : [];
 }
 
 /** Kupan ska stå på helt tak med en kant runt sig, och två kupor får inte ta samma yta. */

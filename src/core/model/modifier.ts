@@ -13,8 +13,6 @@ export interface RemoveRegionModifier {
    * läggs vinkelrätt mot delen, så det räcker att det ligger i ett plan parallellt med den.
    */
   region: Vec3[];
-  /** Sant när öppningen är ett urtag där något annat står, t.ex. en tillbyggnad: kanterna längs den får ingen kristyr (`Part.cutouts`). */
-  isCutout?: boolean;
 }
 
 export type Modifier = RemoveRegionModifier;
