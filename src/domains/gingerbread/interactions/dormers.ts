@@ -13,6 +13,7 @@ import type { DormerHalfSpace } from '../objects/dormer/dormerShape';
 import { describeDormer, dormerBody, meetingDistance } from '../objects/dormer/dormerShape';
 import { SECTION_TYPE_ID } from '../objects/section';
 import { ROOF_SURFACE } from '../socketKinds';
+import { isTrimmedAwayFrom } from './trimmedAway';
 import { beyondHost, describeHostRoof, hostWallPlan, isUpright, roofRegions } from './valleys';
 
 /** Ett annat tak som tar mindre än så av kupans kropp räknas som att det bara nuddar den. */
@@ -72,7 +73,9 @@ function findRoofConflicts(placed: readonly PlacedInstance[], entry: PlacedInsta
   // Ett pulpettak som lutar lika brant som husets tak eller brantare möter det aldrig.
   if (!Number.isFinite(meetingDistance(shape, 0, true))) return [{ instanceId: entry.instance.id, messageKey: 'rule.dormerRoofTooSteep' }];
   const body = dormerBody(entry.params as DormerParams, shape).map((space) => toWorld(entry, space));
-  const others = placed.filter((other) => other !== entry && other.instance.id !== entry.parentId).flatMap((other) => other.parts);
+  const others = placed
+    .filter((other) => other !== entry && other.instance.id !== entry.parentId)
+    .flatMap((other) => other.parts.filter((part) => !isTrimmedAwayFrom(entry, other, part)));
   const hits = others.some((part) => {
     const region = regionThroughPart(part, body);
     return region.length >= 3 && overlapArea(region, part.outline) > CONFLICT_AREA_MM2;

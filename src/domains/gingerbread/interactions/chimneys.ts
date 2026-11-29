@@ -17,6 +17,7 @@ import { chimneyBody, chimneyFootprintOnRoof } from '../objects/chimney/chimneyS
 import { SECTION_TYPE_ID } from '../objects/section';
 import { measureHostPitch } from '../objects/roofMount';
 import { hostWallPlan, isUpright } from './valleys';
+import { isTrimmedAwayFrom } from './trimmedAway';
 
 /** Ett annat objekts del som tar mindre än så av skorstenens kropp räknas som att den bara nuddar den. */
 const CONFLICT_AREA_MM2 = 1;
@@ -73,7 +74,7 @@ function findOverhangConflicts(placed: readonly PlacedInstance[], entry: PlacedI
 function findChimneyConflicts(placed: readonly PlacedInstance[], entry: PlacedInstance): InteractionConflict[] {
   if (entry.instance.type !== CHIMNEY_TYPE_ID || !entry.socket) return [];
   const body = describeBody(entry);
-  const others = placed.filter((other) => other !== entry && other.instance.id !== entry.parentId).flatMap((other) => other.parts);
+  const others = placed.filter((other) => other !== entry && other.instance.id !== entry.parentId).flatMap((other) => other.parts.filter((part) => !isTrimmedAwayFrom(entry, other, part)));
   const hits = others.some((part) => {
     const region = regionThroughPart(part, body);
     return region.length >= 3 && overlapArea(region, part.outline) > CONFLICT_AREA_MM2;
