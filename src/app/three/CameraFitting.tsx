@@ -2,8 +2,9 @@ import { useThree } from '@react-three/fiber';
 import { useBounds } from '@react-three/drei';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
-import type { Vector3 } from 'three';
+import type { PerspectiveCamera, Vector3 } from 'three';
 import type { Part } from '../../core/model/part';
+import { COVERS_VIEW_ATTRIBUTE, fitCameraToParts } from './cameraFit';
 import type { CameraView } from '../state/cameraView';
 import { useCameraView } from '../state/cameraView';
 import type { ViewRequest } from '../state/designStore';
@@ -33,16 +34,21 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
   const camera = useThree((state) => state.camera);
   const controls = useThree((state) => state.controls) as unknown as OrbitControlsLike | null;
   const invalidate = useThree((state) => state.invalidate);
+  const canvas = useThree((state) => state.gl.domElement);
   const setViewReader = useCameraView((state) => state.setViewReader);
   // Ett hus som öppnades innan vyn fanns, t.ex. från en länk, visas med sin vinkel första gången.
   const shownCountRef = useRef<number | undefined>(undefined);
+  const partsRef = useRef(parts);
+  useEffect(() => {
+    partsRef.current = parts;
+  }, [parts]);
 
   useEffect(() => {
-    fitRef.current = () => bounds.refresh().clip().fit();
+    fitRef.current = () => fitToParts(bounds, partsRef.current, camera as PerspectiveCamera, canvas);
     return () => {
       fitRef.current = null;
     };
-  }, [bounds, fitRef]);
+  }, [bounds, fitRef, camera, canvas]);
 
   useEffect(() => {
     if (!controls) return;
@@ -59,10 +65,50 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
       showView(viewRequest.view, camera.position, controls);
       invalidate();
     } else {
-      bounds.refresh().clip().fit();
+      fitToParts(bounds, parts, camera as PerspectiveCamera, canvas);
     }
-  }, [bounds, parts, viewRequest, camera, controls, invalidate]);
+  }, [bounds, parts, viewRequest, camera, controls, invalidate, canvas]);
   return null;
+}
+
+/**
+ * Glider till läget där huset fyller bilden med en liten marginal
+ * (`fitCameraToParts`). Ramen ställer bara in kamerans när- och fjärrgräns.
+ */
+function fitToParts(bounds: ReturnType<typeof useBounds>, parts: Part[], camera: PerspectiveCamera, canvas: HTMLCanvasElement): void {
+  bounds.refresh().clip();
+  const fitted = fitCameraToParts(parts, {
+    position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+    up: { x: camera.up.x, y: camera.up.y, z: camera.up.z },
+    verticalFovDegrees: camera.fov,
+    aspectRatio: camera.aspect,
+    ...measureCoveredShares(canvas),
+  });
+  if (!fitted) {
+    bounds.fit();
+    return;
+  }
+  const { position, target } = fitted;
+  bounds.moveTo([position.x, position.y, position.z]).lookAt({ target: [target.x, target.y, target.z] });
+}
+
+/**
+ * Hur mycket av vyns höjd upptill och nertill som knapparna och tipset ovanpå
+ * den täcker, så att Centrera inte ställer huset bakom dem.
+ */
+function measureCoveredShares(canvas: HTMLCanvasElement): { coveredTopShare: number; coveredBottomShare: number } {
+  const view = canvas.getBoundingClientRect();
+  const shares = { coveredTopShare: 0, coveredBottomShare: 0 };
+  let viewport = canvas.parentElement;
+  while (viewport && !viewport.querySelector(`[${COVERS_VIEW_ATTRIBUTE}]`)) viewport = viewport.parentElement;
+  if (view.height <= 0 || !viewport) return shares;
+  for (const element of viewport.querySelectorAll<HTMLElement>(`[${COVERS_VIEW_ATTRIBUTE}]`)) {
+    const box = element.getBoundingClientRect();
+    if (box.height <= 0) continue;
+    if (element.getAttribute(COVERS_VIEW_ATTRIBUTE) === 'top') shares.coveredTopShare = Math.max(shares.coveredTopShare, (box.bottom - view.top) / view.height);
+    else shares.coveredBottomShare = Math.max(shares.coveredBottomShare, (view.bottom - box.top) / view.height);
+  }
+  return shares;
 }
 
 function showView(view: CameraView, position: Vector3, controls: OrbitControlsLike): void {
