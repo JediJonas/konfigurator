@@ -41,7 +41,7 @@ export const dormerResolver: InteractionResolver = {
       return current.flatMap((part) => {
         if (part.sourceInstanceId !== entry.instance.id) return [part];
         // Väggarna kapas längs utsidan, så att de står på takytan där de syns.
-        const regions = isUpright(part) ? [regionOnPart(part, [belowRoofTop(part.thickness)])] : [...roofRegions(part, slabs, walls, outward), beyondHost(part, walls, outward)];
+        const regions = isUpright(part) ? [regionOnPart(part, [belowRoofTop(part.thickness)])] : [...roofRegions(part, slabs, { walls, outward }), beyondHost(part, walls, outward)];
         const clipped = removeRegionsFromPart(part, regions, reachOutward);
         return clipped ? [clipped] : [];
       });
