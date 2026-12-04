@@ -1,6 +1,6 @@
 import { boundsHeight, boundsOf, boundsWidth } from '../geometry/polygon';
 import type { Vec2 } from '../geometry/vector';
-import type { PartsPage, PlacedShape } from '../layout/pageLayout';
+import type { PartsPage, PlacedShape, TileInfo } from '../layout/pageLayout';
 import type { PartGroup } from '../layout/partGroups';
 import type { PaperFormat } from '../layout/paper';
 import { coreStrings } from '../text/strings.sv';
@@ -23,8 +23,8 @@ export interface PageNumbering {
 
 /** En sida med delar i skala 1:1 som SVG i millimeter. */
 export function renderPartsPageSvg(page: PartsPage, paper: PaperFormat, numbering: PageNumbering, nameGroup: NameGroup): string {
-  const tiled = page.shapes.find((shape) => shape.tile);
-  const note = tiled?.tile ? tileNote(tiled, nameGroup) : undefined;
+  const footerTile = page.shapes.find((shape) => shape.tile && !shape.labelAt);
+  const note = footerTile ? tileNote(footerTile, nameGroup) : undefined;
   const body = [
     ...page.shapes.map((shape, index) => renderShape(shape, index, nameGroup)),
     renderFooter(paper, numbering.pageNumber, numbering.pageCount, note),
@@ -42,6 +42,7 @@ function renderShape(shape: PlacedShape, index: number, nameGroup: NameGroup): s
     `<g clip-path="url(#${clipId})">${path}</g>`,
     ...shape.tile.joinLines.map((join) => renderJoin(join.from, join.to)),
     renderNumberBadge(shape, { x: clip.x + clip.width / 2, y: clip.y + clip.height / 2 }),
+    shape.labelAt ? renderLabel(shape, shape.labelAt, nameGroup) : '',
   ].join('');
 }
 
@@ -49,26 +50,30 @@ function partTitle(shape: Pick<PlacedShape, 'group'>, nameGroup: NameGroup): str
   return `${shape.group.number}. ${nameGroup(shape.group)}`;
 }
 
-function partDetails(shape: Pick<PlacedShape, 'group' | 'outline'>): string {
+function partDetails(shape: Pick<PlacedShape, 'group' | 'outline'>, tile?: Pick<TileInfo, 'index' | 'total'>): string {
   const bounds = boundsOf(shape.outline);
-  return [coreStrings.cutCount(shape.group.count, shape.group.mirroredCount), coreStrings.dimensions(boundsWidth(bounds), boundsHeight(bounds))].join(', ');
+  return [
+    ...(tile ? [coreStrings.tileOf(tile.index, tile.total)] : []),
+    coreStrings.cutCount(shape.group.count, shape.group.mirroredCount),
+    coreStrings.dimensions(boundsWidth(bounds), boundsHeight(bounds)),
+  ].join(', ');
 }
 
 /**
  * Hur bred delens etikett blir på sidan, så att en smal del, t.ex. en
  * fönsterlucka, får plats för sitt namn utan att det går in i grannens.
  */
-export function measureLabelWidth(group: PartGroup, nameGroup: NameGroup): number {
+export function measureLabelWidth(group: PartGroup, nameGroup: NameGroup, tile?: Pick<TileInfo, 'index' | 'total'>): number {
   return Math.max(
     estimateTextWidth(partTitle({ group }, nameGroup), TEXT_SIZE_MM, true),
-    estimateTextWidth(partDetails({ group, outline: group.outline }), SMALL_TEXT_SIZE_MM),
+    estimateTextWidth(partDetails({ group, outline: group.outline }, tile), SMALL_TEXT_SIZE_MM),
   );
 }
 
 function renderLabel(shape: PlacedShape, at: Vec2, nameGroup: NameGroup): string {
   return (
     text({ x: at.x, y: at.y + 4 }, partTitle(shape, nameGroup), { isBold: true }) +
-    text({ x: at.x, y: at.y + 8.5 }, partDetails(shape), { size: SMALL_TEXT_SIZE_MM })
+    text({ x: at.x, y: at.y + 8.5 }, partDetails(shape, shape.tile), { size: SMALL_TEXT_SIZE_MM })
   );
 }
 
@@ -83,7 +88,7 @@ function renderNumberBadge(shape: PlacedShape, center: Vec2): string {
 function tileNote(shape: PlacedShape, nameGroup: NameGroup): string {
   const tile = shape.tile;
   if (!tile) return '';
-  return `${partTitle(shape, nameGroup)}, ${coreStrings.tileOf(tile.index, tile.total)}, ${partDetails(shape)}`;
+  return `${partTitle(shape, nameGroup)}, ${partDetails(shape, tile)}`;
 }
 
 function renderJoin(from: Vec2, to: Vec2): string {

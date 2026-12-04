@@ -19,7 +19,7 @@ export interface DrawingRequest {
 export function buildDrawingPages(request: DrawingRequest): string[] {
   const groups = groupIdenticalParts(request.parts);
   const nameGroup = (group: PartGroup) => describeGroup(group, groups, request.resolveLabel(group.labelKey));
-  const partPages = layoutPartPages(groups, request.paper, (group) => measureLabelWidth(group, nameGroup));
+  const partPages = layoutPartPages(groups, request.paper, (group, tile) => measureLabelWidth(group, nameGroup, tile));
   const overviewPageCount = countOverviewPages(request.overview);
   const pageCount = partPages.length + overviewPageCount;
   const overview = renderOverviewPages({ ...request.overview, groups }, request.paper, pageCount, nameGroup);
