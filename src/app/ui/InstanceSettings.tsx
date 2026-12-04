@@ -157,7 +157,7 @@ export function RemoveButton({ instance }: { instance: Instance }) {
       label={uiStrings.remove}
       icon={<RemoveIcon />}
       accessibleLabel={uiStrings.removeLabel(name)}
-      question={uiStrings.removeQuestion(name, instance.children.length > 0)}
+      question={uiStrings.removeQuestion(name)}
       confirmLabel={uiStrings.confirmRemove}
       confirmAccessibleLabel={uiStrings.confirmRemoveLabel(name)}
       onConfirm={() => removeChild(instance.id)}

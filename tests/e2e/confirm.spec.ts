@@ -44,7 +44,7 @@ test.describe('pekskärm', () => {
     // Knappen visar bara "Ta bort"; namnet står i frågan och i namnet för skärmläsare.
     await expect(remove).toHaveText('Ta bort');
     await remove.tap();
-    await expect(page.getByText('Fönster 1 tas bort.')).toBeVisible();
+    await expect(page.getByText('Vill du ta bort fönster 1?')).toBeVisible();
     const confirm = page.getByRole('button', { name: 'Ja, ta bort fönster 1' });
     await expect(confirm).toHaveText('Ja, ta bort');
     const cancel = page.getByRole('button', { name: 'Avbryt' });
