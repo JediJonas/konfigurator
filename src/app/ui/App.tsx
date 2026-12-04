@@ -1,4 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
+import { buildDrawingPages } from '../../core/export/drawingDocument';
+import { PAPER_FORMATS } from '../../core/layout/paper';
+import { createDrawingRequest } from '../export/drawingRequest';
+import type { OverviewImage } from '../three/OverviewCapture';
 import type { Part } from '../../core/model/part';
 import type { DesignEvaluation } from '../../core/rules/evaluateDesign';
 import { evaluateDesign } from '../../core/rules/evaluateDesign';
@@ -16,6 +20,11 @@ import { findGroupSocketOwning, findLeafInstanceOf, findSocketOwnedBy } from './
 import { HistoryButtons } from './HistoryButtons';
 import { SettingsPanel } from './SettingsPanel';
 import { ViolationSummary } from './ViolationSummary';
+import { DrawingPreview } from './DrawingPreview';
+import { summarizeDrawing } from './drawingSummary';
+import type { AppMode } from './ModeTabs';
+import { ModeTabs } from './ModeTabs';
+import { waitForRedraw } from './waitForRedraw';
 import { QuickActions } from './QuickActions';
 import { describeSelectionTarget } from './selectionTarget';
 import { uiStrings } from './strings.sv';
@@ -57,6 +66,27 @@ export function App() {
     [evaluation, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
 
+  const paper = useDesignStore((state) => state.paper);
+  const [mode, setMode] = useState<AppMode>('build');
+  const [overviewImage, setOverviewImage] = useState<OverviewImage>();
+  // Sidorna räknas bara när fliken Ritning är vald, med samma underlag som PDF:en.
+  const drawing = useMemo(() => {
+    if (mode !== 'drawing' || result.error) return undefined;
+    const request = createDrawingRequest({ design, parts: evaluation.parts, paper: PAPER_FORMATS[paper], overviewImage });
+    return { pages: buildDrawingPages(request), ...summarizeDrawing(evaluation.parts, request.overview.buildSteps) };
+  }, [mode, result.error, design, evaluation.parts, paper, overviewImage]);
+
+  /** Byter mellan Bygg och Ritning. Översiktsbilden tas innan sidorna visas, utan markering, som när PDF:en görs. */
+  async function chooseMode(next: AppMode) {
+    if (next === mode) return;
+    if (next === 'drawing') {
+      selectSocket(undefined);
+      await waitForRedraw();
+      setOverviewImage(captureRef.current?.());
+    }
+    setMode(next);
+  }
+
   const selectionTarget = useMemo(
     () => (result.error ? undefined : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket })),
     [result.error, evaluation.placed, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
@@ -67,6 +97,7 @@ export function App() {
       <header className="toolbar">
         <h1>{uiStrings.appName}</h1>
         <span className="toolbar-domain">· {translate('domain.name')}</span>
+        <ModeTabs mode={mode} onChoose={(next) => void chooseMode(next)} />
       </header>
       <main className="workspace">
         <section className="viewport" aria-label={uiStrings.viewLabel}>
@@ -94,6 +125,8 @@ export function App() {
           />
           {hasMovedView ? null : <p className="viewport-hint" data-covers-view="bottom">{uiStrings.viewHint}</p>}
           <QuickActions target={selectionTarget} />
+          {/* 3D-vyn står kvar under sidorna, så att översiktsbilden till PDF:en går att ta. */}
+          {drawing ? <DrawingPreview pages={drawing.pages} /> : null}
           <div className="view-actions" data-covers-view="top">
             <ViolationSummary violations={result.error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
             <HistoryButtons />
@@ -106,7 +139,7 @@ export function App() {
             </button>
           </div>
         </section>
-        <SettingsPanel evaluation={evaluation} error={result.error} captureOverview={captureRef} />
+        <SettingsPanel evaluation={evaluation} error={result.error} captureOverview={captureRef} isDrawingMode={mode === 'drawing'} drawing={drawing} onShowBuild={() => void chooseMode('build')} />
       </main>
       <ViewportProbe />
     </div>

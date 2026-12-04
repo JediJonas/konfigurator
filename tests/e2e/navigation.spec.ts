@@ -26,3 +26,17 @@ test('lägger till ett fönster med snabbvalen i 3D-vyn och tar bort det igen', 
   await windowActions.getByRole('button', { name: 'Ja, ta bort', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveCount(0);
 });
+
+test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Ritning' }).click();
+  await expect(page.getByRole('tab', { name: 'Ritning' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('img', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  await expect(page.getByText(/\d+ sidor · \d+ delar att skära/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Byggordning' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toBeEnabled();
+  await page.getByRole('tab', { name: 'Bygg' }).click();
+  await expect(page.getByRole('img', { name: /^Sida 1 av/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();
+});

@@ -30,6 +30,9 @@ import { SavedHouses } from './SavedHouses';
 import { useHouseNotice } from '../state/houseNotice';
 import { NumberInput } from './NumberInput';
 import { uiStrings } from './strings.sv';
+import { waitForRedraw } from './waitForRedraw';
+import { DrawingSummary } from './DrawingSummary';
+import type { BuildStepSummary } from './drawingSummary';
 import { activeDomain, translate } from '../activeDomain';
 import { useViewSettings } from '../state/viewSettings';
 
@@ -37,11 +40,15 @@ interface SettingsPanelProps {
   evaluation: DesignEvaluation;
   error?: string;
   captureOverview: RefObject<CaptureOverview | null>;
+  /** Fliken Ritning: panelen visar sidornas sammanfattning i stället för husets inställningar. */
+  isDrawingMode?: boolean;
+  drawing?: { pages: string[]; partCount: number; steps: BuildStepSummary[] };
+  onShowBuild?: () => void;
 }
 
 const THICKNESS_FIELD = { kind: 'number', key: 'thickness', meta: { labelKey: 'thickness', unit: 'mm', step: 0.5 }, min: 2, max: 10, defaultValue: 4 } as const;
 
-export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPanelProps) {
+export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMode = false, drawing, onShowBuild = () => undefined }: SettingsPanelProps) {
   const { design, paper, setThickness, setPaper, selectSocket, selectedSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore();
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
@@ -196,8 +203,19 @@ export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPa
       <button type="button" className="sheet-handle" aria-expanded={isExpanded} aria-controls={contentId} onClick={() => setIsExpanded(!isExpanded)}>
         {isExpanded ? uiStrings.hideConfiguration : uiStrings.showConfiguration}
       </button>
-      <Breadcrumb crumbs={listCrumbs(evaluation.placed, openInstanceId, openPart)} root={design.root} onChoose={chooseCrumb} />
-      <div className="panel-content" id={contentId} ref={contentRef}>
+      {isDrawingMode ? null : <Breadcrumb crumbs={listCrumbs(evaluation.placed, openInstanceId, openPart)} root={design.root} onChoose={chooseCrumb} />}
+      {isDrawingMode ? (
+        <div className="panel-content" id={contentId}>
+          {drawing ? (
+            <DrawingSummary pageCount={drawing.pages.length} partCount={drawing.partCount} steps={drawing.steps} hasErrors={!canDownload} onShowBuild={onShowBuild} />
+          ) : (
+            <p className="design-error" role="alert">
+              {uiStrings.invalidDesign} {error}
+            </p>
+          )}
+        </div>
+      ) : null}
+      <div className="panel-content" id={isDrawingMode ? undefined : contentId} ref={contentRef} hidden={isDrawingMode}>
         <HouseNotice />
         {panelEntries.map(({ entry, nested }) => {
           const isOpen = openInstance.isOpen(entry.instance.id) || nested.some((child) => openInstance.isOpen(child.instance.id));
@@ -269,11 +287,6 @@ export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPa
       </div>
     </aside>
   );
-}
-
-/** Väntar tills React och 3D-vyn har ritat om efter en ändring i tillståndet. */
-function waitForRedraw(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 }
 
 /**
