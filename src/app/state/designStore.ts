@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Design } from '../../core/model/design';
+import type { Design, Instance } from '../../core/model/design';
 import type { PaperFormat } from '../../core/layout/paper';
 import { findInstance } from '../../core/model/instanceTree';
 import { findRemoval, removeAndRenumber } from '../../core/model/instanceNumbering';
@@ -7,6 +7,7 @@ import type { ChildRequest } from '../../core/rules/placement';
 import { setParamWithinRules } from '../../core/rules/paramAdjustment';
 import { snapAttachmentOffset } from '../../core/rules/placement';
 import { addProposedChild } from '../../core/rules/addProposedChild';
+import { pasteInstance } from '../../core/rules/pasteInstance';
 import { activeDomain } from '../activeDomain';
 import type { CameraView } from './cameraView';
 import type { DesignHistory } from './designHistory';
@@ -79,6 +80,11 @@ interface DesignState {
   /** Lägger till ett objekt som snäpper mitt i kopplingspunkten. Gör inget om reglerna inte tillåter det. */
   addChild: (request: ChildRequest) => void;
   removeChild: (instanceId: string) => void;
+  /** Objektet som Kopiera sparade, med det som sitter på det. Gäller bara medan sidan är öppen. */
+  copiedInstance?: Instance;
+  copyInstance: (instanceId: string) => void;
+  /** Klistrar in kopian på väggen eller takfallet närmast mitten där den ryms. Falskt när den inte ryms någonstans. */
+  pasteInto: (target: { parentId: string; socketId: string }) => boolean;
   /** Flyttar ett objekt längs sin kopplingspunkt till närmaste tillåtna snäppläge. */
   moveAlongSocket: (instanceId: string, u: number) => void;
   /** Namnet huset senast sparades eller öppnades under; föreslås när man sparar igen. */
@@ -169,7 +175,7 @@ function createStartDesign(): Design {
   return preset.create();
 }
 
-export const useDesignStore = create<DesignState>((set) => ({
+export const useDesignStore = create<DesignState>((set, get) => ({
   design: createStartDesign(),
   paper: 'A4',
   history: EMPTY_HISTORY,
@@ -197,6 +203,15 @@ export const useDesignStore = create<DesignState>((set) => ({
   setOpenInstanceId: (openInstanceId) => set({ openInstanceId, isOpenInstanceHighlighted: true }),
   addChild: (request) => set((state) => changeDesign(state, addProposedChild(state.design, activeDomain, request))),
   removeChild: (instanceId) => set((state) => removeFromDesign(state, instanceId)),
+  copyInstance: (instanceId) => set((state) => ({ copiedInstance: findInstance(state.design.root, instanceId) })),
+  pasteInto: (target) => {
+    const { design, copiedInstance } = get();
+    if (!copiedInstance) return false;
+    const pasted = pasteInstance(design, activeDomain, { ...target, copied: copiedInstance });
+    if (pasted === design) return false;
+    set((state) => changeDesign(state, pasted));
+    return true;
+  },
   moveAlongSocket: (instanceId, u) =>
     set((state) => changeDesign(state, snapAttachmentOffset(state.design, activeDomain, instanceId, u), `move:${instanceId}`)),
   replaceDesign: (design, houseName) =>

@@ -151,7 +151,7 @@ function listTrials<T>(offsets: readonly number[], candidates: readonly T[], isS
 }
 
 /** Lägen från mitten och utåt, omväxlande åt båda hållen: 10, −10, 20, −20 … */
-function listSearchOffsets(reach: number): number[] {
+export function listSearchOffsets(reach: number): number[] {
   const offsets: number[] = [];
   for (let distance = SEARCH_STEP_MM; distance <= reach; distance += SEARCH_STEP_MM) offsets.push(distance, -distance);
   return offsets;
@@ -183,7 +183,7 @@ function withOffset(design: Design, instanceId: string, u: number): Design {
 }
 
 /** Objektet som ändras, och felen som designen hade innan, som nycklar från `listErrorKeys`. */
-interface ChangedInstance {
+export interface ChangedInstance {
   instanceId: string;
   before: ReadonlySet<string>;
 }
@@ -192,7 +192,7 @@ interface ChangedInstance {
  * Felen för objektet, och nya fel på andra objekt som ändringen ger, t.ex.
  * ett fönster som en ny tillbyggnad skulle täcka. Fel som fanns innan räknas inte.
  */
-function findErrorsFor(design: Design, domain: Domain, changed: ChangedInstance, resolveLabel: (key: string) => string): RuleViolation[] {
+export function findErrorsFor(design: Design, domain: Domain, changed: ChangedInstance, resolveLabel: (key: string) => string): RuleViolation[] {
   const { instanceId, before } = changed;
   const isCaused = (violation: RuleViolation) => violation.level === 'error' && (violation.instanceId === instanceId || !before.has(errorKey(violation)));
   if (resolveLabel === ignoreLabel) {
@@ -207,7 +207,7 @@ function findErrorsFor(design: Design, domain: Domain, changed: ChangedInstance,
   }
 }
 
-function listErrorKeys(design: Design, domain: Domain, resolveLabel = ignoreLabel): Set<string> {
+export function listErrorKeys(design: Design, domain: Domain, resolveLabel = ignoreLabel): Set<string> {
   if (resolveLabel === ignoreLabel) {
     const violations = listViolationKeysRemembered(design, domain) ?? [];
     return new Set(violations.filter((violation) => violation.level === 'error').map(errorKey));

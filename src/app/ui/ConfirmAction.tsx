@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { revealInPanel } from './scrollToHeading';
 import { uiStrings } from './strings.sv';
@@ -5,6 +6,8 @@ import { uiStrings } from './strings.sv';
 interface ConfirmActionProps {
   /** Knappens text, t.ex. "Ta bort". */
   label: string;
+  /** En ikon före texten, t.ex. i snabbvalen. */
+  icon?: ReactNode;
   /**
    * Knappens namn för skärmläsare när texten inte räcker för att skilja den från andra,
    * t.ex. "Ta bort sektion 2". Det ska börja med den synliga texten (WCAG 2.5.3).
@@ -18,14 +21,22 @@ interface ConfirmActionProps {
   confirmAccessibleLabel?: string;
   onConfirm: () => void;
   className?: string;
+  /** Ökas den, t.ex. med Delete-tangenten, visas frågan som om man tryckt på knappen. */
+  confirmRequest?: number;
 }
 
 /**
  * En knapp som man får bekräfta i panelen innan något tas bort eller ersätts.
  * Knapparna rullas fram så att de syns, även längst ner i arket i mobilen.
  */
-export function ConfirmAction({ label, accessibleLabel, question, confirmLabel, confirmAccessibleLabel, onConfirm, className = '' }: ConfirmActionProps) {
+export function ConfirmAction({ label, icon, accessibleLabel, question, confirmLabel, confirmAccessibleLabel, onConfirm, className = '', confirmRequest = 0 }: ConfirmActionProps) {
   const [isConfirming, setIsConfirming] = useState(false);
+  // En ny begäran visar frågan direkt i samma rendering, utan en extra effekt.
+  const [handledRequest, setHandledRequest] = useState(confirmRequest);
+  if (confirmRequest !== handledRequest) {
+    setHandledRequest(confirmRequest);
+    if (confirmRequest > 0) setIsConfirming(true);
+  }
   const groupRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -37,6 +48,7 @@ export function ConfirmAction({ label, accessibleLabel, question, confirmLabel, 
   if (!isConfirming) {
     return (
       <button type="button" className={`secondary-button ${className}`} aria-label={accessibleLabel} onClick={() => setIsConfirming(true)}>
+        {icon}
         {label}
       </button>
     );

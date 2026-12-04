@@ -102,11 +102,15 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   const tabs = await phone.getByRole('tablist', { name: 'Läge' }).boundingBox();
   const menuButton = await phoneToolbar.getByRole('button', { name: 'Mer', exact: true }).boundingBox();
   expect((menuButton?.x ?? 0) - ((tabs?.x ?? 0) + (tabs?.width ?? 0))).toBeLessThan(12);
-  // Vyns knappar är ikoner på en rad.
+  // Vyns knappar har kvar sin text och står på en rad (ägarens val).
   const phoneActions = phone.locator('.view-actions');
-  for (const name of ['Ångra', 'Gör om', 'Centrera']) await expect(phoneActions.getByRole('button', { name, exact: true })).toBeVisible();
-  const centerBox = await phoneActions.getByRole('button', { name: 'Centrera', exact: true }).boundingBox();
-  expect(centerBox?.width).toBeLessThan(50);
+  const tops: number[] = [];
+  for (const name of ['Ångra', 'Gör om', 'Centrera']) {
+    const button = phoneActions.getByRole('button', { name, exact: true });
+    await expect(button.locator('.view-button-label')).toBeVisible();
+    tops.push((await button.boundingBox())?.y ?? -1);
+  }
+  expect(new Set(tops).size).toBe(1);
   await phoneToolbar.getByRole('button', { name: 'Mer', exact: true }).click();
   const menu = phone.getByRole('region', { name: 'Mer' });
   await expect(menu.getByRole('button', { name: 'Dela länk', exact: true })).toBeVisible();
