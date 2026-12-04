@@ -9,6 +9,8 @@ const IDENTICAL_POINT_MM = 1e-6;
 const PEAK_MIN_DROP_MM = 1;
 /** Två raka kanter möts där deras linjer kommer närmast, om ändarna då flyttas högst så här mycket. */
 const MAX_MEETING_SHIFT_MM = 10;
+/** En fri ände som flyttas längs sin kant ska komma så här nära den andra linjen, annars flyttas den inte. */
+const REACH_TOLERANCE_MM = 1;
 /** Två raka kanter räknas som skärande om linjerna går så här nära varandra, t.ex. två kanter i ett hörn. */
 const CROSSING_TOLERANCE_MM = 0.5;
 
@@ -77,17 +79,21 @@ function snapLooseEnds(chains: Vec3[][], distance: Mm, settledEnds: ReadonlySet<
     for (const endIndex of [0, chain.length - 1]) {
       const end = chain[endIndex] as Vec3;
       if (settledEnds.has(end)) continue;
-      let nearest: { point: Vec3; gap: Mm } | undefined;
+      const neighbor = chain[endIndex === 0 ? 1 : chain.length - 2] as Vec3;
+      let nearest: { moved: Vec3; gap: Mm } | undefined;
       chains.forEach((other, otherIndex) => {
         if (otherIndex === chainIndex) return;
         for (let index = 1; index < other.length; index++) {
-          const point = closestPointOnSegment(end, other[index - 1] as Vec3, other[index] as Vec3);
+          const [start, stop] = [other[index - 1] as Vec3, other[index] as Vec3];
+          const point = closestPointOnSegment(end, start, stop);
           const gap = length3(subtract3(point, end));
-          if (gap <= distance && (!nearest || gap < nearest.gap)) nearest = { point, gap };
+          if (gap <= SAME_POINT_MM || gap > distance || (nearest && gap >= nearest.gap)) continue;
+          // Änden flyttas bara längs sin kant, och bara om den då når linjen; annars, t.ex. när takets kant ligger en bit vid sidan, skulle den gå in i delen som döljer resten av kanten.
+          const moved = moveAlongLine(neighbor, end, point);
+          if (length3(subtract3(closestPointOnSegment(moved, start, stop), moved)) <= REACH_TOLERANCE_MM) nearest = { moved, gap };
         }
       });
-      const neighbor = chain[endIndex === 0 ? 1 : chain.length - 2] as Vec3;
-      if (nearest && nearest.gap > SAME_POINT_MM) chain[endIndex] = moveAlongLine(neighbor, end, nearest.point);
+      if (nearest) chain[endIndex] = nearest.moved;
     }
   });
 }
