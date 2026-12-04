@@ -23,6 +23,8 @@ export interface OverviewContent {
 
 const LINE_HEIGHT_MM = 5.5;
 const SECTION_GAP_MM = 6;
+/** Luft runt bilden av huset innanför sidans marginaler (ägarens önskan). */
+const IMAGE_INSET_MM = 20;
 const TABLE_COLUMNS_MM = [0, 12, 70, 90] as const;
 
 /** Antal sidor översikten tar: bilden på en egen sida när den finns, sedan dellistan och byggordningen. */
@@ -48,16 +50,18 @@ function renderHeading(content: OverviewContent, parts: string[]): Mm {
   return y + SECTION_GAP_MM;
 }
 
-/** Bilden av huset så stor som sidan rymmer under rubriken, mitt på sidan. */
+/** Bilden av huset så stor som sidan rymmer under rubriken, med luft runt om, mitt på sidan. */
 function renderImageSvg(content: OverviewContent, image: NonNullable<OverviewContent['overviewImage']>, paper: PaperFormat, numbering: PageNumbering): string {
   const parts: string[] = [];
   const top = renderHeading(content, parts);
-  const areaWidth = paper.width - 2 * PAGE_MARGIN_MM;
-  const areaHeight = paper.height - PAGE_MARGIN_MM - PAGE_FOOTER_MM - SECTION_GAP_MM - top;
+  const areaLeft = PAGE_MARGIN_MM + IMAGE_INSET_MM;
+  const areaTop = top + IMAGE_INSET_MM;
+  const areaWidth = paper.width - 2 * areaLeft;
+  const areaHeight = paper.height - PAGE_MARGIN_MM - PAGE_FOOTER_MM - IMAGE_INSET_MM - areaTop;
   const width = Math.min(areaWidth, areaHeight * image.aspectRatio);
   const height = width / image.aspectRatio;
-  const x = PAGE_MARGIN_MM + (areaWidth - width) / 2;
-  const y = top + (areaHeight - height) / 2;
+  const x = areaLeft + (areaWidth - width) / 2;
+  const y = areaTop + (areaHeight - height) / 2;
   parts.push(`<image x="${x}" y="${y}" width="${width}" height="${height}" href="${escapeXml(image.dataUrl)}"/>`);
   parts.push(renderFooter(paper, numbering.pageNumber, numbering.pageCount));
   return svgDocument(paper.width, paper.height, parts.join(''));

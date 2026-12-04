@@ -169,8 +169,9 @@ describe('ritningens sidor', () => {
     expect(withImage[0]).not.toContain('Delar');
     expect(withImage[1]).toContain('Delar');
     expect(withImage[1]).toContain(`Sida 2 av ${withImage.length}`);
-    // Kvadratisk bild på A4: lika bred som sidan innanför marginalerna.
-    expect(withImage[0]).toContain('width="190" height="190"');
+    // Kvadratisk bild på A4: lika bred som sidan innanför marginalerna och 20 mm luft på var sida.
+    expect(withImage[0]).toContain('x="30"');
+    expect(withImage[0]).toContain('width="150" height="150"');
   });
 
   it('har sidan i millimeter', () => {
