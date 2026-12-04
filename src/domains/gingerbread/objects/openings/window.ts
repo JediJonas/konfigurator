@@ -72,6 +72,7 @@ export const windowType: ObjectType<WindowParams> = {
   isParamsValid: (params) => arePanesBigEnough(windowSizeOf(params), params.mullions),
   paramCandidates: (socket, _context, inherited, findRelated) =>
     listCandidatesAtHeights(listWindowCandidates(eaveHeightOf(socket), inherited, doorHeadFor(socket, findRelated)), wallTopOf(socket), openingMarginOf(socket)),
+  listOtherPlacements: (socket, params) => listSillHeights(params, wallTopOf(socket), openingMarginOf(socket)).slice(1),
 };
 
 /** Fönstrets öppning, med höjden ur bredden för runda fönster och halvmånar. */
