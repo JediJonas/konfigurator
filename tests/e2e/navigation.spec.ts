@@ -5,12 +5,12 @@ test('visar var man är och går tillbaka med brödsmulan', async ({ page }) => 
   await page.goto('/');
   const breadcrumb = page.getByRole('navigation', { name: 'Du är här' });
   await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
-  await expect(breadcrumb).toHaveText(/Huset.*Sektion 1.*Vägg 2/);
+  await expect(breadcrumb).toHaveText(/Hus.*Sektion 1.*Vägg 2/);
   await expect(breadcrumb.locator('[aria-current="location"]')).toHaveText('Vägg 2');
   await breadcrumb.getByRole('button', { name: 'Gå till sektion 1' }).click();
   await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(breadcrumb.locator('[aria-current="location"]')).toHaveText('Sektion 1');
-  await breadcrumb.getByRole('button', { name: 'Gå till huset' }).click();
+  await breadcrumb.getByRole('button', { name: 'Gå till hus' }).click();
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
@@ -31,7 +31,7 @@ test('lägger till ett fönster med snabbvalen i 3D-vyn och tar bort det igen', 
   // Ett takfall heter Tak i snabbvalen, som i panelen.
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await page.getByRole('button', { name: 'Tak', exact: true }).click();
-  const roofActions = page.getByRole('toolbar', { name: /^Snabbval för takfall/ });
+  const roofActions = page.getByRole('toolbar', { name: /^Snabbval för tak, ovanför vägg/ });
   await expect(roofActions.locator('.quick-actions-name')).toHaveText('Tak');
 });
 
@@ -73,7 +73,7 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   const page = await context.newPage();
   await page.goto('/');
   const toolbar = page.locator('.toolbar');
-  for (const name of ['Mina hus', 'Dela länk']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeVisible();
+  for (const name of ['Mina hus', 'Dela länk', 'Inställningar']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeVisible();
   const desktopTabs = await page.getByRole('tablist', { name: 'Läge' }).boundingBox();
   expect(Math.abs((desktopTabs?.x ?? 0) + (desktopTabs?.width ?? 0) / 2 - 1280 / 2)).toBeLessThan(2);
   const viewActions = page.locator('.view-actions');
@@ -90,7 +90,7 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await toolbar.getByRole('button', { name: 'Dela länk', exact: true }).click();
   await expect(page.getByText('Länken är kopierad.')).toBeVisible();
   // Ett tryck utanför stänger rutan.
-  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.locator('.toolbar-title').click();
   await expect(page.getByText('Länken är kopierad.')).toHaveCount(0);
   await context.close();
 
@@ -98,9 +98,10 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await phone.goto('/');
   const phoneToolbar = phone.locator('.toolbar');
   await expect(phoneToolbar.getByRole('button', { name: 'Mina hus', exact: true })).toBeHidden();
-  // Bygg och Ritning står mitt i fönstret.
+  // Bygg och Ritning står till höger, bredvid menyknappen (ägarens val).
   const tabs = await phone.getByRole('tablist', { name: 'Läge' }).boundingBox();
-  expect(Math.abs((tabs?.x ?? 0) + (tabs?.width ?? 0) / 2 - 390 / 2)).toBeLessThan(2);
+  const menuButton = await phoneToolbar.getByRole('button', { name: 'Mer', exact: true }).boundingBox();
+  expect((menuButton?.x ?? 0) - ((tabs?.x ?? 0) + (tabs?.width ?? 0))).toBeLessThan(12);
   // Vyns knappar är ikoner på en rad.
   const phoneActions = phone.locator('.view-actions');
   for (const name of ['Ångra', 'Gör om', 'Centrera']) await expect(phoneActions.getByRole('button', { name, exact: true })).toBeVisible();
@@ -110,5 +111,7 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   const menu = phone.getByRole('region', { name: 'Mer' });
   await expect(menu.getByRole('button', { name: 'Dela länk', exact: true })).toBeVisible();
   await expect(menu.getByRole('heading', { name: 'Mina hus' })).toBeVisible();
+  await expect(menu.getByRole('heading', { name: 'Inställningar' })).toBeVisible();
+  await expect(menu.getByLabel(/^Tjocklek/)).toBeVisible();
   await phone.close();
 });

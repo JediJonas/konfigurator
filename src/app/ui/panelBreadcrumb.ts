@@ -16,7 +16,7 @@ export type Crumb =
 
 /**
  * Var man är i panelen, från huset ner till det som är öppet, t.ex.
- * Huset › Sektion 1 › Vägg 2 › Fönster 1 eller Huset › Sektion 1 › Tak ›
+ * Hus › Sektion 1 › Vägg 2 › Fönster 1 eller Hus › Sektion 1 › Tak ›
  * Takkupa 1 › Fönster 1 (ägarens önskan). `sectionPlace` är det som är
  * utfällt i den öppna sektionen när inget objekt under den är öppet.
  */

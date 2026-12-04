@@ -11,7 +11,7 @@ interface BreadcrumbProps {
 }
 
 /**
- * Raden överst i panelen som visar var man är, t.ex. Huset › Sektion 1 ›
+ * Raden överst i panelen som visar var man är, t.ex. Hus › Sektion 1 ›
  * Vägg 2, och går tillbaka uppåt med ett tryck (ägarens önskan). Det sista
  * ledet är markerat gult som det valda i 3D-vyn. Raden står ovanför panelens
  * rullyta, har fast höjd och rullar i sidled, så att panelen under inte flyttar sig.

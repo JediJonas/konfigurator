@@ -38,7 +38,7 @@ test('får tillbaka huset med Ångra efter Börja om', async ({ page }) => {
   await page.getByRole('button', { name: 'Ja, börja om' }).click();
   await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ångra', exact: true }).click();
-  // Inställningar står kvar öppen, så sektionen fälls ut först.
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await openWall(page, 'Vägg 2');
   await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();

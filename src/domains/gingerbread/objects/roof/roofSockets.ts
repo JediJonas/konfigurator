@@ -71,7 +71,7 @@ function roofFaceSocket(instance: Instance, draft: PartDraft, thickness: number,
 }
 
 /**
- * "Takfall mot Vägg 2" efter väggen som takfallet lutar ner mot, så att
+ * "Ovanför Vägg 2" efter väggen som takfallet lutar ner mot, så att
  * namnen följer väggarnas nummer. Ett takfall som lutar mot värden på en tillbyggnad heter "mot huset".
  */
 function faceLabelKey(draft: PartDraft, facing: WallSide | undefined, sides: readonly WallSide[]): string {

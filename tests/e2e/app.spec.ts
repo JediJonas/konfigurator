@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { countHousePixels, waitForViewToSettle } from './viewPixels';
+import { downloadDrawing } from './drawingDownload';
 
 /** Luft mellan sista knappen och skärmens nederkant på pekskärm, se CLAUDE.md. */
 const BOTTOM_GAP_PX = 16;
@@ -14,7 +15,7 @@ test('laddar ner en ritning som PDF', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).click()]);
+  const download = await downloadDrawing(page);
   expect(download.suggestedFilename()).toBe('ritning.pdf');
   const path = await download.path();
   expect(path).toBeTruthy();
@@ -91,7 +92,7 @@ test('bygger till huset och laddar ner ritningen', async ({ page }) => {
   await offset.blur();
   await expect(offset).not.toHaveValue('200');
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).click()]);
+  const download = await downloadDrawing(page);
   expect(download.suggestedFilename()).toBe('ritning.pdf');
 
   // Man får bekräfta först, och kan ångra sig.
@@ -122,9 +123,19 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
   await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   // En dörr per vägg: knappen är avstängd och säger varför.
   await expect(page.getByRole('button', { name: 'Lägg till dörr' })).toBeDisabled();
-  await expect(page.getByText('Det får bara finnas en dörr på varje vägg.')).toBeVisible();
+  const doorTip = page.getByRole('tooltip').filter({ hasText: 'Det får bara finnas en dörr på varje vägg.' });
+  await expect(doorTip).toBeHidden();
+  // Texten visas när man håller pekaren över knappen eller trycker på den (ägarens önskan).
+  await page.getByRole('button', { name: 'Lägg till dörr' }).hover();
+  await expect(doorTip).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(doorTip).toBeHidden();
+  // Knappen ser avstängd ut men tar emot trycket, så att texten kan visas.
+  await page.getByRole('button', { name: 'Lägg till dörr' }).click({ force: true });
+  await expect(doorTip).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dörr 2' })).toHaveCount(0);
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).click()]);
+  const download = await downloadDrawing(page);
   expect(download.suggestedFilename()).toBe('ritning.pdf');
 
   await page.reload();
@@ -169,11 +180,11 @@ test('fäller ut takets fält när man trycker på taket i 3D-vyn', async ({ pag
   await expect(page.getByRole('button', { name: 'Tak', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel('Taktyp')).toBeVisible();
   // Takfallet man tryckte på blir det som + Takkupa och + Skorsten lägger till på.
-  const roofFace = page.getByLabel('Takfall', { exact: true });
-  await roofFace.selectOption({ label: 'Takfall mot Vägg 4' });
+  const roofFace = page.getByLabel('Sida', { exact: true });
+  await roofFace.selectOption({ label: 'Ovanför Vägg 4' });
   await page.mouse.click(500, 300);
-  await expect(roofFace.locator('option:checked')).toHaveText('Takfall mot Vägg 2');
-  await expect(page.getByRole('button', { name: 'Lägg till takkupa på takfall mot vägg 2' })).toBeVisible();
+  await expect(roofFace.locator('option:checked')).toHaveText('Ovanför Vägg 2');
+  await expect(page.getByRole('button', { name: 'Lägg till takkupa ovanför vägg 2' })).toBeVisible();
 });
 
 test('öppnar sektionen och väggen när man trycker på väggen, även samma vägg igen', async ({ page }) => {
@@ -209,6 +220,7 @@ test('ställer en sektion bredvid huset när den blir högre än väggen', async
   await wallHeight.blur();
   await expect(wallHeight).toHaveValue('160');
   await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Ritning' }).click();
   await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toBeEnabled();
 });
 
@@ -220,12 +232,18 @@ test('visar takets mått först när man fäller ut Tak', async ({ page }) => {
   await expect(page.getByLabel('Taktyp')).toBeVisible();
 });
 
-test('visar tjocklek och pappersformat först när man fäller ut Inställningar', async ({ page }) => {
+test('visar tjockleken under Inställningar uppe till höger och pappersformatet bara under Ritning', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByLabel('Pappersformat')).toHaveCount(0);
+  await expect(page.getByLabel(/^Tjocklek/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await expect(page.getByLabel(/^Tjocklek/)).toBeVisible();
+  await expect(page.getByLabel('Pappersformat')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // Knappen för PDF:en finns bara under Ritning (ägarens val).
+  await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Ritning' }).click();
   await expect(page.getByLabel('Pappersformat')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toBeVisible();
 });
 
 test('visar bara takets fält för vald taktyp', async ({ page }) => {
@@ -286,6 +304,7 @@ test('stoppar ritningen när taken går in i varandra', async ({ page }) => {
   await page.addInitScript((project) => localStorage.setItem('konfigurator.project.open', JSON.stringify(project)), SPIRE_THROUGH_EAVES);
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('går in i taket');
+  await page.getByRole('tab', { name: 'Ritning' }).click();
   await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toBeDisabled();
 });
 
@@ -294,17 +313,22 @@ test.describe('pekskärm', () => {
 
   test('har knapparna 16 px ovanför nederkanten', async ({ page }) => {
     await page.goto('/');
-    const bottom = await page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).evaluate((button) => button.getBoundingClientRect().bottom);
     const innerHeight = await page.evaluate(() => window.innerHeight);
+    const sheetBottom = await page.getByRole('button', { name: 'Visa konfiguration' }).evaluate((button) => button.getBoundingClientRect().bottom);
+    expect(sheetBottom).toBeCloseTo(innerHeight - BOTTOM_GAP_PX, 0);
+    // Under Ritning har arket bara knappen för PDF:en (ägarens val).
+    await page.getByRole('tab', { name: 'Ritning' }).click();
+    await expect(page.getByRole('button', { name: 'Visa konfiguration' })).toBeHidden();
+    const bottom = await page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).evaluate((button) => button.getBoundingClientRect().bottom);
     expect(bottom).toBeCloseTo(innerHeight - BOTTOM_GAP_PX, 0);
   });
 
-  test('visar konfigurationen i ett ark och behåller knapparna nertill', async ({ page }) => {
+  test('visar konfigurationen i ett ark och behåller knappen för arket nertill', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Visa konfiguration' }).click();
     await openWall(page, 'Vägg 1');
     await expect(page.getByLabel(/^Längd/)).toBeVisible();
-    const bottom = await page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).evaluate((button) => button.getBoundingClientRect().bottom);
+    const bottom = await page.getByRole('button', { name: 'Dölj konfiguration' }).evaluate((button) => button.getBoundingClientRect().bottom);
     expect(bottom).toBeCloseTo((await page.evaluate(() => window.innerHeight)) - BOTTOM_GAP_PX, 0);
   });
 
