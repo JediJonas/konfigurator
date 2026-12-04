@@ -41,12 +41,16 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();
 });
 
-test('har Ångra, Gör om, Mina hus och Dela länk uppe till höger, och i en meny i mobilen', async ({ browser }) => {
+test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centrera, och en meny i mobilen', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
   await page.goto('/');
   const toolbar = page.locator('.toolbar');
-  for (const name of ['Ångra', 'Gör om', 'Mina hus', 'Dela länk']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeVisible();
+  for (const name of ['Mina hus', 'Dela länk']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeVisible();
+  const viewActions = page.locator('.view-actions');
+  for (const name of ['Ångra', 'Gör om', 'Centrera']) await expect(viewActions.getByRole('button', { name, exact: true })).toBeVisible();
+  // Bara ikoner, även på dator.
+  expect((await viewActions.getByRole('button', { name: 'Centrera', exact: true }).boundingBox())?.width).toBeLessThan(50);
   const savedHouses = toolbar.getByRole('button', { name: 'Mina hus', exact: true });
   await savedHouses.click();
   await expect(page.getByRole('region', { name: 'Mina hus' }).getByLabel('Namn', { exact: true })).toBeVisible();
@@ -64,15 +68,15 @@ test('har Ångra, Gör om, Mina hus och Dela länk uppe till höger, och i en me
   const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   await phone.goto('/');
   const phoneToolbar = phone.locator('.toolbar');
-  await expect(phoneToolbar.getByRole('button', { name: 'Ångra', exact: true })).toBeVisible();
   await expect(phoneToolbar.getByRole('button', { name: 'Mina hus', exact: true })).toBeHidden();
+  // Vyns knappar är ikoner på en rad.
+  const phoneActions = phone.locator('.view-actions');
+  for (const name of ['Ångra', 'Gör om', 'Centrera']) await expect(phoneActions.getByRole('button', { name, exact: true })).toBeVisible();
+  const centerBox = await phoneActions.getByRole('button', { name: 'Centrera', exact: true }).boundingBox();
+  expect(centerBox?.width).toBeLessThan(50);
   await phoneToolbar.getByRole('button', { name: 'Mer', exact: true }).click();
   const menu = phone.getByRole('region', { name: 'Mer' });
-  await expect(menu.getByRole('button', { name: 'Gör om', exact: true })).toBeVisible();
   await expect(menu.getByRole('button', { name: 'Dela länk', exact: true })).toBeVisible();
   await expect(menu.getByRole('heading', { name: 'Mina hus' })).toBeVisible();
-  // Knapparna i verktygsfältet ryms på en rad.
-  const bar = await phoneToolbar.boundingBox();
-  expect(bar?.height).toBeLessThan(80);
   await phone.close();
 });

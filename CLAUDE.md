@@ -142,7 +142,7 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 
 ## Ångra och Gör om
 
-- Knapparna Ångra och Gör om står uppe till höger i verktygsfältet, med ikon och text (`app/ui/HistoryButtons.tsx`, `ToolbarActions.tsx`). På dator ångrar Ctrl/Cmd+Z och Skift+Ctrl/Cmd+Z eller Ctrl+Y gör om, utom i ett textfält där webbläsaren ångrar det man skriver.
+- Knapparna Ångra och Gör om står bredvid Centrera i 3D-vyns hörn, med ikon och text som Centrera (ägarens val, så att alla knappar för huset finns i 3D-vyn med snabbvalen; `app/ui/HistoryButtons.tsx`). Alla tre är bara ikoner (ägarens val), med namnet som verktygstips och för skärmläsare. På dator ångrar Ctrl/Cmd+Z och Skift+Ctrl/Cmd+Z eller Ctrl+Y gör om, utom i ett textfält där webbläsaren ångrar det man skriver.
 - Historiken (`app/state/designHistory.ts`) gäller bara medan sidan är öppen, högst 100 steg. Ändringar av samma fält på samma objekt som kommer tätare än 1 s blir ett steg (`MERGE_WINDOW_MS`), så att snabba tryck på − och + ångras med ett tryck. Börja om går att ångra; att öppna det sparade huset vid start tömmer historiken.
 
 ## Numrering
@@ -187,7 +187,7 @@ Se `docs/SPEC.md` avsnitt 14. Kort:
 - **Brödsmulan** (`Breadcrumb`, `panelBreadcrumb.ts`) står ovanför panelens rullyta, t.ex. Huset › Sektion 1 › Vägg 2 › Fönster 1, och går tillbaka uppåt med ett tryck. Panelens innehåll rullar för sig.
 - **Snabbval i 3D-vyn** (`QuickActions`, `selectionTarget.ts`): nertill i vyn för det som är valt, i samma ordning som markeringen. Vägg: + Sektion, + Fönster, + Dörr; takfall: + Takkupa, + Skorsten; fönster, dörr, kupa och skorsten: Ta bort (och + Fönster på en kupa). Knapparna delar förslagsberäkningen med panelen (`useWallProposals`). I mobilen visas de bara när arket är nerfällt.
 - **Flikarna Bygg och Ritning** (`ModeTabs`, ägarens val) i verktygsfältet. Under Ritning ligger ritningens sidor över 3D-vyn (`DrawingPreview`, samma SVG:er som PDF:en via `buildDrawingPages`), och panelen visar antal sidor och delar, pappersformat och byggordning (`DrawingSummary`, `drawingSummary.ts`). 3D-vyn står kvar under sidorna, så att översiktsbilden tas när man byter till Ritning, utan markering, som när PDF:en görs. Knappen för PDF:en finns kvar under båda flikarna. I mobilen är 3D-vyn minst 10rem hög, så att arket ryms under det högre verktygsfältet.
-- **Verktygsfältet** (ägarens val): namnet till vänster, flikarna i mitten och Ångra, Gör om, Mina hus och Dela länk till höger (`ToolbarActions`). Mina hus och länken som delades visas i en ruta under knapparna, som stängs med Esc eller ett tryck utanför. I ett smalt fönster (högst 60rem) står bara Ångra (ikon) och menyn Mer (⋯) kvar; menyn har Gör om, Dela länk och Mina hus.
+- **Verktygsfältet** (ägarens val): namnet till vänster, flikarna i mitten och Mina hus och Dela länk till höger (`ToolbarActions`). Ångra och Gör om står vid Centrera i 3D-vyn. Mina hus och länken som delades visas i en ruta under knapparna, som stängs med Esc eller ett tryck utanför. I ett smalt fönster (högst 60rem) står menyn Mer (⋯) i stället, med Dela länk och Mina hus.
 - **Arket i mobilen fälls bara upp och ner med knappen** (ägarens val; att det fälldes upp vid ett tryck i 3D-vyn förvirrade). Panelen öppnar ändå det man trycker på eller lägger till, och rullar dit när arket fälls upp (`scrollWhenShown` i `SettingsPanel.tsx`).
 
 ## Kodstil
