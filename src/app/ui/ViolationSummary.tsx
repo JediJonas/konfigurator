@@ -3,6 +3,7 @@ import type { Instance } from '../../core/model/design';
 import type { RuleViolation } from '../../core/rules/rule';
 import { nameInstance } from './instanceNames';
 import { uiStrings } from './strings.sv';
+import { CircleAlert } from 'lucide-react';
 
 interface ViolationSummaryProps {
   violations: readonly RuleViolation[];
@@ -29,10 +30,7 @@ export function ViolationSummary({ violations, root, onShow }: ViolationSummaryP
   return (
     <div className={`violation-summary${errorCount > 0 ? '' : ' violation-summary-warning'}`} role="alert">
       <button type="button" className="violation-summary-toggle" aria-expanded={isExpanded} aria-controls={listId} onClick={() => setIsExpanded(!isExpanded)}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
-          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M12 7v6M12 16.5v.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <CircleAlert aria-hidden="true" size={18} />
         <span className="violation-summary-count">{count}</span>
         <span className="violation-summary-first">{describe(first)}</span>
       </button>

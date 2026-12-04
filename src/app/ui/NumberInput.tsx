@@ -3,6 +3,7 @@ import type { ParamField } from '../../core/model/paramForm';
 import { canStep, findGap, stepNumber } from './stepNumber';
 import type { StepDirection } from './stepNumber';
 import { uiStrings } from './strings.sv';
+import { Minus, Plus } from 'lucide-react';
 
 interface NumberInputProps {
   id: string;
@@ -101,9 +102,7 @@ function StepButton({ direction, isEnabled, labelId, onStep }: StepButtonProps) 
       disabled={!isEnabled}
       onClick={() => onStep(direction)}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-        <path d={isIncrease ? 'M5 12h14M12 5v14' : 'M5 12h14'} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
+      {isIncrease ? <Plus aria-hidden="true" size={20} /> : <Minus aria-hidden="true" size={20} />}
     </button>
   );
 }

@@ -30,6 +30,7 @@ import { waitForRedraw } from './waitForRedraw';
 import { QuickActions } from './QuickActions';
 import { describeSelectionTarget } from './selectionTarget';
 import { uiStrings } from './strings.sv';
+import { Focus } from 'lucide-react';
 
 const EMPTY_EVALUATION: DesignEvaluation = { placed: [], parts: [], violations: [] };
 
@@ -139,10 +140,7 @@ export function App() {
             <ViolationSummary violations={result.error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
             <HistoryButtons />
             <button type="button" className="view-button" onClick={() => fitRef.current?.()} title={uiStrings.fitView}>
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-                <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                <circle cx="12" cy="12" r="2.5" fill="currentColor" />
-              </svg>
+              <Focus aria-hidden="true" size={20} />
             <span className="view-button-label">{uiStrings.fitView}</span>
             </button>
           </div>

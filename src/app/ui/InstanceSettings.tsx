@@ -19,6 +19,7 @@ import { ConfirmAction } from './ConfirmAction';
 import { NumberInput } from './NumberInput';
 import { ParamForm } from './ParamForm';
 import { uiStrings } from './strings.sv';
+import { ChevronRight } from 'lucide-react';
 
 interface InstanceSettingsProps {
   entry: PlacedInstance;
@@ -113,9 +114,7 @@ export function InstanceHeading({ entry, headingLevel, isOpen, onToggle, bodyId,
   return (
     <Heading>
       <button type="button" className="disclosure" aria-expanded={isOpen} aria-controls={bodyId} onClick={onToggle}>
-        <svg className="disclosure-icon" aria-hidden="true" viewBox="0 0 24 24" width={iconSize} height={iconSize}>
-          <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <ChevronRight className="disclosure-icon" aria-hidden="true" size={iconSize} />
         <span className="disclosure-label">{nameInstance(design.root, entry.instance.id)}</span>
         {showsError ? <ErrorBadge /> : null}
       </button>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { uiStrings } from './strings.sv';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface DrawingPageViewerProps {
   pages: readonly string[];
@@ -54,21 +55,19 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
           {label}
         </span>
         <button type="button" className="secondary-button page-viewer-close" aria-label={uiStrings.close} title={uiStrings.close} onClick={() => dialogRef.current?.close()}>
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
+          <X aria-hidden="true" size={20} />
         </button>
       </div>
       {/* Föregående och Nästa på var sida om sidan (ägarens val). */}
       <div className="page-viewer-stage">
         <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.previousPage} title={uiStrings.previousPage} onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
-          <ChevronIcon path="M15 5l-7 7 7 7" />
+          <ChevronLeft aria-hidden="true" size={24} />
         </button>
         <div className="page-viewer-frame">
           <img className="page-viewer-image" draggable={false} src={toSvgDataUrl(page)} alt={label} style={{ '--page-ratio': readAspectRatio(page) } as CSSProperties} />
         </div>
         <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.nextPage} title={uiStrings.nextPage} onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
-          <ChevronIcon path="M9 5l7 7-7 7" />
+          <ChevronRight aria-hidden="true" size={24} />
         </button>
       </div>
     </dialog>
@@ -84,13 +83,6 @@ function keepFocusOnDialog(event: MouseEvent) {
   event.preventDefault();
 }
 
-function ChevronIcon({ path }: { path: string }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d={path} />
-    </svg>
-  );
-}
 
 /** Sidans bredd delad med höjden ur SVG:ns viewBox, så att sidan fyller rutan utan att förvrängas. */
 function readAspectRatio(svg: string): number {

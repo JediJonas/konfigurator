@@ -6,6 +6,7 @@ import { useWallProposals } from '../rules/useWallProposals';
 import { listWallObjectTypes } from '../rules/wallProposals';
 import { useDesignStore } from '../state/designStore';
 import { uiStrings } from './strings.sv';
+import { Plus } from 'lucide-react';
 
 interface AddToWallProps {
   entry: PlacedInstance;
@@ -50,9 +51,7 @@ export function AddToWall({ entry, wall, placeLabel }: AddToWallProps) {
                 onClick={() => (canAdd ? addChild({ parentId: instanceId, socketId: wall.id, objectTypeId: objectType.id }) : setShownTipId(isTipShown ? undefined : objectType.id))}
                 onBlur={() => isTipShown && setShownTipId(undefined)}
               >
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
-                  <path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-                </svg>
+                <Plus aria-hidden="true" size={18} />
                 {translate(objectType.labelKey)}
               </button>
               {canAdd ? null : (
