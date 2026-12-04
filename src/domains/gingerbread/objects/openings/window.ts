@@ -9,7 +9,7 @@ import { DORMER_WALL, WALL_SURFACE } from '../../socketKinds';
 import type { OpeningShape, OpeningSize } from './openingShape';
 import { arePanesBigEnough, listPanes, MULLION_STYLES, openingOutline, WINDOW_SHAPES, shutterOutlines, toWallPlane, wallRectangle } from './openingShape';
 import { convexHull, growConvexHull } from '../../../../core/geometry/hull';
-import { eaveHeightOf, openingMarginOf, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
+import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
 import { DOOR_TYPE_ID } from './door';
 import { MAX_WALL_HEIGHT_MM } from '../sectionParams';
 import { MIN_SILL_HEIGHT_MM, MIN_WINDOW_SIZE_MM, proposeWindowSize, windowOpeningHeight } from './openingProposal';
@@ -68,12 +68,12 @@ export const windowType: ObjectType<WindowParams> = {
   modifiers: (_instance, params, context) => buildWindowOpening(params, targetWallId(context)),
   mountMatrix: () => wallOpeningMountMatrix(),
   socketOutline: (params) => wallRectangle(-params.width / 2, params.sillHeight, params.width / 2, params.sillHeight + windowSizeOf(params).height),
-  surfaceAreas: (params, context) => describeWindowSurface(params, targetWallId(context), openingMarginOf(context.socket)),
+  surfaceAreas: (params, context) => describeWindowSurface(params, targetWallId(context), OPENING_MARGIN_MM),
   prefersSizeOverCenter: true,
   isParamsValid: (params) => arePanesBigEnough(windowSizeOf(params), params.mullions),
   paramCandidates: (socket, _context, inherited, findRelated) =>
-    listCandidatesAtHeights(listWindowCandidates(eaveHeightOf(socket), inherited, doorHeadFor(socket, findRelated)), wallTopOf(socket), openingMarginOf(socket)),
-  listOtherPlacements: (socket, params) => listSillHeights(params, wallTopOf(socket), openingMarginOf(socket)).slice(1),
+    listCandidatesAtHeights(listWindowCandidates(eaveHeightOf(socket), inherited, doorHeadFor(socket, findRelated)), wallTopOf(socket), OPENING_MARGIN_MM),
+  listOtherPlacements: (socket, params) => listSillHeights(params, wallTopOf(socket), OPENING_MARGIN_MM).slice(1),
 };
 
 /** Fönstrets öppning, med höjden ur bredden för runda fönster och halvmånar. */

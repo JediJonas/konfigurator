@@ -9,6 +9,7 @@ import { sectionParams } from '../sectionParams';
 import { measureHostPitch, uprightOnRoofMatrix } from '../roofMount';
 import { wallSupport } from '../sectionWalls';
 import type { DormerParams } from './dormerParams';
+import { CLEARANCE_MM } from '../clearance';
 
 /**
  * Väggarna börjar så här långt under takets ovansida och kapas sedan mot den
@@ -24,9 +25,9 @@ const MAX_REACH_MM = 1000;
 /** Kupans tak måste närma sig husets takyta minst så här mycket per mm uppför den för att mötas. */
 const MIN_CLOSING = 1e-3;
 /** Så mycket av husets takfall som står kvar innanför kupans väggar runt hålet, som för en tillbyggnad. */
-export const DORMER_HOLE_INSET_MM = 10;
-/** Så mycket helt tak som behövs runt kupan, mot takets kanter, nocken och andra kupor (som för fönster). */
-export const DORMER_MARGIN_MM = 15;
+export const DORMER_HOLE_INSET_MM = CLEARANCE_MM;
+/** Så mycket helt tak som behövs runt kupan, mot takets kanter, nocken och andra kupor (som för fönster, `CLEARANCE_MM`). */
+export const DORMER_MARGIN_MM = CLEARANCE_MM;
 
 const SECTION_DEFAULTS = sectionParams.parse({});
 
