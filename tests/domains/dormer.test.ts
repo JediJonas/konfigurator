@@ -194,7 +194,7 @@ describe('takkupans regler', () => {
 });
 
 describe('förslag på takkupa', () => {
-  const DEPTH_MM = 140;
+  const DEPTH_MM = 130;
   it('föreslår en kupa mitt på takfallet som går att bygga', () => {
     const proposal = proposeChild(designWithExtensions(), gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', objectTypeId: 'gb.dormer' });
     expect(proposal.violations).toEqual([]);

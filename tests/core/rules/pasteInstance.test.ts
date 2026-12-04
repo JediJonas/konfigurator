@@ -3,6 +3,7 @@ import { findInstance } from '../../../src/core/model/instanceTree';
 import { pasteInstance } from '../../../src/core/rules/pasteInstance';
 import { listViolations } from '../../../src/core/rules/evaluateDesign';
 import { gingerbreadDomain } from '../../../src/domains/gingerbread';
+import { simpleHousePreset } from '../../../src/domains/gingerbread/presets/simpleHouse';
 import { dormerOn } from '../../domains/dormerFixtures';
 import { designWithExtensions } from '../../domains/extensionFixtures';
 import { windowOn } from '../../domains/openingFixtures';
@@ -23,8 +24,10 @@ describe('klistra in en kopia', () => {
   });
 
   it('flyttar kupan med sitt fönster till ett annat takfall med nya id:n', () => {
-    const dormerWindow = { ...windowOn('gable-front'), id: 'K1:F1', params: { width: 15, height: 15, sillHeight: 5, shape: 'rect', mullions: 'none', hasShutters: false } };
-    const design = designWithExtensions({ ...dormerOn('roof-left'), children: [dormerWindow] });
+    // Mallens stora hus, så att kupans framvägg rymmer ett fönster med 10 mm vägg runt sig.
+    const dormerWindow = { ...windowOn('gable-front'), id: 'K1:F1', params: { width: 15, height: 15, sillHeight: 10, shape: 'rect', mullions: 'none', hasShutters: false } };
+    const design = simpleHousePreset.create();
+    design.root.children[0]!.children = [{ ...dormerOn('roof-left', { wallHeight: 35 }), children: [dormerWindow] }];
     const copied = findInstance(design.root, 'K1')!;
     const pasted = pasteInstance(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', copied });
     const copy = findInstance(pasted.root, 'S1:K1');
@@ -39,7 +42,8 @@ describe('klistra in en kopia', () => {
     const pasted = pasteInstance(design, gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', copied });
     const copy = findInstance(pasted.root, 'S1:F1');
     expect(copy?.params).toEqual({ ...copied.params, sillHeight: expect.any(Number) });
-    expect(copy?.params.sillHeight).toBeGreaterThanOrEqual(60);
+    // Minst 10 mm hel vägg mellan fönstren: 15 + 30 + 10.
+    expect(copy?.params.sillHeight).toBeGreaterThanOrEqual(55);
     expect(errorsOf(pasted)).toEqual([]);
   });
 

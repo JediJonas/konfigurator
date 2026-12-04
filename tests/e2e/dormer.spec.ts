@@ -13,10 +13,10 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   // Kupan sitter under Tak, inte som en egen sektion på toppnivån.
   await expect(page.locator('[data-group-key="group.roof"]').getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
 
-  // Fältet ger bara lägen där kupan har 15 mm helt tak mot takfoten.
+  // Fältet ger bara lägen där kupan har 10 mm helt tak mot takfoten.
   const eaveDistance = page.getByLabel(/^Avstånd från takfoten/);
   // Gränserna räknas vid sidan av; vänta tills de är kända, annars gäller schemats.
-  await expect(eaveDistance).toHaveAttribute('min', '15', { timeout: 15_000 });
+  await expect(eaveDistance).toHaveAttribute('min', '10', { timeout: 15_000 });
   // Ett värde utanför gränserna används inte; kupan står kvar där den föreslogs.
   const proposed = await eaveDistance.inputValue();
   await eaveDistance.fill('0');

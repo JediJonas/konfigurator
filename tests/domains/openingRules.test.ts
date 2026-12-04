@@ -7,6 +7,7 @@ import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { designWithExtensions, extension, EXTENSION_PARAMS, HOST_PARAMS } from './extensionFixtures';
 import { beside, BLOCK_PARAMS, houseWithTower, TOWER_PARAMS } from './neighborFixtures';
 import { doorOn, windowOn } from './openingFixtures';
+import { OPENING_MARGIN_MM } from '../../src/domains/gingerbread/objects/openings/wallOpening';
 
 function errorsFor(design: Design, instanceId: string): string[] {
   return evaluateDesign(design, gingerbreadDomain, (key) => key)
@@ -20,33 +21,40 @@ function houseWithOpenings(...openings: ReturnType<typeof windowOn>[]): Design {
 }
 
 describe('regler för fönster och dörrar', () => {
-  it('kräver 15 mm hel vägg mot väggens kanter', () => {
+  it('kräver 10 mm hel vägg mot väggens kanter', () => {
+    expect(OPENING_MARGIN_MM).toBe(10);
     expect(errorsFor(houseWithOpenings(windowOn('side-right')), 'F1')).toEqual([]);
-    expect(errorsFor(houseWithOpenings(windowOn('side-right', { sillHeight: 10 })), 'F1')).toEqual(['rule.windowOnWall']);
-    expect(errorsFor(houseWithOpenings(windowOn('side-right', { sillHeight: 60 })), 'F1')).toEqual(['rule.windowOnWall']);
-    expect(errorsFor(houseWithOpenings(windowOn('side-right', {}, 65)), 'F1')).toEqual(['rule.windowOnWall']);
+    // Fönstret är 40 mm högt och väggen 100 mm: överkanten får vara högst 90 mm.
+    expect(errorsFor(houseWithOpenings(windowOn('side-right', { sillHeight: 9 })), 'F1')).toEqual(['rule.windowOnWall']);
+    expect(errorsFor(houseWithOpenings(windowOn('side-right', { sillHeight: 10 })), 'F1')).toEqual([]);
+    expect(errorsFor(houseWithOpenings(windowOn('side-right', { sillHeight: 50 })), 'F1')).toEqual([]);
+    expect(errorsFor(houseWithOpenings(windowOn('side-right', { sillHeight: 51 })), 'F1')).toEqual(['rule.windowOnWall']);
+    // Långväggen är 172 mm (kortad mellan gavlarna) och fönstret 30 mm brett.
+    expect(errorsFor(houseWithOpenings(windowOn('side-right', {}, 61)), 'F1')).toEqual([]);
+    expect(errorsFor(houseWithOpenings(windowOn('side-right', {}, 62)), 'F1')).toEqual(['rule.windowOnWall']);
   });
 
   it('mäter kanten runt fönstrets form, så att en halvmåne och ett runt fönster kan sitta högt i gaveln', () => {
-    // Med en rektangel runt fönstret stannade halvmånen vid 100 mm, fast formen har 15 mm vägg till taket ända upp till cirka 120 mm.
+    // En halvmåne och ett runt fönster kommer högre upp i gaveln än ett fyrkantigt fönster lika stort (115 mm nedan).
     const halfMoon = (sillHeight: number) => houseWithOpenings(windowOn('gable-front', { shape: 'halfMoon', width: 40, sillHeight }));
-    expect(errorsFor(halfMoon(115), 'F1')).toEqual([]);
-    expect(errorsFor(halfMoon(125), 'F1')).toEqual(['rule.windowOnWall']);
+    expect(errorsFor(halfMoon(125), 'F1')).toEqual([]);
+    expect(errorsFor(halfMoon(130), 'F1')).toEqual(['rule.windowOnWall']);
     const circle = (sillHeight: number) => houseWithOpenings(windowOn('gable-front', { shape: 'circle', width: 30, sillHeight }));
-    expect(errorsFor(circle(110), 'F1')).toEqual([]);
+    expect(errorsFor(circle(115), 'F1')).toEqual([]);
     expect(errorsFor(circle(120), 'F1')).toEqual(['rule.windowOnWall']);
   });
 
-  it('kräver fortfarande 15 mm vägg runt ett fyrkantigt fönsters hörn mot gaveln', () => {
+  it('kräver fortfarande 10 mm vägg runt ett fyrkantigt fönsters hörn mot gaveln', () => {
     const rect = (sillHeight: number) => houseWithOpenings(windowOn('gable-front', { width: 40, height: 20, sillHeight }));
-    expect(errorsFor(rect(95), 'F1')).toEqual([]);
-    expect(errorsFor(rect(110), 'F1')).toEqual(['rule.windowOnWall']);
+    expect(errorsFor(rect(115), 'F1')).toEqual([]);
+    expect(errorsFor(rect(120), 'F1')).toEqual(['rule.windowOnWall']);
   });
 
-  it('kräver 15 mm mellan två öppningar', () => {
-    const near = houseWithOpenings(windowOn('side-right'), windowOn('side-right', {}, 40, 'F2'));
+  it('kräver 10 mm mellan två öppningar', () => {
+    // Fönstren är 30 mm breda, så 40 mm mellan mitten ger 10 mm vägg.
+    const near = houseWithOpenings(windowOn('side-right'), windowOn('side-right', {}, 39, 'F2'));
     expect(errorsFor(near, 'F2')).toEqual(['rule.windowOnWall']);
-    const apart = houseWithOpenings(windowOn('side-right', {}, -30), windowOn('side-right', {}, 45, 'F2'));
+    const apart = houseWithOpenings(windowOn('side-right'), windowOn('side-right', {}, 40, 'F2'));
     expect(errorsFor(apart, 'F2')).toEqual([]);
   });
 
@@ -132,11 +140,11 @@ describe('förslag för fönster och dörrar', () => {
   });
 
   it('behåller förra fönstrets form, spröjs och luckor när storleken inte ryms', () => {
-    const design = designWithExtensions(windowOn('side-right', { width: 130, height: 60, sillHeight: 10, shape: 'arch', mullions: 'four' }));
+    const design = designWithExtensions(windowOn('side-right', { width: 135, height: 60, sillHeight: 10, shape: 'arch', mullions: 'four' }));
     const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', objectTypeId: 'gb.window' });
     expect(proposal.violations).toEqual([]);
     expect(proposal.instance.params).toMatchObject({ shape: 'arch', mullions: 'four', hasShutters: false });
-    expect(proposal.instance.params.width).toBeLessThan(130);
+    expect(proposal.instance.params.width).toBeLessThan(135);
   });
 
   it('lägger ett lika stort fönster ovanför det första när det inte ryms bredvid', () => {
@@ -144,15 +152,15 @@ describe('förslag för fönster och dörrar', () => {
     const proposal = proposeChild(designWithExtensions(windowOn('side-right', wide)), gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.window' });
     expect(proposal.violations).toEqual([]);
     expect(proposal.instance.params).toMatchObject({ width: 120, height: 20 });
-    // Minst 15 mm hel vägg mellan fönstren.
-    expect(proposal.instance.params.sillHeight).toBeGreaterThanOrEqual(wide.sillHeight + wide.height + 15);
+    // Minst 10 mm hel vägg mellan fönstren.
+    expect(proposal.instance.params.sillHeight).toBeGreaterThanOrEqual(wide.sillHeight + wide.height + OPENING_MARGIN_MM);
   });
 
   it('lägger ett fönster ovanför dörren när det inte ryms bredvid den', () => {
     const design = designWithExtensions(doorOn('gable-front', { width: 60, height: 70 }));
     const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', objectTypeId: 'gb.window' });
     expect(proposal.violations).toEqual([]);
-    expect(proposal.instance.params.sillHeight).toBeGreaterThanOrEqual(70 + 15);
+    expect(proposal.instance.params.sillHeight).toBeGreaterThanOrEqual(70 + OPENING_MARGIN_MM);
   });
 
   it('föreslår en dörr som slutar i samma höjd som fönstret som skulle föreslås', () => {
@@ -193,9 +201,10 @@ describe('förslag för fönster och dörrar', () => {
   });
 
   it('låter inte väggen bli så smal att dörren inte ryms', () => {
-    const design = designWithExtensions(doorOn('gable-front'));
+    // Dörren är 70 mm bred och behöver 10 mm vägg på var sida.
+    const design = designWithExtensions(doorOn('gable-front', { width: 70 }));
     const range = findAllowedParamRange(design, gingerbreadDomain, { instanceId: 'S1', param: 'width', current: HOST_PARAMS.width, step: 5, min: 60, max: 400 });
-    expect(range.min).toBe(65);
+    expect(range.min).toBe(90);
   });
 });
 
