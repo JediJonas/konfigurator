@@ -46,27 +46,36 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
       }}
     >
       <div className="page-viewer-bar">
-        <button type="button" className="secondary-button" onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
-          <span aria-hidden="true">‹</span>
-          <span className="page-viewer-word">{uiStrings.previousPage}</span>
-        </button>
         <span className="page-viewer-label" aria-live="polite">
           {label}
         </span>
-        <button type="button" className="secondary-button" onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
-          <span className="page-viewer-word">{uiStrings.nextPage}</span>
-          <span aria-hidden="true">›</span>
-        </button>
         <button type="button" className="secondary-button page-viewer-close" aria-label={uiStrings.close} title={uiStrings.close} onClick={() => dialogRef.current?.close()}>
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
       </div>
+      {/* Föregående och Nästa på var sida om sidan (ägarens val). */}
       <div className="page-viewer-stage">
-        <img className="page-viewer-image" src={toSvgDataUrl(page)} alt={label} style={{ '--page-ratio': readAspectRatio(page) } as CSSProperties} />
+        <button type="button" className="page-viewer-step" aria-label={uiStrings.previousPage} title={uiStrings.previousPage} onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
+          <ChevronIcon path="M15 5l-7 7 7 7" />
+        </button>
+        <div className="page-viewer-frame">
+          <img className="page-viewer-image" src={toSvgDataUrl(page)} alt={label} style={{ '--page-ratio': readAspectRatio(page) } as CSSProperties} />
+        </div>
+        <button type="button" className="page-viewer-step" aria-label={uiStrings.nextPage} title={uiStrings.nextPage} onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
+          <ChevronIcon path="M9 5l7 7-7 7" />
+        </button>
       </div>
     </dialog>
+  );
+}
+
+function ChevronIcon({ path }: { path: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={path} />
+    </svg>
   );
 }
 

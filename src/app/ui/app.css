@@ -993,6 +993,7 @@ body {
 
 .page-viewer-label {
   flex: 1;
+  padding-left: var(--tap-size);
   text-align: center;
   font-weight: 600;
 }
@@ -1001,9 +1002,17 @@ body {
   flex: 1;
   min-height: 0;
   display: grid;
-  place-items: center;
-  padding: 1rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 0.75rem;
   background: var(--color-background);
+}
+
+.page-viewer-frame {
+  height: 100%;
+  display: grid;
+  place-items: center;
   container-type: size;
 }
 
@@ -1016,25 +1025,38 @@ body {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 16px rgb(0 0 0 / 0.08);
 }
 
-.page-viewer-bar .secondary-button {
+.page-viewer-step {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.page-viewer-step:disabled {
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.page-viewer-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  padding: 0;
 }
 
 @media (max-width: 48rem) {
-  .page-viewer-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .page-viewer-bar .secondary-button {
-    justify-content: center;
-    padding: 0;
+  .page-viewer-stage {
+    gap: 0.25rem;
+    padding: 0.75rem 0.25rem;
   }
 }
 
