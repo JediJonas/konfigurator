@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDrawingPages } from '../../src/core/export/drawingDocument';
+import { buildDrawingPages, listDrawingGroups } from '../../src/core/export/drawingDocument';
 import { renderFooter } from '../../src/core/export/pageFurniture';
 import { combinePartPaths, listPartPaths } from '../../src/core/export/partNames';
 import { PAPER_FORMATS } from '../../src/core/layout/paper';
@@ -40,6 +40,18 @@ describe('delarnas namn på ritningen', () => {
     const drawing = pages.join('');
     expect(drawing).toMatch(/>\d+\. Sektion 1 › Skorsten 1 ›<\/text>/);
     expect(drawing).toContain('>Skorstenens framsida</text>');
+  });
+});
+
+describe('delarnas nummer', () => {
+  it('följer väggarnas nummer inom byggsteget', () => {
+    const evaluation = evaluateDesign(designWithExtensions(), gingerbreadDomain, translate);
+    const { groups, nameGroup } = listDrawingGroups({ parts: evaluation.parts, placed: evaluation.placed, resolveLabel: translate });
+    expect(groups.map((group) => `${group.number}. ${nameGroup(group)}`)).toEqual([
+      '1. Sektion 1 › Vägg 1 och 3',
+      '2. Sektion 1 › Vägg 2 och 4',
+      '3. Sektion 1 › Tak › Ovanför Vägg 2 och 4',
+    ]);
   });
 });
 

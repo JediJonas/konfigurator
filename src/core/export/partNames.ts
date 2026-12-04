@@ -61,6 +61,13 @@ export function describeGroup(group: PartGroup, paths: ReadonlyMap<string, PartP
   return groupPaths.length > 0 ? combinePartPaths(groupPaths) : label;
 }
 
+/** Delarna i byggordning och inom varje steg efter namnet, med talen i nummerordning: Sektion 1 › Vägg 1 före Vägg 2 och Sektion 2. */
+export function sortByName(groups: readonly PartGroup[], paths: ReadonlyMap<string, PartPath>, nameGroup: (group: PartGroup) => string): PartGroup[] {
+  const compareNames = (a: string, b: string) => a.localeCompare(b, 'sv', { numeric: true });
+  const firstNameOf = (group: PartGroup) => paths.get(group.partIds[0] ?? '')?.join(' ') ?? nameGroup(group);
+  return [...groups].sort((a, b) => a.buildStep - b.buildStep || compareNames(firstNameOf(a), firstNameOf(b)));
+}
+
 /**
  * Ett namn för delar med samma form. Led som skiljer sig bara i numret slås
  * ihop, t.ex. Sektion 1 › Vägg 1 och 3, och likadana delar på flera objekt

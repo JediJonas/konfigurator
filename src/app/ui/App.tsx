@@ -78,7 +78,7 @@ export function App() {
   const drawing = useMemo(() => {
     if (mode !== 'drawing' || result.error) return undefined;
     const request = createDrawingRequest({ design, parts: evaluation.parts, placed: evaluation.placed, paper: PAPER_FORMATS[paper], overviewImage, houseName });
-    return { pages: buildDrawingPages(request), ...summarizeDrawing(evaluation.parts, request.overview.buildSteps) };
+    return { pages: buildDrawingPages(request), ...summarizeDrawing(request) };
   }, [mode, result.error, design, evaluation.parts, evaluation.placed, paper, overviewImage, houseName]);
 
   // Delarna som översiktsbilden togs av, så att den tas om när ett annat hus visas.
