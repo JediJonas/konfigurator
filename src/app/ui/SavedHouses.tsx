@@ -3,18 +3,17 @@ import { activeDomain } from '../activeDomain';
 import { useDesignStore } from '../state/designStore';
 import { findHouseNamed, openHouse, renameHouse } from '../storage/savedHouses';
 import type { ProjectMeta } from '../storage/projectStore';
-import { FieldGroup } from './FieldGroup';
 import { SavedHouseItem } from './SavedHouseItem';
 import { SaveHouseForm } from './SaveHouseForm';
-import { ShareHouseLink } from './ShareHouseLink';
 import { uiStrings } from './strings.sv';
 import { useSavedHouses } from './useSavedHouses';
 
 /**
- * Mina hus: spara det öppna huset under ett namn, öppna, byt namn på och ta
- * bort sparade hus, och dela huset med en länk. Husen sparas i webbläsaren.
+ * Mina hus: spara det öppna huset under ett namn, och öppna, byt namn på och
+ * ta bort sparade hus. Husen sparas i webbläsaren. Visas i en ruta under
+ * knappen Mina hus i verktygsfältet, eller i menyn i mobilen.
  */
-export function SavedHouses({ isOpen, onToggle }: { isOpen: boolean; onToggle: () => void }) {
+export function SavedHouses() {
   const { store, houses, reload } = useSavedHouses();
   const openDesign = useDesignStore((state) => state.openDesign);
   const [status, setStatus] = useState<string>();
@@ -53,29 +52,26 @@ export function SavedHouses({ isOpen, onToggle }: { isOpen: boolean; onToggle: (
   }
 
   return (
-    <section className="panel-section">
-      <FieldGroup label={uiStrings.savedHouses} headingLevel={2} isOpen={isOpen} onToggle={onToggle}>
-        {store ? (
-          <>
-            <SaveHouseForm store={store} houses={houses} onSaved={() => void reload()} />
-            {houses.length > 0 ? (
-              <ul className="saved-houses" aria-label={uiStrings.savedHouseList}>
-                {houses.map((house) => (
-                  <SavedHouseItem key={house.id} house={house} onOpen={() => void handleOpen(house)} onRename={(name) => handleRename(house, name)} onRemove={() => void handleRemove(house)} />
-                ))}
-              </ul>
-            ) : (
-              <p className="field-hint">{uiStrings.noSavedHouses}</p>
-            )}
-            <p className="field-hint" role="status">
-              {status}
-            </p>
-          </>
-        ) : (
-          <p className="field-hint">{uiStrings.saveFailed}</p>
+    <div className="saved-houses-content">
+      {store ? (
+        <>
+          <SaveHouseForm store={store} houses={houses} onSaved={() => void reload()} />
+          {houses.length > 0 ? (
+            <ul className="saved-houses" aria-label={uiStrings.savedHouseList}>
+              {houses.map((house) => (
+                <SavedHouseItem key={house.id} house={house} onOpen={() => void handleOpen(house)} onRename={(name) => handleRename(house, name)} onRemove={() => void handleRemove(house)} />
+              ))}
+            </ul>
+          ) : (
+            <p className="field-hint">{uiStrings.noSavedHouses}</p>
+          )}
+          <p className="field-hint" role="status">
+            {status}
+          </p>
+        </>
+      ) : (
+        <p className="field-hint">{uiStrings.saveFailed}</p>
         )}
-        <ShareHouseLink />
-      </FieldGroup>
-    </section>
+    </div>
   );
 }

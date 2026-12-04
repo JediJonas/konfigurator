@@ -157,6 +157,23 @@ describe('ritningens sidor', () => {
     }
   });
 
+  it('låter bilden av huset fylla första sidan och ställer dellistan på sidan efter', () => {
+    const withImage = buildDrawingPages({
+      parts: buildParts(simpleHousePreset.create(), gingerbreadDomain),
+      paper: PAPER_FORMATS.A4,
+      resolveLabel: (key) => gingerbreadDomain.strings[key] ?? key,
+      overview: { title: 'Test', materialLabel: 'Deg', thickness: 4, buildSteps: [], notes: [], overviewImage: { dataUrl: 'data:image/png;base64,AA', aspectRatio: 1 } },
+    });
+    expect(withImage).toHaveLength(pages.length + 1);
+    expect(withImage[0]).toContain('<image');
+    expect(withImage[0]).not.toContain('Delar');
+    expect(withImage[1]).toContain('Delar');
+    expect(withImage[1]).toContain(`Sida 2 av ${withImage.length}`);
+    // Kvadratisk bild på A4: lika bred som sidan innanför marginalerna och 20 mm luft på var sida.
+    expect(withImage[0]).toContain('x="30"');
+    expect(withImage[0]).toContain('width="150" height="150"');
+  });
+
   it('har sidan i millimeter', () => {
     expect(pages[0]).toContain('width="210mm" height="297mm" viewBox="0 0 210 297"');
   });

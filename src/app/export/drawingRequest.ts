@@ -9,6 +9,8 @@ interface DrawingInput {
   parts: Part[];
   paper: PaperFormat;
   overviewImage?: { dataUrl: string; aspectRatio: number };
+  /** Namnet huset är sparat under, om det har ett. */
+  houseName?: string;
 }
 
 /** Samlar det som ritningen behöver från designen och domänens texter. */
@@ -20,7 +22,7 @@ export function createDrawingRequest(input: DrawingInput): DrawingRequest {
     paper: input.paper,
     resolveLabel: translate,
     overview: {
-      title: translate('domain.name'),
+      title: composeDrawingTitle(translate('domain.name'), input.houseName),
       materialLabel: material ? translate(material.labelKey) : input.design.material.id,
       thickness: input.design.material.thickness,
       buildSteps: steps.map((step) => ({ step, label: translate(`buildStep.${step}`) })),
@@ -28,4 +30,10 @@ export function createDrawingRequest(input: DrawingInput): DrawingRequest {
       overviewImage: input.overviewImage,
     },
   };
+}
+
+/** Ritningens rubrik: domänens namn och husets namn när det har ett, t.ex. "Pepparkakshus · Norrgården" (ägarens önskan). */
+export function composeDrawingTitle(domainName: string, houseName: string | undefined): string {
+  const name = houseName?.trim();
+  return name ? `${domainName} · ${name}` : domainName;
 }

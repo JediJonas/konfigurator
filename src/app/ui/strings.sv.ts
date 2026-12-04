@@ -1,6 +1,5 @@
 /** Gränssnittets egna texter. Objekt, parametrar och delar får sina texter från domänpaketet. */
 export const uiStrings = {
-  appName: 'Konfigurator',
   viewLabel: '3D-vy av huset',
   viewHint: 'Dra för att vrida, nyp eller scrolla för att zooma.',
   fitView: 'Centrera',
@@ -35,6 +34,10 @@ export const uiStrings = {
   drawingTitle: 'Ritning i skala 1:1',
   drawingHint: 'Så här blir sidorna när du skriver ut. Mät kontrollinjalen på 10 cm efter utskrift.',
   pageLabel: (page: number, count: number) => `Sida ${page} av ${count}`,
+  openPageHint: 'Tryck på en sida för att se den större.',
+  previousPage: 'Föregående',
+  nextPage: 'Nästa',
+  close: 'Stäng',
   drawingCounts: (pages: number, parts: number) => `${pages} ${pages === 1 ? 'sida' : 'sidor'} · ${parts} ${parts === 1 ? 'del' : 'delar'} att skära`,
   buildOrder: 'Byggordning',
   partNumbers: (numbers: readonly number[]) => (numbers.length === 0 ? '' : `(del ${numbers.join(', ')})`),
@@ -80,6 +83,7 @@ export const uiStrings = {
   removeHouseQuestion: (name: string) => `${name} tas bort från den här webbläsaren. Det går inte att ångra.`,
   confirmRemoveHouseLabel: (name: string) => `Ja, ta bort ${name}`,
   shareLink: 'Dela länk',
+  moreMenu: 'Mer',
   shareLinkHint: 'Länken innehåller hela huset. Öppna den på en annan dator, mobil eller iPad, eller skicka den till någon.',
   houseLink: 'Länk till huset',
   linkCopied: 'Länken är kopierad.',

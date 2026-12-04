@@ -20,7 +20,7 @@ import { cameraPositionOutsideParts, prepareClearanceParts } from './cameraClear
 import { levelCameraHorizon } from './levelHorizon';
 import type { ClearancePart } from './cameraClearance';
 import type { CaptureOverview } from './OverviewCapture';
-import { OverviewCapture, VIEWER_LIGHT_NAME } from './OverviewCapture';
+import { OverviewCapture, VIEWER_FLOOR_FLAG, VIEWER_LIGHT_NAME } from './OverviewCapture';
 import { measurePartsExtent, plateRadius, SHADOW_FLOOR_RADIUS_MM, shadowCameraBox } from './viewerFloor';
 import type { ShadowCameraBox } from './viewerFloor';
 import { measurePlateCenteringOffset, shiftParts, shiftPickAreas } from './plateCentering';
@@ -91,7 +91,7 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
       <color attach="background" args={[BACKGROUND_COLOR]} />
       <hemisphereLight args={['#fff8ee', '#8a7560', 1.2]} />
       <ViewerLight shadowBox={shadowBox} />
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.5} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position-y={-0.5} receiveShadow userData={{ [VIEWER_FLOOR_FLAG]: true }}>
         <circleGeometry args={[plateRadius(extent), 64]} />
         <meshStandardMaterial color="#fbfbf8" roughness={0.4} />
       </mesh>
@@ -99,7 +99,7 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
         <InsideFloor key={index} floor={floor} />
       ))}
       {/* Osynligt bord under fatet som bara visar skuggan, så att den kan falla utanför fatet. */}
-      <mesh rotation-x={-Math.PI / 2} position-y={-1} receiveShadow>
+      <mesh rotation-x={-Math.PI / 2} position-y={-1} receiveShadow userData={{ [VIEWER_FLOOR_FLAG]: true }}>
         <circleGeometry args={[SHADOW_FLOOR_RADIUS_MM, 64]} />
         <shadowMaterial opacity={FLOOR_SHADOW_OPACITY} />
       </mesh>
@@ -245,7 +245,7 @@ function InsideFloor({ floor }: { floor: Polygon }) {
   // React Three Fiber släpper bara formen när golvet tas bort, inte när den byts.
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <mesh geometry={geometry} rotation-x={-Math.PI / 2} position-y={INSIDE_FLOOR_HEIGHT_MM}>
+    <mesh geometry={geometry} rotation-x={-Math.PI / 2} position-y={INSIDE_FLOOR_HEIGHT_MM} userData={{ [VIEWER_FLOOR_FLAG]: true }}>
       <meshStandardMaterial color={INSIDE_FLOOR_COLOR} roughness={0.9} />
     </mesh>
   );

@@ -11,6 +11,8 @@ test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
   await expect(page.getByText('Sparat som Kyrkan.')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Sparade hus' }).getByText('Kyrkan', { exact: true })).toBeVisible();
+  // Verktygsfältet visar domänen och husets namn i stället för appens namn.
+  await expect(page.locator('.toolbar-title')).toHaveText('Pepparkakshus· Kyrkan');
   // Börja om och öppna det sparade huset igen.
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
@@ -19,6 +21,8 @@ test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await openSavedHouses(page);
   await page.getByRole('button', { name: 'Öppna Kyrkan' }).click();
   await expect(page.getByText('Kyrkan är öppnat. Ångra tar tillbaka huset du hade.')).toBeVisible();
+  // Rutan ligger över panelen tills den stängs.
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await openWall(page, 'Vägg 2');
   await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
@@ -104,6 +108,8 @@ test('öppnar ett sparat hus med vinkeln det sparades med', async ({ page }) => 
   await page.getByRole('button', { name: 'Centrera' }).click();
   await waitForViewToSettle(page);
   expect(isSameView(await takeViewSnapshot(page), saved)).toBe(false);
+  // Ett tryck utanför stängde rutan med husen.
+  await openSavedHouses(page);
   await page.getByRole('button', { name: 'Öppna Kyrkan' }).click();
   // Vyn ändras först när huset har öppnats.
   await expect(page.getByText('Kyrkan är öppnat.', { exact: false })).toBeVisible();

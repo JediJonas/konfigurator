@@ -18,6 +18,7 @@ import { listPickAreas } from '../three/pickAreas';
 import { describeHighlight } from './selectionHighlight';
 import { findGroupSocketOwning, findLeafInstanceOf, findSocketOwnedBy } from './socketSelection';
 import { HistoryButtons } from './HistoryButtons';
+import { ToolbarActions } from './ToolbarActions';
 import { SettingsPanel } from './SettingsPanel';
 import { ViolationSummary } from './ViolationSummary';
 import { DrawingPreview } from './DrawingPreview';
@@ -67,14 +68,15 @@ export function App() {
   );
 
   const paper = useDesignStore((state) => state.paper);
+  const houseName = useDesignStore((state) => state.houseName);
   const [mode, setMode] = useState<AppMode>('build');
   const [overviewImage, setOverviewImage] = useState<OverviewImage>();
   // Sidorna räknas bara när fliken Ritning är vald, med samma underlag som PDF:en.
   const drawing = useMemo(() => {
     if (mode !== 'drawing' || result.error) return undefined;
-    const request = createDrawingRequest({ design, parts: evaluation.parts, paper: PAPER_FORMATS[paper], overviewImage });
+    const request = createDrawingRequest({ design, parts: evaluation.parts, paper: PAPER_FORMATS[paper], overviewImage, houseName });
     return { pages: buildDrawingPages(request), ...summarizeDrawing(evaluation.parts, request.overview.buildSteps) };
-  }, [mode, result.error, design, evaluation.parts, paper, overviewImage]);
+  }, [mode, result.error, design, evaluation.parts, paper, overviewImage, houseName]);
 
   /** Byter mellan Bygg och Ritning. Översiktsbilden tas innan sidorna visas, utan markering, som när PDF:en görs. */
   async function chooseMode(next: AppMode) {
@@ -95,9 +97,13 @@ export function App() {
   return (
     <div className="app">
       <header className="toolbar">
-        <h1>{uiStrings.appName}</h1>
-        <span className="toolbar-domain">· {translate('domain.name')}</span>
+        <div className="toolbar-title">
+          {/* Domänen och husets namn i stället för appens namn (ägarens val), som i ritningens rubrik. */}
+          <h1>{translate('domain.name')}</h1>
+          {houseName?.trim() ? <span className="toolbar-house-name">· {houseName.trim()}</span> : null}
+        </div>
         <ModeTabs mode={mode} onChoose={(next) => void chooseMode(next)} />
+        <ToolbarActions />
       </header>
       <main className="workspace">
         <section className="viewport" aria-label={uiStrings.viewLabel}>
@@ -130,12 +136,12 @@ export function App() {
           <div className="view-actions" data-covers-view="top">
             <ViolationSummary violations={result.error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
             <HistoryButtons />
-            <button type="button" className="view-button" onClick={() => fitRef.current?.()}>
+            <button type="button" className="view-button" onClick={() => fitRef.current?.()} title={uiStrings.fitView}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
                 <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                 <circle cx="12" cy="12" r="2.5" fill="currentColor" />
               </svg>
-            {uiStrings.fitView}
+            <span className="view-button-label">{uiStrings.fitView}</span>
             </button>
           </div>
         </section>

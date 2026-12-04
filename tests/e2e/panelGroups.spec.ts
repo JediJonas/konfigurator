@@ -8,16 +8,12 @@ test('fäller ut en toppnod i taget och ett barn i taget i en sektion', async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const section = page.getByRole('button', { name: 'Sektion 1', exact: true });
-  const savedHouses = page.getByRole('button', { name: 'Mina hus', exact: true });
   const settings = page.getByRole('button', { name: 'Inställningar', exact: true });
   await expect(section).toHaveAttribute('aria-expanded', 'true');
 
-  await savedHouses.click();
-  await expect(savedHouses).toHaveAttribute('aria-expanded', 'true');
-  await expect(section).toHaveAttribute('aria-expanded', 'false');
   await settings.click();
   await expect(settings).toHaveAttribute('aria-expanded', 'true');
-  await expect(savedHouses).toHaveAttribute('aria-expanded', 'false');
+  await expect(section).toHaveAttribute('aria-expanded', 'false');
   await section.click();
   await expect(section).toHaveAttribute('aria-expanded', 'true');
   await expect(settings).toHaveAttribute('aria-expanded', 'false');
