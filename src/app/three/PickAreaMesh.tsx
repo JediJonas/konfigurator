@@ -3,6 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three';
 import type { PickArea } from './pickAreas';
 import { triangulatePlanarRegion } from './pickAreas';
+import { useClickableCursor } from './clickableCursor';
 import { SELECTED_COLOR, TAP_MAX_MOVEMENT_PX } from './PartMesh';
 
 interface PickAreaMeshProps {
@@ -20,13 +21,14 @@ export function PickAreaMesh({ area, isSelected, onSelect }: PickAreaMeshProps) 
   const geometry = useMemo(() => buildGeometry(area), [area]);
   // React Three Fiber släpper bara formen när ytan tas bort, inte när den byts.
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const cursorHandlers = useClickableCursor();
   function handleClick(event: ThreeEvent<MouseEvent>) {
     if (event.delta > TAP_MAX_MOVEMENT_PX) return;
     event.stopPropagation();
     onSelect(area.instanceId);
   }
   return (
-    <mesh geometry={geometry} onClick={handleClick}>
+    <mesh geometry={geometry} onClick={handleClick} {...cursorHandlers}>
       {/* Ritas bara när fönstret är valt, men träffas alltid när man trycker. */}
       <meshBasicMaterial
         side={DoubleSide}

@@ -157,8 +157,7 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
   await expect(houseSection.getByRole('heading', { level: 3, name: 'Fönster 1' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dörr 1' })).toHaveCount(0);
   // De syns bara när sektionen är utfälld. Första trycket väljer sektionen (man står på väggen), nästa fäller ihop den.
-  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
-  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Sektion 1', exact: true }).dblclick();
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
 });
