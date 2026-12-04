@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForViewToSettle } from './viewPixels';
 
 test('visar var man är och går tillbaka med brödsmulan', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -140,4 +141,16 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await expect(menu.getByRole('heading', { name: 'Inställningar' })).toBeVisible();
   await expect(menu.getByLabel(/^Tjocklek/)).toBeVisible();
   await phone.close();
+});
+
+test('visar en hand över det som går att trycka på i 3D-vyn', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await waitForViewToSettle(page);
+  const canvas = page.locator('.viewport canvas');
+  // Över taket blir pekaren en hand (ägarens önskan), och utanför huset blir den vanlig igen.
+  await page.mouse.move(500, 300);
+  await expect(canvas).toHaveCSS('cursor', 'pointer');
+  await page.mouse.move(60, 700);
+  await expect(canvas).toHaveCSS('cursor', 'auto');
 });

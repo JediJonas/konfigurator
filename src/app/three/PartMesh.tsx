@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape } from 'three';
 import { listPartEdges } from './partEdges';
+import { useClickableCursor } from './clickableCursor';
 import type { Polygon } from '../../core/geometry/polygon';
 import type { Part } from '../../core/model/part';
 
@@ -30,6 +31,7 @@ export function PartMesh({ part, color, isSelected, onSelect }: PartMeshProps) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => edges.dispose(), [edges]);
   const matrix = useMemo(() => new Matrix4().fromArray([...part.transform]), [part.transform]);
+  const cursorHandlers = useClickableCursor();
   function handleClick(event: ThreeEvent<MouseEvent>) {
     if (event.delta > TAP_MAX_MOVEMENT_PX) return;
     // Bara den närmaste delen under fingret ska väljas, inte de bakom.
@@ -37,7 +39,7 @@ export function PartMesh({ part, color, isSelected, onSelect }: PartMeshProps) {
     onSelect(part.id);
   }
   return (
-    <mesh geometry={geometry} matrix={matrix} matrixAutoUpdate={false} castShadow receiveShadow onClick={handleClick}>
+    <mesh geometry={geometry} matrix={matrix} matrixAutoUpdate={false} castShadow receiveShadow onClick={handleClick} {...cursorHandlers}>
       <meshStandardMaterial color={isSelected ? SELECTED_COLOR : color} roughness={0.85} vertexColors />
       <lineSegments geometry={edges}>
         <lineBasicMaterial color="#5a3313" />
