@@ -173,7 +173,7 @@ export function snapAttachmentOffset(design: Design, domain: Domain, instanceId:
   return attachInFittingSockets(withOffset(design, instanceId, snapped), domain, [instanceId]);
 }
 
-function withOffset(design: Design, instanceId: string, u: number): Design {
+export function withOffset(design: Design, instanceId: string, u: number): Design {
   return {
     ...design,
     root: updateInstance(design.root, instanceId, (instance) =>
@@ -266,7 +266,7 @@ export function measureOffsetReach(entry: PlacedInstance): number {
  * tillbyggnad till sektion bredvid, och emellan kan taken gå in i varandra en
  * bit; fältet ska ändå nå de höjder som går bortom glappet.
  */
-const MAX_GAP_STEPS = 8;
+export const MAX_GAP_STEPS = 8;
 
 export interface ParamRangeRequest {
   instanceId: string;

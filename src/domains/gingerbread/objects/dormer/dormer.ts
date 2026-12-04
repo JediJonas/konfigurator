@@ -49,6 +49,7 @@ export const dormerType: ObjectType<DormerParams> = {
   id: DORMER_TYPE_ID,
   labelKey: 'object.dormer',
   params: dormerParams,
+  keyboardParams: { lift: 'eaveDistance', width: 'width', height: 'wallHeight' },
   instanceIdPrefix: 'K',
   attachesTo: [ROOF_SURFACE],
   sockets: (instance, params, context) => buildDormerSockets(instance, params, context),

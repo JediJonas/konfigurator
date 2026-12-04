@@ -60,6 +60,7 @@ export const windowType: ObjectType<WindowParams> = {
   id: WINDOW_TYPE_ID,
   labelKey: 'object.window',
   params: windowParams,
+  keyboardParams: { lift: 'sillHeight', width: 'width', height: 'height' },
   instanceIdPrefix: 'F',
   attachesTo: [WALL_SURFACE, DORMER_WALL],
   sockets: () => [],

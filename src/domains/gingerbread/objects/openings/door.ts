@@ -61,6 +61,7 @@ export const doorType: ObjectType<DoorParams> = {
   id: DOOR_TYPE_ID,
   labelKey: 'object.door',
   params: doorParams,
+  keyboardParams: { width: 'width', height: 'height' },
   instanceIdPrefix: 'D',
   attachesTo: [WALL_SURFACE],
   sockets: () => [],

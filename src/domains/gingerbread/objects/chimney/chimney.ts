@@ -35,6 +35,7 @@ export const chimneyType: ObjectType<ChimneyParams> = {
   id: CHIMNEY_TYPE_ID,
   labelKey: 'object.chimney',
   params: chimneyParams,
+  keyboardParams: { lift: 'eaveDistance', width: 'width', height: 'height' },
   instanceIdPrefix: 'SK',
   attachesTo: [ROOF_SURFACE, WALL_SURFACE],
   // Läggs bara till på taket (ägarens val) och flyttas ut till väggen med avståndet 0 från takfoten.
