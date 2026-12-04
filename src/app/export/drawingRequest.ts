@@ -2,11 +2,14 @@ import type { Design } from '../../core/model/design';
 import type { DrawingRequest } from '../../core/export/drawingDocument';
 import type { PaperFormat } from '../../core/layout/paper';
 import type { Part } from '../../core/model/part';
+import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
 
 interface DrawingInput {
   design: Design;
   parts: Part[];
+  /** Objekten som delarna kommer från, så att ritningen namnger delarna som 3D-vyn. */
+  placed: readonly PlacedInstance[];
   paper: PaperFormat;
   overviewImage?: { dataUrl: string; aspectRatio: number };
   /** Namnet huset är sparat under, om det har ett. */
@@ -21,6 +24,7 @@ export function createDrawingRequest(input: DrawingInput): DrawingRequest {
     parts: input.parts,
     paper: input.paper,
     resolveLabel: translate,
+    placed: input.placed,
     overview: {
       title: composeDrawingTitle(translate('domain.name'), input.houseName),
       materialLabel: material ? translate(material.labelKey) : input.design.material.id,

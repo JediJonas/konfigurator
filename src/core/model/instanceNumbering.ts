@@ -95,6 +95,12 @@ export function findRemoval(before: Instance, after: Instance): InstanceRemoval 
   return undefined;
 }
 
+/** Objektets namn med numret som visas, t.ex. "Sektion 1" eller "Fönster 2" för S1:F2. */
+export function nameNumbered(label: string, instanceId: string): string {
+  const number = readShownNumber(instanceId);
+  return number === undefined ? label : `${label} ${number}`;
+}
+
 /** Numret som visas i gränssnittet, t.ex. 2 för S1:F2, eller inget för ett id utan nummer. */
 export function readShownNumber(instanceId: string): number | undefined {
   return readLastName(instanceId)?.number;
