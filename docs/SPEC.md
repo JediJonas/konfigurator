@@ -127,7 +127,7 @@ Reglerna är data i domänpaketet, inte kod i UI:t. Samma regler används för a
 | `requires` | Trappa kräver en dörr på samma vägg. Fönsterlucka kräver ett fönster som förälder. |
 | `excludes` | Takkupa går inte på platt tak eller tornspira. |
 | `maxCount` | Högst en dörr per vägg. |
-| `minClearance` | Minst 10 mm material mellan hål och mot kanter. |
+| `minClearance` | Minst 5 mm material mellan hål och mot kanter, 15 mm runt hålet där en tillbyggnad möter väggen. |
 | `noOverlap` | Objekt i samma kopplingspunkt får inte överlappa. |
 | `paramConstraint` | Tillbyggnadens vägghöjd får inte vara högre än huvudhusets. |
 

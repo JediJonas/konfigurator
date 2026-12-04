@@ -9,7 +9,7 @@ import { CLEARANCE_MM } from '../clearance';
  * Så mycket hel vägg som måste finnas runt ett fönster eller en dörr, mot
  * väggens kanter, mot andra öppningar och mot hål där andra sektioner möter
  * väggen (SPEC.md avsnitt 5, `minClearance`). Samma i alla väggar, även i en
- * takkupas framvägg (ägarens val, `CLEARANCE_MM`; förut 15 mm och 5 mm i kupan).
+ * takkupas framvägg (ägarens val, `CLEARANCE_MM`).
  */
 export const OPENING_MARGIN_MM = CLEARANCE_MM;
 

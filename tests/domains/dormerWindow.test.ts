@@ -24,8 +24,8 @@ function dormerWith(...windows: Instance[]): Design {
 }
 
 /**
- * Mallens stora hus med en kupa vars framvägg är 35 mm hög, så att ett fönster
- * med 10 mm hel vägg runt sig ryms; kupan i det lilla testhuset är för låg.
+ * Mallens stora hus med en kupa vars framvägg är 35 mm hög, så att fönster av
+ * flera storlekar ryms.
  */
 function houseWithTallDormer(windows: Instance[] = [], children: Instance[] = []): Design {
   const design = simpleHousePreset.create();
@@ -64,14 +64,12 @@ describe('fönster i takkupans framvägg', () => {
     expect(partById(parts, 'K1/gable-front').holes).toHaveLength(1);
   });
 
-  it('behöver 10 mm hel vägg runt sig i kupan, som i husets väggar', () => {
+  it('behöver 5 mm hel vägg runt sig i kupan, som i husets väggar', () => {
     const withWindow = (params: Record<string, unknown>) => houseWithTallDormer([windowOn(params)]);
-    expect(errorKeys(withWindow({ width: 15, height: 15, sillHeight: 10 }), 'F1')).toEqual([]);
-    expect(errorKeys(withWindow({ width: 15, height: 15, sillHeight: 5 }), 'F1')).toContain('rule.windowOnWall');
-    // Framväggen är 35 mm hög vid hörnen: överkanten får vara högst 25 mm där.
-    expect(errorKeys(withWindow({ width: 20, height: 20, sillHeight: 10 }), 'F1')).toEqual([]);
-    expect(errorKeys(withWindow({ width: 15, height: 25, sillHeight: 10 }), 'F1')).toContain('rule.windowOnWall');
-    expect(errorKeys(withWindow({ width: 25, height: 15, sillHeight: 10 }), 'F1')).toContain('rule.windowOnWall');
+    expect(errorKeys(withWindow({ width: 15, height: 15, sillHeight: 5 }), 'F1')).toEqual([]);
+    // Framväggen är 40 mm bred med 4 mm tjocka sidor emellan: fönstret får vara högst 30 mm brett.
+    expect(errorKeys(withWindow({ width: 30, height: 25, sillHeight: 5 }), 'F1')).toEqual([]);
+    expect(errorKeys(withWindow({ width: 31, height: 15, sillHeight: 5 }), 'F1')).toContain('rule.windowOnWall');
   });
 
   it('kan inte få en dörr eller en tillbyggnad', () => {
