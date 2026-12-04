@@ -108,7 +108,10 @@ interface DesignState {
   /** Öppnar ett sparat hus eller ett från en länk. Går att ångra, så att huset som var öppet går att få tillbaka. Kameran visar huset med den sparade vinkeln, annars ställs den in på huset. */
   openDesign: (design: Design, houseName?: string, view?: CameraView) => void;
   setHouseName: (houseName: string) => void;
-  /** Börjar om med domänens mall. Autosparet sparar mallen över det som var sparat. Går att ångra. */
+  /**
+   * Börjar om med domänens mall, utan namn, och centrerar kameran sett från samma håll som när appen
+   * startar (ägarens önskan). Autosparet sparar mallen över det som var sparat. Går att ångra.
+   */
   resetDesign: () => void;
   /** Tidigare och ångrade designer för Ångra och Gör om. */
   history: DesignHistory;
@@ -123,6 +126,8 @@ export interface ViewRequest {
   /** Ökar vid varje öppnat hus. */
   count: number;
   view?: CameraView;
+  /** Centrera sett från kamerans startläge i stället för från där den står, t.ex. efter Börja om. */
+  isFromStart?: boolean;
 }
 
 type DesignStateUpdate = Partial<DesignState>;
@@ -249,7 +254,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
     set((state) => ({ ...changeDesign(state, design), houseName, viewRequest: { count: state.viewRequest.count + 1, view }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
   setHouseName: (houseName) => set({ houseName }),
   resetDesign: () =>
-    set((state) => ({ ...changeDesign(state, createStartDesign()), selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
+    set((state) => ({ ...changeDesign(state, createStartDesign()), houseName: undefined, viewRequest: { count: state.viewRequest.count + 1, isFromStart: true }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
   undo: () => set((state) => showDesignFromHistory(state, undoChange(state.history, state.design))),
   redo: () => set((state) => showDesignFromHistory(state, redoChange(state.history, state.design))),
 }));

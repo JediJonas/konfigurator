@@ -49,6 +49,7 @@ interface DesignViewProps {
   onUserMoveView: () => void;
 }
 
+import { START_CAMERA_POSITION_MM, START_CAMERA_TARGET_MM } from './startCamera';
 import type { FitView } from './CameraFitting';
 export type { FitView };
 
@@ -61,8 +62,6 @@ const INSIDE_FLOOR_COLOR = '#5a4a3c';
 /** 3D-vyns bakgrund: neutralt grå, en aning mörkare än sidan, så att den vita kristyren syns mot den (ägarens önskan, tidigare beige #e6d5c1). */
 const BACKGROUND_COLOR = '#e3e1dd';
 const INSIDE_FLOOR_HEIGHT_MM = -0.25;
-const CAMERA_POSITION_MM: [number, number, number] = [260, 230, 340];
-const CAMERA_TARGET_MM: [number, number, number] = [0, 70, 0];
 /** Närmaste avstånd till vyns mittpunkt. Husets egna väggar och tak stoppar zoomen långt innan dess. */
 const MIN_ORBIT_DISTANCE_MM = 20;
 
@@ -83,7 +82,7 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
       // Ritar bara om när något ändras, vilket sparar batteri i mobilen.
       frameloop="demand"
       shadows
-      camera={{ position: CAMERA_POSITION_MM, fov: 40, near: 1, far: 5000 }}
+      camera={{ position: START_CAMERA_POSITION_MM, fov: 40, near: 1, far: 5000 }}
       // Behövs för att kunna kopiera översiktsbilden till ritningens första sida.
       gl={{ preserveDrawingBuffer: true }}
       onPointerMissed={() => onSelectPart(undefined)}
@@ -121,7 +120,7 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
       <HorizonLeveling />
       <OrbitControls
         makeDefault
-        target={CAMERA_TARGET_MM}
+        target={START_CAMERA_TARGET_MM}
         maxPolarAngle={Math.PI / 2 - 0.05}
         minDistance={MIN_ORBIT_DISTANCE_MM}
         maxDistance={1500}
