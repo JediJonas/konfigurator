@@ -13,6 +13,7 @@ import type { KnownRanges } from '../rules/useRuleRanges';
 import { useRuleRanges } from '../rules/useRuleRanges';
 import { useDesignStore } from '../state/designStore';
 import { AddToWall } from './AddToWall';
+import { ErrorBadge, hasError } from './ErrorBadge';
 import { nameInstance } from './instanceNames';
 import { ConfirmAction } from './ConfirmAction';
 import { NumberInput } from './NumberInput';
@@ -58,7 +59,7 @@ export function InstanceSettings(props: InstanceSettingsProps) {
   }
   return (
     <section className="panel-section" data-instance-id={instance.id}>
-      <InstanceHeading entry={entry} headingLevel={headingLevel} isOpen={isOpen} onToggle={onToggle} bodyId={bodyId} />
+      <InstanceHeading entry={entry} headingLevel={headingLevel} isOpen={isOpen} onToggle={onToggle} bodyId={bodyId} hasError={hasError(violations)} />
       {isOpen ? (
         <div id={bodyId} className="instance-body">
           <OffsetInput entry={entry} knownRanges={knownRanges} />
@@ -89,8 +90,6 @@ export function InstanceSettings(props: InstanceSettingsProps) {
           <RemoveButton instance={instance} />
         </div>
       ) : null}
-      {/* Felen syns även när objektet är stängt, så att inget som stoppar ritningen göms. */}
-      <ViolationList violations={isOpen ? violationsOf(instance.id) : violations} />
     </section>
   );
 }
@@ -102,10 +101,12 @@ interface InstanceHeadingProps {
   isOpen: boolean;
   onToggle: () => void;
   bodyId: string;
+  /** Om objektet eller något som sitter på det inte går att bygga. */
+  hasError?: boolean;
 }
 
 /** Objektets rubrik, t.ex. "Fönster 1", som fäller ut och fäller ihop det. */
-export function InstanceHeading({ entry, headingLevel, isOpen, onToggle, bodyId }: InstanceHeadingProps) {
+export function InstanceHeading({ entry, headingLevel, isOpen, onToggle, bodyId, hasError: showsError = false }: InstanceHeadingProps) {
   const Heading = (['h2', 'h3', 'h4'] as const)[headingLevel - 2] ?? 'h3';
   const iconSize = headingLevel === 2 ? 20 : 18;
   const { design } = useDesignStore();
@@ -115,7 +116,8 @@ export function InstanceHeading({ entry, headingLevel, isOpen, onToggle, bodyId 
         <svg className="disclosure-icon" aria-hidden="true" viewBox="0 0 24 24" width={iconSize} height={iconSize}>
           <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        {nameInstance(design.root, entry.instance.id)}
+        <span className="disclosure-label">{nameInstance(design.root, entry.instance.id)}</span>
+        {showsError ? <ErrorBadge /> : null}
       </button>
     </Heading>
   );
@@ -128,12 +130,17 @@ export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; kno
   const offsetRange = describeOffsetRange(entry, true, knownRanges[OFFSET_KEY]);
   const { instance, socket, parentId } = entry;
   if (!socket || !parentId) return null;
+  // Fältets min och max visar hur långt det kan flyttas; texten behövs bara när det inte går alls.
+  const hint = knownRanges[OFFSET_KEY] && offsetRange.min === offsetRange.max ? uiStrings.noRoomToMove : undefined;
   return (
-    <>
-      <NumberInput id={offsetId} label={activeDomain.strings[`offset.${socket.kind}`] ?? uiStrings.offsetAlongSocket} field={offsetField(toShownOffsetRange(offsetRange))} value={toShownOffset(instance.attachment?.u ?? 0)} onChange={(shown) => moveAlongSocket(instance.id, fromShownOffset(shown))} />
-      {/* Fältets min och max visar hur långt det kan flyttas; texten behövs bara när det inte går alls. */}
-      {knownRanges[OFFSET_KEY] && offsetRange.min === offsetRange.max ? <p className="field-hint">{uiStrings.noRoomToMove}</p> : null}
-    </>
+    <NumberInput
+      id={offsetId}
+      label={activeDomain.strings[`offset.${socket.kind}`] ?? uiStrings.offsetAlongSocket}
+      field={offsetField(toShownOffsetRange(offsetRange))}
+      value={toShownOffset(instance.attachment?.u ?? 0)}
+      onChange={(shown) => moveAlongSocket(instance.id, fromShownOffset(shown))}
+      hint={hint}
+    />
   );
 }
 
@@ -171,19 +178,6 @@ function describeOffsetRange(entry: PlacedInstance, isMovable: boolean, known: O
   if (known) return known;
   const reach = measureOffsetReach(entry);
   return { min: -reach, max: reach, gaps: [] };
-}
-
-export function ViolationList({ violations }: { violations: RuleViolation[] }) {
-  if (violations.length === 0) return null;
-  return (
-    <ul className="violations" role="alert">
-      {violations.map((violation) => (
-        <li key={`${violation.instanceId}/${violation.message}`} className={`violation violation-${violation.level}`}>
-          <strong>{violation.level === 'error' ? uiStrings.cannotBuild : uiStrings.warning}</strong> {violation.message}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 /**

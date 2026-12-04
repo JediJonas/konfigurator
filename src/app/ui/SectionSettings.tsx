@@ -5,7 +5,8 @@ import { useRuleRanges } from '../rules/useRuleRanges';
 import { useDesignStore } from '../state/designStore';
 import { translate } from '../activeDomain';
 import { AddToWall } from './AddToWall';
-import { InstanceHeading, InstanceSettings, OffsetInput, RemoveButton, useParamFieldsWithinRules, ViolationList } from './InstanceSettings';
+import { hasError } from './ErrorBadge';
+import { InstanceHeading, InstanceSettings, OffsetInput, RemoveButton, useParamFieldsWithinRules } from './InstanceSettings';
 import { GroupSocketChoice } from './GroupSocketChoice';
 import { findChosenGroupSocket, listGroupSockets, listPanelWalls, listPartFields } from './panelWalls';
 import { ParamForm } from './ParamForm';
@@ -49,10 +50,9 @@ export function SectionSettings(props: SectionSettingsProps) {
   const walls = listPanelWalls(entry, nested);
   const wallKeys = new Set(walls.flatMap((wall) => (wall.socket.partParams ?? []).map((param) => param.key)));
   const sectionFields = paramFields.filter((field) => !wallKeys.has(field.key));
-  const ownViolations = violations.filter((violation) => violation.instanceId === instance.id);
   const violationsOf = (instanceId: string) => violations.filter((violation) => violation.instanceId === instanceId);
-  // Fel på t.ex. en takkupa och fönstret i den syns på sektionen när taket är stängt, så att inget som stoppar ritningen göms.
-  const inClosedGroups = listInGroups(nested, (groupKey) => groupKey !== openPart.groupKey);
+  // Fel på t.ex. en takkupa och fönstret i den märks på gruppen, t.ex. Tak, så att inget som stoppar ritningen göms.
+  const hasErrorInGroup = (groupKey: string) => hasError(listInGroups(nested, (key) => key === groupKey).flatMap((child) => violationsOf(child.instance.id)));
   const renderGroupExtra = (groupKey: string) => {
     const group = listGroupSockets(entry, nested, groupKey);
     const chosen = findChosenGroupSocket(group.sockets, instance.id, selectedGroupSocket);
@@ -91,7 +91,7 @@ export function SectionSettings(props: SectionSettingsProps) {
   return (
     <section className="panel-section" data-instance-id={instance.id}>
       <div className="instance-heading">
-        <InstanceHeading entry={entry} headingLevel={2} isOpen={isOpen} onToggle={onToggle} bodyId={bodyId} />
+        <InstanceHeading entry={entry} headingLevel={2} isOpen={isOpen} onToggle={onToggle} bodyId={bodyId} hasError={hasError(violations)} />
       </div>
       {isOpen ? (
         <div id={bodyId} className="instance-body">
@@ -103,8 +103,8 @@ export function SectionSettings(props: SectionSettingsProps) {
             openGroupKey={openPart.groupKey}
             onToggleGroup={(groupKey) => onTogglePart(openPart.groupKey === groupKey ? {} : { groupKey })}
             renderGroupExtra={renderGroupExtra}
+            hasErrorInGroup={hasErrorInGroup}
           />
-          <ViolationList violations={inClosedGroups.flatMap((child) => violationsOf(child.instance.id))} />
           {walls.map((wall) => {
             const isWallOpen = openPart.wallPartId === wall.ownerPartId;
             return (
@@ -124,8 +124,6 @@ export function SectionSettings(props: SectionSettingsProps) {
           {isRemovable ? <RemoveButton instance={instance} /> : null}
         </div>
       ) : null}
-      {/* Felen syns även när sektionen är stängd, så att inget som stoppar ritningen göms. */}
-      <ViolationList violations={isOpen ? ownViolations : violations} />
     </section>
   );
 }

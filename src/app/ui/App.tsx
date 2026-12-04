@@ -15,6 +15,9 @@ import { describeHighlight } from './selectionHighlight';
 import { findGroupSocketOwning, findLeafInstanceOf, findSocketOwnedBy } from './socketSelection';
 import { HistoryButtons } from './HistoryButtons';
 import { SettingsPanel } from './SettingsPanel';
+import { ViolationSummary } from './ViolationSummary';
+import { QuickActions } from './QuickActions';
+import { describeSelectionTarget } from './selectionTarget';
 import { uiStrings } from './strings.sv';
 
 const EMPTY_EVALUATION: DesignEvaluation = { placed: [], parts: [], violations: [] };
@@ -54,6 +57,11 @@ export function App() {
     [evaluation, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
 
+  const selectionTarget = useMemo(
+    () => (result.error ? undefined : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket })),
+    [result.error, evaluation.placed, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
+  );
+
   return (
     <div className="app">
       <header className="toolbar">
@@ -85,7 +93,9 @@ export function App() {
             onUserMoveView={() => markHintSeen('view')}
           />
           {hasMovedView ? null : <p className="viewport-hint" data-covers-view="bottom">{uiStrings.viewHint}</p>}
+          <QuickActions target={selectionTarget} />
           <div className="view-actions" data-covers-view="top">
+            <ViolationSummary violations={result.error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
             <HistoryButtons />
             <button type="button" className="view-button" onClick={() => fitRef.current?.()}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">

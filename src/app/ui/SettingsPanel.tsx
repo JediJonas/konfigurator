@@ -16,7 +16,10 @@ import { useDesignStore } from '../state/designStore';
 import { FieldGroup } from './FieldGroup';
 import type { OpenPart } from './SectionSettings';
 import { SectionSettings } from './SectionSettings';
-import { findOwnerPartId, groupKeyOfPlace } from './panelWalls';
+import { findOwnerPartId } from './panelWalls';
+import { Breadcrumb } from './Breadcrumb';
+import type { Crumb } from './panelBreadcrumb';
+import { listCrumbs, placeOf } from './panelBreadcrumb';
 import { isShownUnderParent } from './socketSelection';
 import { scrollHeadingToTop } from './scrollToHeading';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
@@ -140,6 +143,22 @@ export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPa
     panelGroup.toggle(key);
   }
 
+  /** Går tillbaka till ett led i brödsmulan: huset fäller ihop allt, sektionen fäller ihop väggar och tak. */
+  function chooseCrumb(crumb: Crumb) {
+    panelGroup.close();
+    if (crumb.kind === 'house') {
+      selectSocket(undefined);
+      return openInstance.open(undefined);
+    }
+    const entry = evaluation.placed.find((candidate) => candidate.instance.id === crumb.instanceId);
+    if (!entry) return;
+    if (crumb.kind === 'place') return togglePart(entry, crumb.place);
+    if (isShownUnderParent(entry)) return openInstance.open(crumb.instanceId);
+    selectSocket(undefined);
+    setStoredPart({ instanceId: crumb.instanceId, part: {} });
+    openInstance.open(crumb.instanceId);
+  }
+
   async function handleDownload() {
     setPdfState('working');
     try {
@@ -160,6 +179,7 @@ export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPa
       <button type="button" className="sheet-handle" aria-expanded={isExpanded} aria-controls={contentId} onClick={() => setIsExpanded(!isExpanded)}>
         {isExpanded ? uiStrings.hideConfiguration : uiStrings.showConfiguration}
       </button>
+      <Breadcrumb crumbs={listCrumbs(evaluation.placed, openInstanceId, openPart)} root={design.root} onChoose={chooseCrumb} />
       <div className="panel-content" id={contentId} ref={contentRef}>
         <HouseNotice />
         {panelEntries.map(({ entry, nested }) => {
@@ -258,10 +278,4 @@ function describeFocusedPart(placed: readonly PlacedInstance[], selectedSocket: 
 function describeNestedPart(placed: readonly PlacedInstance[], entry: PlacedInstance): { instanceId?: string; part: OpenPart } {
   const outermost = findOutermostNested(placed, entry);
   return { instanceId: outermost.parentId, part: placeOf(outermost) };
-}
-
-/** Det som fälls ut runt ett objekt utan egna kopplingspunkter: väggen det sitter på, eller gruppen, t.ex. taket för en takkupa. */
-function placeOf(leaf: PlacedInstance): OpenPart {
-  const groupKey = groupKeyOfPlace(leaf);
-  return groupKey ? { groupKey } : { wallPartId: leaf.socket?.ownerPartId };
 }
