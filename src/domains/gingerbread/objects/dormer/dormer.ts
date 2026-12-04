@@ -27,6 +27,10 @@ const PART_LABEL_KEYS: Record<string, string> = {
   'roof-right': 'part.dormerRoof',
   'roof-left': 'part.dormerRoof',
   roof: 'part.dormerShedRoof',
+  'roof-lower-right': 'part.dormerRoofLower',
+  'roof-lower-left': 'part.dormerRoofLower',
+  'roof-upper-right': 'part.dormerRoofUpper',
+  'roof-upper-left': 'part.dormerRoofUpper',
 };
 
 /** Förslagens storlekar i förhållande till den största, från störst till minst. */
@@ -37,11 +41,11 @@ const MAX_PROPOSED_WIDTH_MM = 80;
 const PROPOSED_HEIGHT_PER_WIDTH = 0.5;
 /** Framväggen föreslås så långt upp på takfallet, i förhållande till takfallets längd, och minst `DORMER_MARGIN_MM`. */
 const PROPOSED_EAVE_DISTANCE_SHARE = 0.15;
-/** Fälten som ärvs även när förra kupans storlek inte ryms: taktypen, lutningen och utsprången. */
-const ROOF_KEYS = ['roof', 'roofPitch', 'eaveOverhang', 'gableOverhang'] as const;
+/** Fälten som ärvs även när förra kupans storlek inte ryms: taktypen, lutningarna, mansardtakets brytpunkt och utsprången. */
+const ROOF_KEYS = ['roof', 'roofPitch', 'mansardLowerPitch', 'mansardBreakHeight', 'eaveOverhang', 'gableOverhang'] as const;
 
 /**
- * Takkupa (SPEC.md avsnitt 8): en liten sektion med sadel- eller pulpettak som står på ett
+ * Takkupa (SPEC.md avsnitt 8): en liten sektion med sadel-, pulpet- eller mansardtak som står på ett
  * takfall. Framväggen och sidorna står upprätt och kapas mot husets takyta,
  * kupans tak läggs ovanpå husets tak i vinkelrännor (`interactions/dormers.ts`)
  * och husets takfall får ett hål innanför kupans väggar.

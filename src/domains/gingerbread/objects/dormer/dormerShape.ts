@@ -33,7 +33,7 @@ export const DORMER_MARGIN_MM = CLEARANCE_MM;
 const SECTION_DEFAULTS = sectionParams.parse({});
 
 /**
- * Takkupan byggs som en liten tillbyggnad med sadel- eller pulpettak, men står på ett
+ * Takkupan byggs som en liten tillbyggnad med sadel-, pulpet- eller mansardtak, men står på ett
  * takfall i stället för mot en vägg. Kupans egna koordinater: x längs taket
  * (åt höger sett utifrån), y uppåt och z vågrätt utåt, ner mot takfoten.
  * Origo ligger mitt på framväggens utsida, på husets takyta.
@@ -71,6 +71,8 @@ function shapeWithDepth(params: DormerParams, hostPitch: number, roofContext: Ro
     roof: params.roof,
     isRoofTurned: false,
     roofPitch: params.roofPitch,
+    mansardLowerPitch: params.mansardLowerPitch,
+    mansardBreakHeight: params.mansardBreakHeight,
     eaveOverhang: params.eaveOverhang,
     gableOverhang: params.gableOverhang,
   };
@@ -195,7 +197,7 @@ export interface DormerHalfSpace {
  */
 export function dormerBody(params: DormerParams, shape: DormerShape): DormerHalfSpace[] {
   const thickness = shape.roofContext.thickness;
-  // Sadeltaket har takfotens utsprång på sidorna och pulpettaket fram; det största räcker för båda.
+  // Sadel- och mansardtaket har takfotens utsprång på sidorna och pulpettaket fram; det största räcker för alla.
   const overhang = Math.max(params.eaveOverhang, params.gableOverhang) + thickness;
   const half = params.width / 2 + overhang;
   const front = overhang;

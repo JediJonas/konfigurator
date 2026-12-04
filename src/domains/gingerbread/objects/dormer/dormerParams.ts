@@ -6,11 +6,16 @@ export const DORMER_ROOF_GROUP_KEY = 'group.dormerRoof';
 /** Kupans tak ärvs från förra kupan på samma hus, men inte från huset (ägarens val). */
 const roofField = { groupKey: DORMER_ROOF_GROUP_KEY, isInherited: true } as const;
 
-/** Kupans taktyper: sadeltak med nocken ut från huset, eller pulpettak som lutar flackare än huset. */
-export const DORMER_ROOF_TYPES = ['gable', 'shed'] as const;
+/**
+ * Kupans taktyper: sadeltak med nocken ut från huset, pulpettak som lutar
+ * flackare än huset, eller mansardtak med gavlar (ägarens önskan), räknat som husets.
+ */
+export const DORMER_ROOF_TYPES = ['gable', 'shed', 'mansard'] as const;
 
 export const MIN_DORMER_WIDTH_MM = 30;
 export const MIN_DORMER_WALL_HEIGHT_MM = 15;
+/** Mansardtakets brytpunkt över kupans väggar; lägre än husets, eftersom kupan är liten. */
+export const DORMER_MANSARD_BREAK_HEIGHT_MM = 15;
 
 /**
  * Takkupans mått. Läget längs taket är kopplingspunktens u, och avståndet
@@ -31,6 +36,18 @@ export const dormerParams = z.object({
       ...roofField,
     }),
   roofPitch: z.number().min(10).max(60).default(STANDARD_ROOF_PITCH_DEGREES).meta({ labelKey: 'param.roofPitch', unit: '°', step: 1, ...roofField }),
+  mansardLowerPitch: z
+    .number()
+    .min(50)
+    .max(80)
+    .default(70)
+    .meta({ labelKey: 'param.mansardLowerPitch', unit: '°', step: 1, visibleWhen: { roof: ['mansard'] }, ...roofField }),
+  mansardBreakHeight: z
+    .number()
+    .min(5)
+    .max(100)
+    .default(DORMER_MANSARD_BREAK_HEIGHT_MM)
+    .meta({ labelKey: 'param.mansardBreakHeight', unit: 'mm', step: 5, visibleWhen: { roof: ['mansard'] }, ...roofField }),
   eaveOverhang: z.number().min(0).max(20).default(5).meta({ labelKey: 'param.eaveOverhang', unit: 'mm', step: 1, ...roofField }),
   gableOverhang: z.number().min(0).max(20).default(5).meta({ labelKey: 'param.gableOverhang', unit: 'mm', step: 1, ...roofField }),
 });
