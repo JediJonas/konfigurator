@@ -11,9 +11,9 @@ const THICKNESS_FIELD = { kind: 'number', key: 'thickness', meta: { labelKey: 't
 /**
  * Inställningar för hela huset och vyn: tjockleken, kristyren och Börja om.
  * De står i en ruta uppe till höger, eller i menyn i mobilen (ägarens val);
- * pappersformatet står bara under Ritning.
+ * pappersformatet står bara under Ritning. `onStartedOver` anropas när huset har ersatts med mallen.
  */
-export function HouseSettings() {
+export function HouseSettings({ onStartedOver }: { onStartedOver?: () => void }) {
   const { design, setThickness } = useDesignStore();
   const { isEdgeBeadShown, setEdgeBeadShown } = useViewSettings();
   const thicknessId = useId();
@@ -27,7 +27,7 @@ export function HouseSettings() {
           <span>{translate(activeDomain.edgeBead.labelKey)}</span>
         </label>
       ) : null}
-      <StartOver />
+      <StartOver onStartedOver={onStartedOver} />
     </div>
   );
 }

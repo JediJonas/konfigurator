@@ -11,9 +11,10 @@ import { useSavedHouses } from './useSavedHouses';
 /**
  * Mina hus: spara det öppna huset under ett namn, och öppna, byt namn på och
  * ta bort sparade hus. Husen sparas i webbläsaren. Visas i en ruta under
- * knappen Mina hus i verktygsfältet, eller i menyn i mobilen.
+ * knappen Mina hus i verktygsfältet, eller i menyn i mobilen. `onOpened`
+ * anropas när ett sparat hus har öppnats.
  */
-export function SavedHouses() {
+export function SavedHouses({ onOpened }: { onOpened?: () => void }) {
   const { store, houses, reload } = useSavedHouses();
   const openDesign = useDesignStore((state) => state.openDesign);
   const [status, setStatus] = useState<string>();
@@ -24,6 +25,7 @@ export function SavedHouses() {
       const opened = await openHouse(store, house.id, activeDomain);
       openDesign(opened.design, opened.name, opened.view);
       setStatus(uiStrings.houseOpened(opened.name));
+      onOpened?.();
     } catch {
       setStatus(uiStrings.openFailed(house.name));
     }

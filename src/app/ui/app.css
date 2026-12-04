@@ -22,6 +22,8 @@
   --color-error-soft: #fdf1ef;
   --color-error-border: #f2c6c1;
   --color-focus: #1f5fbf;
+  --color-tab-track: #e6e3de;
+  --color-tab-selected: #ffffff;
   --shadow-floating: 0 6px 20px rgb(0 0 0 / 0.12);
   --panel-width: 22rem;
   --tap-size: 2.75rem;
@@ -61,6 +63,8 @@
     --color-error-soft: #3a201e;
     --color-error-border: #6b3430;
     --color-focus: #8ab4ff;
+    --color-tab-track: #111110;
+    --color-tab-selected: #44423e;
     --shadow-floating: 0 6px 20px rgb(0 0 0 / 0.4);
   }
 }
@@ -1032,7 +1036,8 @@ body {
   }
 }
 
-/* Bygg och Ritning mitt i verktygsfältet. */
+/* Bygg och Ritning mitt i verktygsfältet. Spåret är grått och den valda fliken ljus
+   med fet text, utan ramar (ägarens val), så att de syns mot verktygsfältet även i mobilen. */
 .mode-tabs {
   display: flex;
   gap: 0.25rem;
@@ -1040,7 +1045,7 @@ body {
   margin-right: auto;
   padding: 0.25rem;
   border-radius: 0.75rem;
-  background: var(--color-background);
+  background: var(--color-tab-track);
 }
 
 .mode-tab {
@@ -1058,9 +1063,10 @@ body {
 }
 
 .mode-tab[aria-selected='true'] {
-  background: var(--color-surface);
+  background: var(--color-tab-selected);
   color: var(--color-text);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
 }
 
 /* Sidorna i ritningen ligger över 3D-vyn, som står kvar under för översiktsbilden. */
@@ -1292,7 +1298,8 @@ body {
 
   .mode-tabs {
     margin-right: 0;
-    padding: 0;
+    padding: 0.125rem;
+    gap: 0.125rem;
   }
 
   .mode-tab {
