@@ -162,3 +162,37 @@ async function openWall(page: Page, name: string) {
   const wall = page.getByRole('button', { name, exact: true });
   if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
 }
+
+/** Ett hus som öppnas medan Ritning är vald visas på ritningen, även i översiktsbilden. */
+test('visar det öppnade huset på ritningen när Ritning är vald', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await addWindow(page);
+  await openSavedHouses(page);
+  await page.getByLabel('Namn', { exact: true }).fill('Med fönster');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(page.getByText('Sparat som Med fönster.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.getByRole('button', { name: 'Börja om' }).click();
+  await page.getByRole('button', { name: 'Ja, börja om' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'Ritning' }).click();
+  const counts = page.locator('.drawing-summary-counts');
+  const countsBefore = await counts.textContent();
+  const overviewBefore = await readOverviewImage(page);
+  expect(overviewBefore).not.toBe('');
+  await openSavedHouses(page);
+  await page.getByRole('button', { name: 'Öppna Med fönster' }).click();
+  await expect(page.getByText('Med fönster är öppnat.', { exact: false })).toBeVisible();
+  await expect(counts).not.toHaveText(countsBefore ?? '');
+  await expect.poll(() => readOverviewImage(page)).not.toBe(overviewBefore);
+});
+
+/** Bilden på ritningens första sida, som den står i sidans SVG. */
+async function readOverviewImage(page: Page): Promise<string> {
+  const firstPage = page.locator('.drawing-page img').first();
+  await expect(firstPage).toBeVisible();
+  const svg = decodeURIComponent(((await firstPage.getAttribute('src')) ?? '').split(',').slice(1).join(','));
+  return /href="(data:image\/png;base64,[^"]+)"/.exec(svg)?.[1] ?? '';
+}
