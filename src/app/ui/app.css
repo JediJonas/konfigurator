@@ -1297,14 +1297,14 @@ body {
   }
 }
 
-/* Det man står på i panelen får en gul ram, samma färg som markeringen i 3D-vyn (ägarens önskan). Ramen tar ingen plats, så inget flyttar sig. */
+/* Det man står på i panelen får en ljusgul bakgrund, samma färg som utfällda rubriker (ägarens val). Skuggan ger luft runt innehållet utan att ta plats, så inget flyttar sig. */
 .panel-content [data-current] {
-  border-radius: 0.5rem;
-  outline: 2px solid var(--color-selection);
-  outline-offset: 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--color-selection-soft);
+  box-shadow: 0 0 0 0.375rem var(--color-selection-soft);
 }
 
-/* Plats för ramen innanför rullytan, så att den inte klipps vid kanterna. */
+/* Plats för bakgrunden innanför rullytan, så att den inte klipps vid kanterna. */
 .panel-content {
   padding: 0.5rem 0.5rem 0.75rem;
 }
