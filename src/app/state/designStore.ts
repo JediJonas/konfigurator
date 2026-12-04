@@ -95,8 +95,11 @@ interface DesignState {
   stepParam: (instanceId: string, key: string, direction: StepDirection) => boolean;
   /** Namnet huset senast sparades eller öppnades under; föreslås när man sparar igen. */
   houseName?: string;
-  /** Byter hela designen, t.ex. mot den som sparades senast. Historiken töms, eftersom det är ett annat hus. */
-  replaceDesign: (design: Design, houseName?: string) => void;
+  /**
+   * Byter hela designen, t.ex. mot den som sparades senast. Historiken töms, eftersom det är ett annat hus.
+   * Med en vinkel visas huset med den, t.ex. vinkeln från förra gången sidan var öppen.
+   */
+  replaceDesign: (design: Design, houseName?: string, view?: CameraView) => void;
   /**
    * Ändras när ett annat hus öppnas, så att 3D-vyn visar det med den sparade
    * vinkeln, eller ställer in kameran på det som med Centrera när ingen vinkel sparades.
@@ -231,8 +234,16 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   stepAlongSocket: (instanceId, direction) => applyStep(set, get, stepAlongSocket(get().design, activeDomain, instanceId, direction), `move:${instanceId}`),
   stepParam: (instanceId, key, direction) =>
     applyStep(set, get, stepParam(get().design, activeDomain, { instanceId, key, direction }), `param:${instanceId}:${key}`),
-  replaceDesign: (design, houseName) =>
-    set({ design, houseName, history: EMPTY_HISTORY, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined }),
+  replaceDesign: (design, houseName, view) =>
+    set((state) => ({
+      design,
+      houseName,
+      history: EMPTY_HISTORY,
+      ...(view ? { viewRequest: { count: state.viewRequest.count + 1, view } } : {}),
+      selectedSocket: undefined,
+      focusedInstance: undefined,
+      selectedGroupSocket: undefined,
+    })),
   viewRequest: { count: 0 },
   openDesign: (design, houseName, view) =>
     set((state) => ({ ...changeDesign(state, design), houseName, viewRequest: { count: state.viewRequest.count + 1, view }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
