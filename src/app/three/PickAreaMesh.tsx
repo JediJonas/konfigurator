@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three';
 import type { PickArea } from './pickAreas';
@@ -18,6 +18,8 @@ const SELECTED_OPACITY = 0.6;
 /** En osynlig yta över t.ex. ett fönsterhål, så att man kan trycka på fönstret. */
 export function PickAreaMesh({ area, isSelected, onSelect }: PickAreaMeshProps) {
   const geometry = useMemo(() => buildGeometry(area), [area]);
+  // React Three Fiber släpper bara formen när ytan tas bort, inte när den byts.
+  useEffect(() => () => geometry.dispose(), [geometry]);
   function handleClick(event: ThreeEvent<MouseEvent>) {
     if (event.delta > TAP_MAX_MOVEMENT_PX) return;
     event.stopPropagation();

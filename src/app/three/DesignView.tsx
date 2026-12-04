@@ -24,6 +24,7 @@ import { OverviewCapture, VIEWER_LIGHT_NAME } from './OverviewCapture';
 import { measurePartsExtent, plateRadius, SHADOW_FLOOR_RADIUS_MM, shadowCameraBox } from './viewerFloor';
 import type { ShadowCameraBox } from './viewerFloor';
 import { measurePlateCenteringOffset, shiftParts, shiftPickAreas } from './plateCentering';
+import { useStableShapes } from './stableShapes';
 
 interface DesignViewProps {
   parts: Part[];
@@ -67,8 +68,9 @@ const MIN_ORBIT_DISTANCE_MM = 20;
 
 export function DesignView({ parts: designParts, color, captureRef, fitRef, viewRequest, highlight, onSelectPart, pickAreas: designPickAreas, onSelectInstance, edgeBead, onUserMoveView }: DesignViewProps) {
   // Huset med alla tillbyggnader och sektioner står alltid mitt på fatet (ägarens önskan).
-  const offset = useMemo(() => measurePlateCenteringOffset(designParts), [designParts]);
-  const parts = useMemo(() => shiftParts(designParts, offset), [designParts, offset]);
+  const stableParts = useStableShapes(designParts);
+  const offset = useMemo(() => measurePlateCenteringOffset(stableParts), [stableParts]);
+  const parts = useMemo(() => shiftParts(stableParts, offset), [stableParts, offset]);
   const pickAreas = useMemo(() => shiftPickAreas(designPickAreas, offset), [designPickAreas, offset]);
   const partsRef = useRef<Group>(null);
   // Sant mellan att man tar tag i vyn och släpper. Ett tryck utan rörelse ändrar inte kameran och räknas inte.
@@ -240,6 +242,8 @@ function InsideFloor({ floor }: { floor: Polygon }) {
     const shape = new Shape(floor.map((point) => new Vector2(point.x, -point.y)));
     return new ShapeGeometry(shape);
   }, [floor]);
+  // React Three Fiber släpper bara formen när golvet tas bort, inte när den byts.
+  useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} rotation-x={-Math.PI / 2} position-y={INSIDE_FLOOR_HEIGHT_MM}>
       <meshStandardMaterial color={INSIDE_FLOOR_COLOR} roughness={0.9} />

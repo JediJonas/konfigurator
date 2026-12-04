@@ -11,6 +11,13 @@ const RAY_LENGTH_MM = 100_000;
 const RAY_START_MM = 1;
 /** En stråle som bara snuddar en dels yta räknas inte som träff. */
 const GRAZE_TOLERANCE_MM = 0.05;
+/**
+ * Marginal runt lådan kring en del. Strålen räknas som träff även så här nära
+ * utanför konturen (`isInsideOrOnEdge`), så lådan får inte vara snävare än det.
+ */
+const BOX_MARGIN_MM = 2 * GRAZE_TOLERANCE_MM;
+
+const AXES = ['x', 'y', 'z'] as const;
 
 /** Riktningarna som prövas: längs världens axlar, utom rakt ner där fatet alltid stänger. */
 const DIRECTIONS: readonly Vec3[] = [
@@ -24,10 +31,29 @@ const DIRECTIONS: readonly Vec3[] = [
 export interface EnclosurePart {
   part: Part;
   toLocal: Matrix4;
+  /** Hörnen på lådan runt delen i världen. */
+  min: Vec3;
+  max: Vec3;
 }
 
 export function prepareEnclosureParts(parts: readonly Part[]): EnclosurePart[] {
-  return parts.map((part) => ({ part, toLocal: invertRigidMatrix(part.transform) }));
+  return parts.map((part) => ({ part, toLocal: invertRigidMatrix(part.transform), ...measureWorldBox(part) }));
+}
+
+/** Lådan runt delen i världen: konturens hörn på båda sidor om delen. */
+export function measureWorldBox(part: Part): { min: Vec3; max: Vec3 } {
+  const min = { x: Infinity, y: Infinity, z: Infinity };
+  const max = { x: -Infinity, y: -Infinity, z: -Infinity };
+  for (const point of part.outline) {
+    for (const z of [0, part.thickness]) {
+      const corner = transformPoint(part.transform, { x: point.x, y: point.y, z });
+      for (const axis of AXES) {
+        min[axis] = Math.min(min[axis], corner[axis]);
+        max[axis] = Math.max(max[axis], corner[axis]);
+      }
+    }
+  }
+  return { min, max };
 }
 
 /**
@@ -41,7 +67,9 @@ export function isEnclosed(point: Vec3, parts: readonly EnclosurePart[]): boolea
 }
 
 /** Sant när strålen från punkten i riktningen går in i delen. */
-function doesRayHit(point: Vec3, direction: Vec3, { part, toLocal }: EnclosurePart): boolean {
+function doesRayHit(point: Vec3, direction: Vec3, prepared: EnclosurePart): boolean {
+  if (!canRayReachBox(point, direction, prepared)) return false;
+  const { part, toLocal } = prepared;
   const start = transformPoint(toLocal, add(point, scale(direction, RAY_START_MM)));
   const end = transformPoint(toLocal, add(point, scale(direction, RAY_LENGTH_MM)));
   const span = clipToThickness(start.z, end.z, part.thickness);
@@ -49,6 +77,22 @@ function doesRayHit(point: Vec3, direction: Vec3, { part, toLocal }: EnclosurePa
   const from = lerp2(start, end, span[0]);
   const to = lerp2(start, end, span[1]);
   return isSegmentInOutline(from, to, part.outline);
+}
+
+/**
+ * Falskt när strålen, som går längs en axel, passerar vid sidan av lådan runt
+ * delen eller börjar bortom den. Strålarna prövas mot alla delar för många punkter, och de
+ * flesta delar ligger inte i strålens väg, så det sparar det mesta av räknandet.
+ */
+function canRayReachBox(point: Vec3, direction: Vec3, { min, max }: EnclosurePart): boolean {
+  return isAxisReachable(point.x, direction.x, min.x, max.x) && isAxisReachable(point.y, direction.y, min.y, max.y) && isAxisReachable(point.z, direction.z, min.z, max.z);
+}
+
+/** Sant när strålens läge längs en axel kan nå lådans spann [low, high] på den axeln. */
+function isAxisReachable(at: Mm, step: number, low: Mm, high: Mm): boolean {
+  if (step > 0) return high >= at + RAY_START_MM - BOX_MARGIN_MM;
+  if (step < 0) return low <= at - RAY_START_MM + BOX_MARGIN_MM;
+  return at >= low - BOX_MARGIN_MM && at <= high + BOX_MARGIN_MM;
 }
 
 /** Den del av strålen (0–1) som ligger inne i delens tjocklek, utan ytorna. */

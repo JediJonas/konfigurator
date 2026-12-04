@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape } from 'three';
 import { listPartEdges } from './partEdges';
@@ -22,8 +22,13 @@ export const TAP_MAX_MOVEMENT_PX = 6;
 
 /** Extruderar delens kontur till materialtjockleken. Alla mått kommer från delen. */
 export function PartMesh({ part, color, isSelected, onSelect }: PartMeshProps) {
-  const geometry = useMemo(() => buildGeometry(part), [part]);
-  const edges = useMemo(() => buildEdges(part), [part]);
+  const { outline, holes, thickness, hasInsideAtZero = false } = part;
+  // Formen beror bara på konturen, hålen och tjockleken, så att en del som bara flyttas behåller den (`useStableShapes`).
+  const geometry = useMemo(() => buildGeometry({ outline, holes, thickness, hasInsideAtZero }), [outline, holes, thickness, hasInsideAtZero]);
+  const edges = useMemo(() => buildEdges({ outline, holes, thickness }), [outline, holes, thickness]);
+  // React Three Fiber släpper bara formerna när delen tas bort, inte när de byts, så de gamla släpps här.
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useEffect(() => () => edges.dispose(), [edges]);
   const matrix = useMemo(() => new Matrix4().fromArray([...part.transform]), [part.transform]);
   function handleClick(event: ThreeEvent<MouseEvent>) {
     if (event.delta > TAP_MAX_MOVEMENT_PX) return;
@@ -41,7 +46,9 @@ export function PartMesh({ part, color, isSelected, onSelect }: PartMeshProps) {
   );
 }
 
-function buildGeometry(part: Part): ExtrudeGeometry {
+type PartShape = Pick<Part, 'outline' | 'holes' | 'thickness'>;
+
+function buildGeometry(part: PartShape & { hasInsideAtZero: boolean }): ExtrudeGeometry {
   const shape = new Shape();
   tracePolygon(shape, part.outline);
   for (const hole of part.holes) {
@@ -50,7 +57,7 @@ function buildGeometry(part: Part): ExtrudeGeometry {
     shape.holes.push(path);
   }
   const geometry = new ExtrudeGeometry(shape, { depth: part.thickness, bevelEnabled: false });
-  geometry.setAttribute('color', new Float32BufferAttribute(shadeInside(geometry, part.hasInsideAtZero ?? false), 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(shadeInside(geometry, part.hasInsideAtZero), 3));
   return geometry;
 }
 
@@ -66,7 +73,7 @@ function shadeInside(geometry: ExtrudeGeometry, hasInsideAtZero: boolean): numbe
   return colors;
 }
 
-function buildEdges(part: Part): BufferGeometry {
+function buildEdges(part: PartShape): BufferGeometry {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(listPartEdges(part), 3));
   return geometry;
