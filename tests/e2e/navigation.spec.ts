@@ -41,10 +41,18 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   const viewer = page.getByRole('dialog', { name: /^Sida 1 av \d+$/ });
   await expect(viewer).toBeVisible();
   await expect(viewer.getByRole('button', { name: 'Föregående' })).toBeDisabled();
+  // Krysset står inte markerat; fokus ligger på modalen så att piltangenterna stegar.
+  await expect(viewer.getByRole('button', { name: 'Stäng' })).not.toBeFocused();
+  await expect(viewer).toBeFocused();
   await viewer.getByRole('button', { name: 'Nästa' }).click();
   await expect(page.getByRole('dialog', { name: /^Sida 2 av \d+$/ })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByRole('dialog', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  // Ett dubbelklick på pilen markerar inget.
+  await page.getByRole('button', { name: 'Nästa' }).dblclick();
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+  // Fokus står kvar på modalen, så att piltangenterna fortsätter att stega.
+  await expect(page.getByRole('dialog')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Bygg' }).click();

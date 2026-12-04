@@ -980,6 +980,16 @@ body {
   box-shadow: 0 16px 48px rgb(0 0 0 / 0.3);
 }
 
+.page-viewer:focus {
+  outline: none;
+}
+
+/* Ett snabbt tryck eller dubbelklick på pilarna ska inte markera sidan som text eller bild. */
+.page-viewer-stage {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .page-viewer[open] {
   display: flex;
   flex-direction: column;
