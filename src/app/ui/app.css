@@ -866,21 +866,22 @@ body {
   padding: 0 0.5rem;
 }
 
-/* Ta bort står till höger i det utfällda objektet, med papperskorgen, och frågan likaså (ägarens önskan). */
+/* Knapparna i ett utfällt objekt har halv bredd, t.ex. + Fönster och Ta bort bredvid varandra (ägarens önskan). */
+.object-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .secondary-button.remove-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  justify-self: end;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 0.5rem;
 }
 
+/* Frågan tar hela bredden, så att svaren ryms. */
 .remove-button-confirm {
-  justify-self: stretch;
-  text-align: right;
-}
-
-.remove-button-confirm .confirm-action-buttons {
-  justify-content: flex-end;
+  grid-column: 1 / -1;
 }
 
 .field-group h3 {

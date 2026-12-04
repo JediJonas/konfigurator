@@ -22,6 +22,17 @@ interface AddToWallProps {
 
 /** Knapparna för att bygga till en vägg, en per objekttyp som kan fästa där, t.ex. + Sektion, + Fönster och + Dörr. Utan rubrik (ägarens val). */
 export function AddToWall({ entry, wall, placeLabel }: AddToWallProps) {
+  return (
+    <div className="add-to-wall">
+      <div className="add-buttons">
+        <AddButtons entry={entry} wall={wall} placeLabel={placeLabel} />
+      </div>
+    </div>
+  );
+}
+
+/** Knapparna utan ram, så att de kan stå i samma rutnät som andra knappar, t.ex. + Fönster bredvid Ta bort i en kupa (ägarens önskan). */
+export function AddButtons({ entry, wall, placeLabel }: AddToWallProps) {
   const { addChild } = useDesignStore();
   const idPrefix = useId();
   const instanceId = entry.instance.id;
@@ -35,35 +46,33 @@ export function AddToWall({ entry, wall, placeLabel }: AddToWallProps) {
   const [shownTipId, setShownTipId] = useState<string>();
   if (proposals.length === 0) return null;
   return (
-    <div className="add-to-wall">
-      <div className="add-buttons">
-        {proposals.map(({ objectType, canAdd, blockingMessage }) => {
-          const tipId = `${idPrefix}-${objectType.id}`;
-          const isTipShown = shownTipId === objectType.id;
-          return (
-            <span key={objectType.id} className="add-button-slot" onMouseLeave={() => isTipShown && setShownTipId(undefined)}>
-              <button
-                type="button"
-                className="secondary-button add-button"
-                aria-disabled={canAdd ? undefined : true}
-                aria-label={placeLabel ? uiStrings.addObjectAt(addLabel(objectType.id, objectType.labelKey), placeLabel) : addLabel(objectType.id, objectType.labelKey)}
-                aria-describedby={canAdd ? undefined : tipId}
-                onClick={() => (canAdd ? addChild({ parentId: instanceId, socketId: wall.id, objectTypeId: objectType.id }) : setShownTipId(isTipShown ? undefined : objectType.id))}
-                onBlur={() => isTipShown && setShownTipId(undefined)}
-              >
-                <Plus aria-hidden="true" size={18} />
-                {translate(objectType.labelKey)}
-              </button>
-              {canAdd ? null : (
-                <span role="tooltip" id={tipId} className="button-tip" data-shown={isTipShown}>
-                  {placeLabel ? uiStrings.objectAt(translate(objectType.labelKey), placeLabel) : translate(objectType.labelKey)}: {blockingMessage ?? noRoomMessage(wall, objectType.id)}
-                </span>
-              )}
-            </span>
-          );
-        })}
-      </div>
-    </div>
+    <>
+      {proposals.map(({ objectType, canAdd, blockingMessage }) => {
+        const tipId = `${idPrefix}-${objectType.id}`;
+        const isTipShown = shownTipId === objectType.id;
+        return (
+          <span key={objectType.id} className="add-button-slot" onMouseLeave={() => isTipShown && setShownTipId(undefined)}>
+            <button
+              type="button"
+              className="secondary-button add-button"
+              aria-disabled={canAdd ? undefined : true}
+              aria-label={placeLabel ? uiStrings.addObjectAt(addLabel(objectType.id, objectType.labelKey), placeLabel) : addLabel(objectType.id, objectType.labelKey)}
+              aria-describedby={canAdd ? undefined : tipId}
+              onClick={() => (canAdd ? addChild({ parentId: instanceId, socketId: wall.id, objectTypeId: objectType.id }) : setShownTipId(isTipShown ? undefined : objectType.id))}
+              onBlur={() => isTipShown && setShownTipId(undefined)}
+            >
+              <Plus aria-hidden="true" size={18} />
+              {translate(objectType.labelKey)}
+            </button>
+            {canAdd ? null : (
+              <span role="tooltip" id={tipId} className="button-tip" data-shown={isTipShown}>
+                {placeLabel ? uiStrings.objectAt(translate(objectType.labelKey), placeLabel) : translate(objectType.labelKey)}: {blockingMessage ?? noRoomMessage(wall, objectType.id)}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </>
   );
 }
 

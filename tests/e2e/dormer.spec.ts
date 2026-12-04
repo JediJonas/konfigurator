@@ -32,6 +32,11 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   await expect(page.locator('[data-instance-id="S1:K1:F1"]')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
   await expect(dormer.getByRole('button', { name: 'Lägg till fönster' })).toBeVisible();
+  // + Fönster och Ta bort står bredvid varandra med halv bredd (ägarens önskan).
+  const addBox = await dormer.getByRole('button', { name: 'Lägg till fönster' }).boundingBox();
+  const removeBox = await page.getByRole('button', { name: 'Ta bort takkupa 1' }).boundingBox();
+  expect(Math.abs((addBox?.y ?? 0) - (removeBox?.y ?? -100))).toBeLessThan(2);
+  expect(Math.abs((addBox?.width ?? 0) - (removeBox?.width ?? -100))).toBeLessThan(2);
 
   const download = await downloadDrawing(page);
   expect(download.suggestedFilename()).toBe('ritning.pdf');

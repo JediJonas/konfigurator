@@ -121,7 +121,11 @@ export function SectionSettings(props: SectionSettingsProps) {
               />
             );
           })}
-          {isRemovable ? <RemoveButton instance={instance} /> : null}
+          {isRemovable ? (
+            <div className="add-buttons object-actions">
+              <RemoveButton instance={instance} />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </section>
