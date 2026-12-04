@@ -23,6 +23,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await listAxeViolations(page)).toEqual([]);
   });
 
+  test(`uppfyller WCAG 2.2 AA med en ritningssida öppen i ${colorScheme === 'light' ? 'ljust' : 'mörkt'} läge`, async ({ browser }) => {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.getByRole('tab', { name: 'Ritning' }).click();
+    await page.getByRole('button', { name: /^Sida 1 av \d+$/ }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    expect(await listAxeViolations(page)).toEqual([]);
+    await context.close();
+  });
+
   test(`uppfyller WCAG 2.2 AA med Mina hus öppen i ${colorScheme === 'light' ? 'ljust' : 'mörkt'} läge`, async ({ browser }) => {
     const context = await browser.newContext({ colorScheme, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await context.newPage();

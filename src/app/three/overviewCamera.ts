@@ -24,23 +24,36 @@ export interface OverviewFrame {
   radius: number;
   verticalFovDegrees: number;
   aspectRatio: number;
+  /** Riktningen från huset mot kameran, t.ex. vyns egen (ägarens önskan). Saknas den används den fasta vinkeln. */
+  direction?: Point3;
 }
 
-/** Kamerans läge så att hela huset ryms i bilden, sett från den fasta vinkeln. */
+/** Kamerans läge så att hela huset ryms i bilden, sett från vyns vinkel eller den fasta vinkeln. */
 export function overviewCameraPose(frame: OverviewFrame): CameraPose {
   const verticalHalf = toRadians(frame.verticalFovDegrees) / 2;
   const horizontalHalf = Math.atan(Math.tan(verticalHalf) * frame.aspectRatio);
   const distance = (frame.radius / Math.sin(Math.min(verticalHalf, horizontalHalf))) * OVERVIEW_DISTANCE_FACTOR;
-  const azimuth = toRadians(OVERVIEW_AZIMUTH_DEGREES);
-  const elevation = toRadians(OVERVIEW_ELEVATION_DEGREES);
+  const direction = normalize(frame.direction) ?? fixedDirection();
   return {
     target: frame.center,
     position: {
-      x: frame.center.x + distance * Math.cos(elevation) * Math.sin(azimuth),
-      y: frame.center.y + distance * Math.sin(elevation),
-      z: frame.center.z + distance * Math.cos(elevation) * Math.cos(azimuth),
+      x: frame.center.x + distance * direction.x,
+      y: frame.center.y + distance * direction.y,
+      z: frame.center.z + distance * direction.z,
     },
   };
+}
+
+function fixedDirection(): Point3 {
+  const azimuth = toRadians(OVERVIEW_AZIMUTH_DEGREES);
+  const elevation = toRadians(OVERVIEW_ELEVATION_DEGREES);
+  return { x: Math.cos(elevation) * Math.sin(azimuth), y: Math.sin(elevation), z: Math.cos(elevation) * Math.cos(azimuth) };
+}
+
+function normalize(vector: Point3 | undefined): Point3 | undefined {
+  if (!vector) return undefined;
+  const length = Math.hypot(vector.x, vector.y, vector.z);
+  return length > 0 ? { x: vector.x / length, y: vector.y / length, z: vector.z / length } : undefined;
 }
 
 /** Synfältet för en beskuren del av bilden, när bara en del av höjden används. */

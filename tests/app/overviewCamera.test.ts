@@ -22,4 +22,11 @@ describe('översiktsbildens kamera', () => {
     // 2 · atan(tan(20°) · 0,5) ≈ 20,63°, inte rakt hälften.
     expect(croppedVerticalFovDegrees(40, 0.5)).toBeCloseTo(20.63, 1);
   });
+
+  it('ser huset från vyns riktning när den anges', () => {
+    const { position } = overviewCameraPose({ ...frame, direction: { x: 0, y: 0, z: 2 } });
+    expect(position.x).toBeCloseTo(frame.center.x);
+    expect(position.y).toBeCloseTo(frame.center.y);
+    expect(position.z).toBeGreaterThan(frame.center.z);
+  });
 });

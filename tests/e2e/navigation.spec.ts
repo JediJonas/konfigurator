@@ -36,6 +36,17 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await expect(page.getByText(/\d+ sidor · \d+ delar att skära/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Byggordning' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toBeEnabled();
+  // En sida öppnas större i en modal, och man stegar med knapparna eller piltangenterna.
+  await page.getByRole('button', { name: /^Sida 1 av \d+$/ }).click();
+  const viewer = page.getByRole('dialog', { name: /^Sida 1 av \d+$/ });
+  await expect(viewer).toBeVisible();
+  await expect(viewer.getByRole('button', { name: 'Föregående' })).toBeDisabled();
+  await viewer.getByRole('button', { name: 'Nästa' }).click();
+  await expect(page.getByRole('dialog', { name: /^Sida 2 av \d+$/ })).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('dialog', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Bygg' }).click();
   await expect(page.getByRole('img', { name: /^Sida 1 av/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();

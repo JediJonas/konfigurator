@@ -6,7 +6,7 @@ import type { PaperFormat } from '../layout/paper';
 import type { ResolveLabel } from './drawingSvg';
 import { measureLabelWidth, renderPartsPageSvg } from './drawingSvg';
 import type { OverviewContent } from './overviewSvg';
-import { renderOverviewSvg } from './overviewSvg';
+import { countOverviewPages, renderOverviewPages } from './overviewSvg';
 
 export interface DrawingRequest {
   parts: readonly Part[];
@@ -15,15 +15,16 @@ export interface DrawingRequest {
   overview: Omit<OverviewContent, 'groups'>;
 }
 
-/** Hela ritningen som en SVG per sida i skala 1:1: översikt först, sedan delarna. */
+/** Hela ritningen som en SVG per sida i skala 1:1: översikt först (bilden och dellistan), sedan delarna. */
 export function buildDrawingPages(request: DrawingRequest): string[] {
   const groups = groupIdenticalParts(request.parts);
   const nameGroup = (group: PartGroup) => describeGroup(group, groups, request.resolveLabel(group.labelKey));
   const partPages = layoutPartPages(groups, request.paper, (group) => measureLabelWidth(group, nameGroup));
-  const pageCount = partPages.length + 1;
-  const overview = renderOverviewSvg({ ...request.overview, groups }, request.paper, { pageNumber: 1, pageCount }, nameGroup);
+  const overviewPageCount = countOverviewPages(request.overview);
+  const pageCount = partPages.length + overviewPageCount;
+  const overview = renderOverviewPages({ ...request.overview, groups }, request.paper, pageCount, nameGroup);
   const drawings = partPages.map((page, index) =>
-    renderPartsPageSvg(page, request.paper, { pageNumber: index + 2, pageCount }, nameGroup),
+    renderPartsPageSvg(page, request.paper, { pageNumber: index + 1 + overviewPageCount, pageCount }, nameGroup),
   );
-  return [overview, ...drawings];
+  return [...overview, ...drawings];
 }
