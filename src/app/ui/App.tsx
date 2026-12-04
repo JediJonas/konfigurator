@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildDrawingPages } from '../../core/export/drawingDocument';
 import { PAPER_FORMATS } from '../../core/layout/paper';
 import { createDrawingRequest } from '../export/drawingRequest';
@@ -81,16 +81,36 @@ export function App() {
     return { pages: buildDrawingPages(request), ...summarizeDrawing(evaluation.parts, request.overview.buildSteps) };
   }, [mode, result.error, design, evaluation.parts, paper, overviewImage, houseName]);
 
-  /** Byter mellan Bygg och Ritning. Översiktsbilden tas innan sidorna visas, utan markering, som när PDF:en görs. */
+  // Delarna som översiktsbilden togs av, så att den tas om när ett annat hus visas.
+  const overviewPartsRef = useRef<Part[]>(undefined);
+
+  /** Tar översiktsbilden av huset som visas, utan markering, som när PDF:en görs. */
+  async function captureOverview(): Promise<OverviewImage | undefined> {
+    selectSocket(undefined);
+    overviewPartsRef.current = evaluation.parts;
+    await waitForRedraw();
+    return captureRef.current?.();
+  }
+
+  /** Byter mellan Bygg och Ritning. Översiktsbilden tas innan sidorna visas. */
   async function chooseMode(next: AppMode) {
     if (next === mode) return;
-    if (next === 'drawing') {
-      selectSocket(undefined);
-      await waitForRedraw();
-      setOverviewImage(captureRef.current?.());
-    }
+    if (next === 'drawing') setOverviewImage(await captureOverview());
     setMode(next);
   }
+
+  // Byts huset medan Ritning är vald (Mina hus, Ångra, Börja om) tas översiktsbilden om, så att ritningen visar det öppna huset.
+  useEffect(() => {
+    if (mode !== 'drawing' || result.error || evaluation.parts === overviewPartsRef.current) return;
+    let isCurrent = true;
+    void captureOverview().then((image) => {
+      if (isCurrent) setOverviewImage(image);
+    });
+    return () => {
+      isCurrent = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- captureOverview läser bara samma tillstånd.
+  }, [mode, result.error, evaluation.parts]);
 
   const selectionTarget = useMemo(
     () => (result.error ? undefined : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket })),
