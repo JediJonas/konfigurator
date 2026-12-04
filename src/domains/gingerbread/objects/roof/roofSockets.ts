@@ -13,6 +13,7 @@ import { listWallSides } from '../sectionWalls';
 import type { PartDraft } from '../uprightPart';
 import { uprightDirections } from '../uprightPart';
 import { wallNumberOf } from '../wallNumbers';
+import { pitchOfNormal } from '../roofMount';
 import { buildRoofParts } from './roofParts';
 
 /** Ett takfall räknas som vänt mot en vägg när det lutar ner mer mot den än så (cosinus för vinkeln sett uppifrån). */
@@ -36,9 +37,55 @@ const LABEL_BASES: Record<string, string> = {
 export function buildRoofSurfaceSockets(instance: Instance, params: SectionParams, context: BuildContext): Socket[] {
   if (!SLOPED_ROOFS.includes(params.roof)) return [];
   const sides = listWallSides(params, isExtension(context));
-  return buildRoofParts(params, roofContext(context, false))
-    .filter((draft) => draft.id.startsWith('roof') && draft.id !== 'roof-plate')
-    .map((draft) => roofFaceSocket(instance, draft, context.thickness, sides));
+  const faces = buildRoofParts(params, roofContext(context, false)).filter((draft) => draft.id.startsWith('roof') && draft.id !== 'roof-plate');
+  const sockets = faces.map((draft) => roofFaceSocket(instance, draft, context.thickness, sides));
+  return sockets.map((socket) => withContinuation(socket, sockets));
+}
+
+/** Mansardtakets nedre takfall fortsätter i det övre på samma sida, ovanför brytlinjen. */
+const CONTINUING_FACE_IDS: Record<string, string> = {
+  'roof-lower-right': 'roof-upper-right',
+  'roof-lower-left': 'roof-upper-left',
+};
+
+/**
+ * Ett nedre takfall på ett mansardtak fortsätter i det övre, så att en kupa
+ * kan gå över brytlinjen (ägarens önskan). Knycken ligger där takfallens
+ * ovansidor möts; det övre takfallets del börjar en bit därifrån, efter skåran mellan skivorna.
+ */
+function withContinuation(socket: Socket, sockets: readonly Socket[]): Socket {
+  const next = sockets.find((candidate) => candidate.id === CONTINUING_FACE_IDS[socket.id]);
+  if (!next?.ownerPartId) return socket;
+  const upSlope = upSlopeOf(socket.frame);
+  const nextNormal = unit(next.frame.normal);
+  const v = dot3(nextNormal, subtract3(next.frame.origin, socket.frame.origin)) / dot3(nextNormal, upSlope);
+  const bend = subtract3(next.frame.origin, add3(socket.frame.origin, scale3(upSlope, v)));
+  return {
+    ...socket,
+    continuation: {
+      ownerPartId: next.ownerPartId,
+      v,
+      bendRadians: pitchOfNormal(socket.frame.normal) - pitchOfNormal(next.frame.normal),
+      startDistance: dot3(bend, upSlopeOf(next.frame)),
+    },
+  };
+}
+
+/** Uppför ytan, vinkelrätt mot u, med längden 1. */
+function upSlopeOf(frame: Frame3): Vec3 {
+  return unit(cross3(frame.u, frame.normal));
+}
+
+function unit(vector: Vec3): Vec3 {
+  return scale3(vector, 1 / length3(vector));
+}
+
+function scale3(vector: Vec3, factor: number): Vec3 {
+  return vec3(vector.x * factor, vector.y * factor, vector.z * factor);
+}
+
+function add3(a: Vec3, b: Vec3): Vec3 {
+  return vec3(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
 /**

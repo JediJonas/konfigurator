@@ -13,6 +13,11 @@ export interface RemoveRegionModifier {
    * läggs vinkelrätt mot delen, så det räcker att det ligger i ett plan parallellt med den.
    */
   region: Vec3[];
+  /**
+   * Delen får delas i flera bitar, t.ex. ett takfall som ett urtag går tvärs
+   * över. Bitarna får id:n som "S1/roof~2". Annars läggs en sådan öppning inte på.
+   */
+  mayDivide?: boolean;
 }
 
 export type Modifier = RemoveRegionModifier;

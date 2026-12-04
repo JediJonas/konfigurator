@@ -4,7 +4,8 @@ import type { Matrix4 } from '../../../core/geometry/matrix';
 import { boundsOf } from '../../../core/geometry/polygon';
 import { invertRigidMatrix, transformPoint } from '../../../core/geometry/matrix';
 import type { Vec2, Vec3 } from '../../../core/geometry/vector';
-import { dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
+import { cross3, dot3, length3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
+import type { Socket } from '../../../core/model/objectType';
 import type { Part } from '../../../core/model/part';
 import { isPieceOf } from '../../../core/model/part';
 import type { InteractionConflict, InteractionResolver } from '../../../core/pipeline/interaction';
@@ -42,12 +43,15 @@ export const dormerResolver: InteractionResolver = {
       const slabs = describeHostRoof(host);
       const walls = hostWallPlan(host);
       const outward = horizontalOutward(socket.frame.normal);
-      const belowRoofTop = (depth: number): WorldHalfSpace => ({ normal: socket.frame.normal, offset: dot3(socket.frame.normal, socket.frame.origin), depth });
+      const belowRoofTop = (depth: number): WorldHalfSpace[] => [
+        { normal: socket.frame.normal, offset: dot3(socket.frame.normal, socket.frame.origin), depth },
+        ...belowContinuation(socket).map((space) => ({ ...space, depth })),
+      ];
       const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
       const trimmed = current.flatMap((part) => {
         if (part.sourceInstanceId !== entry.instance.id) return [part];
         // Väggarna kapas längs utsidan, så att de står på takytan där de syns.
-        const regions = isUpright(part) ? [regionOnPart(part, [belowRoofTop(part.thickness)])] : [...roofRegions(part, slabs, { walls, outward }), beyondHost(part, walls, outward)];
+        const regions = isUpright(part) ? [regionOnPart(part, belowRoofTop(part.thickness))] : [...roofRegions(part, slabs, { walls, outward }), beyondHost(part, walls, outward)];
         const clipped = removeRegionsFromPart(part, regions, reachOutward);
         return clipped ? [clipped] : [];
       });
@@ -98,6 +102,31 @@ function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): Pla
   if (entry.instance.type !== DORMER_TYPE_ID || entry.socket?.kind !== ROOF_SURFACE) return undefined;
   const host = placed.find((candidate) => candidate.instance.id === entry.parentId);
   return host?.instance.type === SECTION_TYPE_ID ? host : undefined;
+}
+
+/**
+ * Under takfallet bortom brytlinjen, när kupan står på ett takfall som
+ * fortsätter i ett flackare (`Socket.continuation`). Takytan böjer då nedåt,
+ * så det som ligger under båda takfallen är under takytan.
+ */
+function belowContinuation(socket: Socket): Pick<WorldHalfSpace, 'normal' | 'offset'>[] {
+  const continuation = socket.continuation;
+  if (!continuation || continuation.bendRadians <= 0) return [];
+  const normal = scale(socket.frame.normal, 1 / length3(socket.frame.normal));
+  const upSlope = cross3(socket.frame.u, normal);
+  const upSlopeUnit = scale(upSlope, 1 / length3(upSlope));
+  const bend = continuation.bendRadians;
+  const bentNormal = add(scale(normal, Math.cos(bend)), scale(upSlopeUnit, Math.sin(bend)));
+  const onBreak = add(socket.frame.origin, scale(upSlopeUnit, continuation.v));
+  return [{ normal: bentNormal, offset: dot3(bentNormal, onBreak) }];
+}
+
+function scale(vector: Vec3, factor: number): Vec3 {
+  return vec3(vector.x * factor, vector.y * factor, vector.z * factor);
+}
+
+function add(a: Vec3, b: Vec3): Vec3 {
+  return vec3(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
 /** Vågrätt ut från huset, ner mot takfoten. */
