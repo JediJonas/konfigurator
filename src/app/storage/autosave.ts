@@ -1,5 +1,7 @@
 import type { Design } from '../../core/model/design';
 import type { Domain } from '../../core/model/domain';
+import { readCameraView } from '../state/cameraView';
+import type { CameraView } from '../state/cameraView';
 import type { ProjectStore } from './projectStore';
 import { readStoredDesign } from './storedDesign';
 
@@ -8,10 +10,11 @@ export const OPEN_PROJECT_ID = 'open';
 /** Så länge efter senaste ändringen som projektet sparas, så att varje steg i ett fält inte sparas för sig. */
 export const AUTOSAVE_DELAY_MS = 400;
 
-/** Det öppna huset och namnet det senast sparades eller öppnades under. */
+/** Det öppna huset, namnet det senast sparades eller öppnades under och kamerans vinkel, så att vyn är densamma när sidan laddas om. */
 export interface OpenHouse {
   design: Design;
   name: string;
+  view?: CameraView;
 }
 
 /**
@@ -23,7 +26,8 @@ export async function loadSavedDesign(store: ProjectStore, domain: Domain): Prom
   try {
     const project = await store.load(OPEN_PROJECT_ID);
     if (project.domain !== domain.id) return undefined;
-    return { design: readStoredDesign(project.design, domain), name: project.name };
+    const view = readCameraView(project.view);
+    return { design: readStoredDesign(project.design, domain), name: project.name, ...(view ? { view } : {}) };
   } catch {
     return undefined;
   }
@@ -45,7 +49,10 @@ export function createAutosave(store: ProjectStore, now: () => Date = () => new 
     const house = pending;
     pending = undefined;
     // Går det inte att spara, t.ex. i privat läge, fortsätter appen utan.
-    if (house) void store.save({ id: OPEN_PROJECT_ID, name: house.name, domain: house.design.domain, updatedAt: now().toISOString(), design: house.design }).catch(() => undefined);
+    if (house) {
+      const { design, name, view } = house;
+      void store.save({ id: OPEN_PROJECT_ID, name, domain: design.domain, updatedAt: now().toISOString(), design, ...(view ? { view } : {}) }).catch(() => undefined);
+    }
   };
   return {
     schedule: (house) => {

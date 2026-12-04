@@ -36,6 +36,15 @@ describe('autospar', () => {
     expect(await loadSavedDesign(store, gingerbreadDomain)).toEqual({ design: houseWithWiderSection(), name: 'Mitt hus' });
   });
 
+  it('sparar kamerans vinkel med huset, så att den används när sidan laddas om', async () => {
+    const store = createLocalProjectStore(createMemoryStorage());
+    const autosave = createAutosave(store);
+    const view = { position: [400, 300, 500] as [number, number, number], target: [0, 60, 0] as [number, number, number] };
+    autosave.schedule({ design: houseWithWiderSection(), name: 'Mitt hus', view });
+    autosave.flush();
+    expect(await loadSavedDesign(store, gingerbreadDomain)).toEqual({ design: houseWithWiderSection(), name: 'Mitt hus', view });
+  });
+
   it('börjar med mallen när det sparade inte går att öppna', async () => {
     const storage = createMemoryStorage();
     const store = createLocalProjectStore(storage);
