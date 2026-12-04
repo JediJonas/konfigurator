@@ -24,7 +24,7 @@ export const uiStrings = {
   copied: (name: string) => `${name} är kopierad.`,
   pasteFailed: (name: string) => `${name} ryms inte här.`,
   removeLabel: (name: string) => `Ta bort ${name.toLowerCase()}`,
-  removeQuestion: (name: string, hasChildren: boolean) => (hasChildren ? `${name} tas bort, och allt som sitter på den.` : `${name} tas bort.`),
+  removeQuestion: (name: string) => `Vill du ta bort ${name.toLowerCase()}?`,
   confirmRemove: 'Ja, ta bort',
   confirmRemoveLabel: (name: string) => `Ja, ta bort ${name.toLowerCase()}`,
   warning: 'Varning:',

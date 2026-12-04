@@ -13,3 +13,7 @@ npm run build    # statisk webbplats i dist/
 Kravbilden står i [docs/SPEC.md](docs/SPEC.md) och principerna för koden i [CLAUDE.md](CLAUDE.md).
 
 Mätruta för mobilen: lägg till `?matt` i adressen.
+
+## Licenser för andras kod
+
+Ikonerna kommer från [Lucide](https://lucide.dev) (ISC, och MIT för ikonerna som kommer från Feather). Licenstexten följer med webbplatsen som [`public/licenses/lucide.txt`](public/licenses/lucide.txt), eftersom bygget tar bort licenskommentarerna ur koden.

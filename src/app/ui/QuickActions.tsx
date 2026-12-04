@@ -94,7 +94,7 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
             key={entry.instance.id}
             label={uiStrings.remove}
             icon={<RemoveIcon />}
-            question={uiStrings.removeQuestion(name, entry.instance.children.length > 0)}
+            question={uiStrings.removeQuestion(name)}
             confirmLabel={uiStrings.confirmRemove}
             onConfirm={() => removeChild(entry.instance.id)}
             className="quick-action"

@@ -9,6 +9,7 @@ import { ErrorBadge, hasError } from './ErrorBadge';
 import { InstanceSettings } from './InstanceSettings';
 import type { PanelWall } from './panelWalls';
 import { ParamForm } from './ParamForm';
+import { ChevronRight } from 'lucide-react';
 
 interface WallSettingsProps {
   entry: PlacedInstance;
@@ -36,9 +37,7 @@ export function WallSettings({ entry, wall, fields, violations, isOpen, onToggle
     <div className="field-group wall-group" data-group-key={wall.ownerPartId}>
       <h3>
         <button type="button" className="disclosure" aria-expanded={isOpen} aria-controls={bodyId} onClick={onToggle}>
-          <svg className="disclosure-icon" aria-hidden="true" viewBox="0 0 24 24" width={18} height={18}>
-            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ChevronRight className="disclosure-icon" aria-hidden="true" size={18} />
           <span className="disclosure-label">{translate(wall.socket.labelKey)}</span>
           {/* Fel på fönster och dörrar märks på väggen, så att inget som stoppar ritningen göms. */}
           {hasError(wall.nested.flatMap((child) => violationsOf(child.instance.id))) ? <ErrorBadge /> : null}

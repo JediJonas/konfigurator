@@ -4,6 +4,7 @@ import { HouseSettings } from './HouseSettings';
 import { SavedHouses } from './SavedHouses';
 import { SharedLinkResult, useShareHouseLink } from './ShareHouseLink';
 import { uiStrings } from './strings.sv';
+import { Ellipsis, House, Link, SlidersHorizontal } from 'lucide-react';
 
 /** Rutan som är öppen under knapparna: Mina hus, länken som delades, Inställningar eller menyn i mobilen. */
 type ToolbarPopover = 'houses' | 'share' | 'settings' | 'menu';
@@ -31,23 +32,19 @@ export function ToolbarActions() {
   return (
     <div className="toolbar-actions" ref={areaRef}>
       <button type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'houses'} aria-controls={open === 'houses' ? housesId : undefined} onClick={() => toggle('houses')}>
-        <HouseIcon />
+        <House aria-hidden="true" size={18} />
         {uiStrings.savedHouses}
       </button>
       <button type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" onClick={() => void shareFromToolbar()}>
-        <LinkIcon />
+        <Link aria-hidden="true" size={18} />
         {uiStrings.shareLink}
       </button>
       <button type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'settings'} aria-controls={open === 'settings' ? settingsId : undefined} onClick={() => toggle('settings')}>
-        <SettingsIcon />
+        <SlidersHorizontal aria-hidden="true" size={18} />
         {uiStrings.settings}
       </button>
       <button type="button" className="toolbar-button toolbar-narrow" aria-label={uiStrings.moreMenu} aria-expanded={open === 'menu'} aria-controls={open === 'menu' ? menuId : undefined} onClick={() => toggle('menu')}>
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-          <circle cx="5" cy="12" r="1.8" />
-          <circle cx="12" cy="12" r="1.8" />
-          <circle cx="19" cy="12" r="1.8" />
-        </svg>
+        <Ellipsis aria-hidden="true" size={20} />
       </button>
       {open === 'houses' ? (
         <section id={housesId} className="toolbar-popover" aria-label={uiStrings.savedHouses}>
@@ -67,7 +64,7 @@ export function ToolbarActions() {
       {open === 'menu' ? (
         <section id={menuId} className="toolbar-popover" aria-label={uiStrings.moreMenu}>
           <button type="button" className="secondary-button toolbar-menu-button" onClick={() => void share()}>
-            <LinkIcon />
+            <Link aria-hidden="true" size={18} />
             {uiStrings.shareLink}
           </button>
           <SharedLinkResult shared={current} />
@@ -78,35 +75,6 @@ export function ToolbarActions() {
         </section>
       ) : null}
     </div>
-  );
-}
-
-function HouseIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 10.5 12 3l9 7.5" />
-      <path d="M5 9v11h14V9" />
-      <path d="M10 20v-6h4v6" />
-    </svg>
-  );
-}
-
-function SettingsIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-      <circle cx="16" cy="7" r="2" />
-      <circle cx="10" cy="17" r="2" />
-    </svg>
-  );
-}
-
-function LinkIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
-      <path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
-    </svg>
   );
 }
 
