@@ -35,8 +35,8 @@ interface SectionSettingsProps {
 
 /**
  * En sektion i panelen: läget överst om den sitter på en annan sektion, sedan
- * vägghöjden som gäller alla väggar, taket och väggarna med egna rubriker
- * (ägarens val). Väggens längd ligger på väggen. Det som sitter på taket,
+ * taket och väggarna med egna rubriker (ägarens val). Väggens längd och
+ * vägghöjden, som gäller alla väggar, ligger på varje vägg. Det som sitter på taket,
  * t.ex. takkupor, ligger sist under Tak, med knappar som lägger till på
  * takfallet man tryckte på i 3D-vyn eller valde i listan (ägarens val).
  */

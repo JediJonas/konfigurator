@@ -21,10 +21,10 @@ test('laddar ner en ritning som PDF', async ({ page }) => {
   expect(path).toBeTruthy();
 });
 
-test('visar vägghöjden överst i sektionen och väggens längd först när man fäller ut väggen', async ({ page }) => {
+test('visar väggens längd och vägghöjd först när man fäller ut väggen', async ({ page }) => {
   await page.goto('/');
-  // Vägghöjden gäller alla väggar och står överst i sektionen (ägarens val).
-  await expect(page.getByLabel(/^Vägghöjd/)).toBeVisible();
+  // Sektionen har inga egna fält; Längd och Vägghöjd står på varje vägg (ägarens val).
+  await expect(page.getByLabel(/^Vägghöjd/)).toHaveCount(0);
   await expect(page.getByLabel(/^Längd/)).toHaveCount(0);
   // Varje vägg har Längd; gavelns längd är husets bredd.
   await openWall(page, 'Vägg 1');
@@ -39,6 +39,13 @@ test('visar vägghöjden överst i sektionen och väggens längd först när man
   // Motstående väggar delar längd.
   await openWall(page, 'Vägg 3');
   await expect(page.getByLabel(/^Längd/)).toHaveValue(width);
+  // Vägghöjden ändras på en vägg och gäller alla väggar i sektionen.
+  const wallHeight = page.getByLabel(/^Vägghöjd/);
+  await expect(wallHeight).toHaveCount(1);
+  await wallHeight.fill('120');
+  await wallHeight.blur();
+  await openWall(page, 'Vägg 2');
+  await expect(page.getByLabel(/^Vägghöjd/)).toHaveValue('120');
 });
 
 test('ändrar huset när ett mått ändras', async ({ page }) => {
@@ -140,7 +147,7 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
 
   await page.reload();
   // Efter omladdning står sektionen öppen men ingen vägg, inget fönster och ingen dörr, så att inget är markerat.
-  await expect(page.getByLabel(/^Vägghöjd/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   // Fönster och dörrar ligger under väggen de sitter på.
   const houseSection = page.locator('[data-instance-id="S1"]');
