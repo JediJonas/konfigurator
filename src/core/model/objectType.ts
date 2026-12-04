@@ -147,6 +147,13 @@ export interface ObjectType<P = Record<string, unknown>> {
    */
   listOtherPlacements?(socket: Socket, params: Record<string, unknown>): Record<string, unknown>[];
   /**
+   * Fälten som piltangenterna i 3D-vyn ändrar: `lift` flyttar objektet uppåt i
+   * kopplingspunkten (upp och ner), t.ex. fönstrets höjd över golvet, och
+   * `width` och `height` är storleken (med Skift). Vänster och höger flyttar
+   * alltid längs kopplingspunktens u.
+   */
+  keyboardParams?: KeyboardParams;
+  /**
    * Objekt som ett nytt objekt av typen får direkt, i sina egna
    * kopplingspunkter, om de klarar reglerna, t.ex. ett fönster i en ny takkupa.
    */
@@ -160,6 +167,13 @@ export interface ObjectType<P = Record<string, unknown>> {
  * med ett annat. `undefined` när det inte finns något.
  */
 export type RelatedParamsLookup = (objectTypeId: string) => Record<string, unknown> | undefined;
+
+/** Nycklarna i parameterschemat som piltangenterna ändrar (`ObjectType.keyboardParams`). */
+export interface KeyboardParams {
+  lift?: string;
+  width?: string;
+  height?: string;
+}
 
 /** Ett objekt som ett nytt objekt får direkt: objekttypen och kopplingspunkten det sitter i. */
 export interface StartingChild {

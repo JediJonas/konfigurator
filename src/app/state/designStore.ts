@@ -8,6 +8,8 @@ import { setParamWithinRules } from '../../core/rules/paramAdjustment';
 import { snapAttachmentOffset } from '../../core/rules/placement';
 import { addProposedChild } from '../../core/rules/addProposedChild';
 import { pasteInstance } from '../../core/rules/pasteInstance';
+import type { StepDirection } from '../../core/rules/stepInstance';
+import { stepAlongSocket, stepParam } from '../../core/rules/stepInstance';
 import { activeDomain } from '../activeDomain';
 import type { CameraView } from './cameraView';
 import type { DesignHistory } from './designHistory';
@@ -87,6 +89,10 @@ interface DesignState {
   pasteInto: (target: { parentId: string; socketId: string }) => boolean;
   /** Flyttar ett objekt längs sin kopplingspunkt till närmaste tillåtna snäppläge. */
   moveAlongSocket: (instanceId: string, u: number) => void;
+  /** Flyttar ett objekt ett snäppsteg längs kopplingspunkten (piltangenterna). Falskt när det inte går. */
+  stepAlongSocket: (instanceId: string, direction: StepDirection) => boolean;
+  /** Ändrar ett talfält ett steg (piltangenterna). Falskt när det inte går. */
+  stepParam: (instanceId: string, key: string, direction: StepDirection) => boolean;
   /** Namnet huset senast sparades eller öppnades under; föreslås när man sparar igen. */
   houseName?: string;
   /** Byter hela designen, t.ex. mot den som sparades senast. Historiken töms, eftersom det är ett annat hus. */
@@ -119,6 +125,13 @@ export interface ViewRequest {
 type DesignStateUpdate = Partial<DesignState>;
 
 /** Ny design och historik efter en ändring; `mergeKey` slår ihop täta ändringar av samma sak till ett steg. */
+/** Visar designen efter ett steg med piltangenterna; falskt när steget inte gick. */
+function applyStep(set: (update: DesignStateUpdate) => void, get: () => DesignState, next: Design | undefined, mergeKey: string): boolean {
+  if (!next) return false;
+  set(changeDesign(get(), next, mergeKey));
+  return true;
+}
+
 function changeDesign(state: DesignState, design: Design, mergeKey?: string): DesignStateUpdate {
   if (design === state.design) return {};
   return { design, history: recordChange(state.history, state.design, design, { mergeKey, at: Date.now() }) };
@@ -214,6 +227,10 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   },
   moveAlongSocket: (instanceId, u) =>
     set((state) => changeDesign(state, snapAttachmentOffset(state.design, activeDomain, instanceId, u), `move:${instanceId}`)),
+  // Samma nycklar som fälten i panelen, så att ett snabbt tryck i taget blir ett steg i historiken.
+  stepAlongSocket: (instanceId, direction) => applyStep(set, get, stepAlongSocket(get().design, activeDomain, instanceId, direction), `move:${instanceId}`),
+  stepParam: (instanceId, key, direction) =>
+    applyStep(set, get, stepParam(get().design, activeDomain, { instanceId, key, direction }), `param:${instanceId}:${key}`),
   replaceDesign: (design, houseName) =>
     set({ design, houseName, history: EMPTY_HISTORY, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined }),
   viewRequest: { count: 0 },

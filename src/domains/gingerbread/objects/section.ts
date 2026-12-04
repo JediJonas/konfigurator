@@ -44,6 +44,7 @@ export const sectionType: ObjectType<SectionParams> = {
   id: SECTION_TYPE_ID,
   labelKey: 'object.section',
   params: sectionParams,
+  keyboardParams: { width: 'width', height: 'wallHeight' },
   instanceIdPrefix: 'S',
   attachesTo: [GROUND, WALL_SURFACE, WALL_BESIDE],
   sockets: (instance, params, context) => buildSectionSockets(instance, params, context),

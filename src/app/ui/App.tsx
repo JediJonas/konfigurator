@@ -28,6 +28,7 @@ import type { AppMode } from './ModeTabs';
 import { ModeTabs } from './ModeTabs';
 import { waitForRedraw } from './waitForRedraw';
 import { QuickActions } from './QuickActions';
+import { useArrowKeySteps } from './useArrowKeySteps';
 import { describeSelectionTarget } from './selectionTarget';
 import { uiStrings } from './strings.sv';
 import { Focus } from 'lucide-react';
@@ -95,6 +96,8 @@ export function App() {
     () => (result.error ? undefined : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket })),
     [result.error, evaluation.placed, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
+  // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
+  useArrowKeySteps(mode === 'build' ? selectionTarget : undefined);
 
   return (
     <div className="app">
