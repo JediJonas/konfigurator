@@ -14,7 +14,7 @@ import { houseWith, partById, THICKNESS, worldCorners } from './roofFixtures';
 
 const keyAsLabel = (key: string) => key;
 const FLUSH = { eaveDistance: 0 };
-/** En kupa som rymmer ett fönster med 10 mm vägg runt sig. */
+/** En kupa som rymmer ett fönster med hel vägg runt sig. */
 const WITH_WINDOW = { ...FLUSH, width: 50, wallHeight: 25 };
 
 function errorKeys(design: Design, instanceId = 'K1'): string[] {
@@ -112,6 +112,6 @@ describe('takkupa i liv med väggen', () => {
       design = stepParam(design, gingerbreadDomain, { instanceId: 'K1', key: 'eaveDistance', direction: -1 });
       if (design) distances.push(findInstance(design.root, 'K1')?.params.eaveDistance);
     }
-    expect(distances).toEqual([25, 20, 15, 10, 0]);
+    expect(distances).toEqual([25, 20, 15, 10, 5, 0]);
   });
 });
