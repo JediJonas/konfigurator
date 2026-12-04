@@ -10,6 +10,8 @@ interface NumberInputProps {
   field: Extract<ParamField, { kind: 'number' }>;
   value: number;
   onChange: (value: number) => void;
+  /** En kort text på fältets egen rad när värdet är giltigt, t.ex. att det inte finns plats att flytta. */
+  hint?: string;
 }
 
 /**
@@ -18,8 +20,10 @@ interface NumberInputProps {
  * på pekskärm. Det man skriver behålls lokalt och bara giltiga värden skickas
  * vidare, så att man kan sudda och skriva om ett tal utan att huset hoppar.
  * Ett värde i ett glapp där inget går att bygga räknas inte som giltigt.
+ * Under fältet finns alltid en rad för fel och hjälptext, så att fälten under
+ * inte flyttar sig när en text kommer eller går (ägarens önskan).
  */
-export function NumberInput({ id, label, field, value, onChange }: NumberInputProps) {
+export function NumberInput({ id, label, field, value, onChange, hint }: NumberInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const errorId = `${id}-error`;
   const labelId = `${id}-label`;
@@ -62,8 +66,10 @@ export function NumberInput({ id, label, field, value, onChange }: NumberInputPr
         />
         <StepButton direction={1} isEnabled={canStep(current, 1, limits)} labelId={labelId} onStep={step} />
       </div>
-      {isValid ? null : (
-        <p className="field-error" id={errorId}>
+      {isValid ? (
+        <p className="field-message field-hint">{hint}</p>
+      ) : (
+        <p className="field-message field-error" id={errorId}>
           {gap ? uiStrings.inGap(gap.after, gap.before) : uiStrings.outOfRange(field.min, field.max)}
         </p>
       )}

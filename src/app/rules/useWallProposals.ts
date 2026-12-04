@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Design } from '../../core/model/design';
 import type { Socket } from '../../core/model/objectType';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
@@ -32,7 +33,23 @@ function createWorker(): Worker {
 }
 
 function notify(result: WallProposalResult) {
+  for (const shared of sharedRequests.values()) if (shared.id === result.requestId) shared.result = result;
   listeners.forEach((listener) => listener(result));
+}
+
+/**
+ * Senaste begäran för varje vägg, så att panelens knappar och snabbvalen i
+ * 3D-vyn delar samma beräkning när de visar samma vägg i samma design.
+ */
+const sharedRequests = new Map<string, { design: Design; id: number; result?: WallProposalResult }>();
+
+function requestShared(design: Design, parentId: string, socketId: string): { id: number; result?: WallProposalResult } {
+  const key = wallKey(parentId, socketId);
+  const known = sharedRequests.get(key);
+  if (known?.design === design) return known;
+  const shared = { design, id: sendRequest({ design, parentId, socketId }) };
+  sharedRequests.set(key, shared);
+  return shared;
 }
 
 /**
@@ -57,8 +74,11 @@ export function useWallProposals(entry: PlacedInstance, wall: Socket): WallPropo
   }, []);
 
   useEffect(() => {
-    requestId.current = sendRequest({ design, parentId: entry.instance.id, socketId: wall.id });
+    requestId.current = requestShared(design, entry.instance.id, wall.id).id;
   }, [design, entry.instance.id, wall.id]);
 
+  // Har en annan knapprad redan fått svaret för samma vägg och design gäller det direkt.
+  const shared = sharedRequests.get(key);
+  if (shared?.design === design && shared.result) return shared.result.states;
   return known?.key === key ? known.states : undefined;
 }

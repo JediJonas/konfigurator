@@ -58,8 +58,8 @@ const SHADOW_MAP_SIZE_PX = 2048;
 const FLOOR_SHADOW_OPACITY = 0.2;
 /** Golvet inne i huset: mörkare än fatet, som i skugga, och strax ovanför fatet (som ligger på −0,5 mm). */
 const INSIDE_FLOOR_COLOR = '#5a4a3c';
-/** 3D-vyns bakgrund: en aning mörkare beige än sidan, så att den vita kristyren syns mot den (ägarens önskan, tidigare #f3e9dc). */
-const BACKGROUND_COLOR = '#e6d5c1';
+/** 3D-vyns bakgrund: neutralt grå, en aning mörkare än sidan, så att den vita kristyren syns mot den (ägarens önskan, tidigare beige #e6d5c1). */
+const BACKGROUND_COLOR = '#e3e1dd';
 const INSIDE_FLOOR_HEIGHT_MM = -0.25;
 const CAMERA_POSITION_MM: [number, number, number] = [260, 230, 340];
 const CAMERA_TARGET_MM: [number, number, number] = [0, 70, 0];

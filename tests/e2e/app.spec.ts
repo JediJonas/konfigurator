@@ -322,7 +322,7 @@ test.describe('pekskärm', () => {
     await expect(width).toHaveValue(String(start + 5));
   });
 
-  test('fäller upp arket och öppnar väggen när man trycker på en vägg', async ({ page }) => {
+  test('öppnar väggen utan att fälla upp arket när man trycker på en vägg', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByLabel(/^Längd/)).toBeHidden();
     const view = page.locator('.viewport canvas');
@@ -330,7 +330,10 @@ test.describe('pekskärm', () => {
     const box = await view.boundingBox();
     if (!box) throw new Error('3D-vyn saknas');
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.6);
-    await expect(page.getByRole('button', { name: 'Dölj konfiguration' })).toBeVisible();
+    // Arket fälls bara upp med knappen (ägarens val), men snabbvalen för väggen syns i 3D-vyn.
+    await expect(page.getByRole('toolbar', { name: /^Snabbval för vägg/ })).toBeVisible();
+    await expect(page.getByLabel(/^Längd/)).toBeHidden();
+    await page.getByRole('button', { name: 'Visa konfiguration' }).click();
     await expect(page.getByLabel(/^Längd/)).toBeVisible();
     // Ett tryck utan att dra vrider inte vyn, så den hjälptexten står kvar.
     await expect(page.getByText(VIEW_HINT)).toBeVisible();
@@ -354,7 +357,10 @@ test.describe('pekskärm', () => {
     const before = await view.boundingBox();
     if (!before) throw new Error('3D-vyn saknas');
     await page.touchscreen.tap(before.x + before.width / 2, before.y + before.height * 0.6);
-    await page.getByRole('button', { name: 'Lägg till dörr' }).click();
+    await page.getByRole('toolbar', { name: /^Snabbval för vägg/ }).getByRole('button', { name: 'Dörr' }).click();
+    // Panelen står vid den nya dörren när man fäller upp arket.
+    await page.getByRole('button', { name: 'Visa konfiguration' }).click();
+    await expect.poll(() => measureHeadingGap(page, /^Dörr/)).toBeLessThanOrEqual(HEADING_GAP_PX);
     // Dörren sitter mitt på framgaveln. Arket är uppfällt, så 3D-vyn är lägre än nyss.
     // Panelen står längst ner, så att den måste rulla upp till dörrens rubrik.
     const content = page.locator('.panel-content');

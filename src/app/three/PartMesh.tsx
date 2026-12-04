@@ -12,7 +12,7 @@ interface PartMeshProps {
   onSelect: (partId: string) => void;
 }
 
-/** Färgen på en vald vägg, så att man ser var en tillbyggnad hamnar. */
+/** Färgen på det som är valt, gul som markeringen i panelen (ägarens val; grönt prövades och valdes bort). */
 export const SELECTED_COLOR = '#d9a441';
 /** Så ljus insidan av väggar och tak är jämfört med utsidan, så att det ser mörkt ut inne i huset. */
 const INSIDE_SHADE = 0.45;

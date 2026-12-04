@@ -16,6 +16,8 @@ interface ParamFormProps {
   onToggleGroup?: (groupKey: string) => void;
   /** Mer innehåll sist i en grupp, t.ex. takkuporna under Tak. */
   renderGroupExtra?: (groupKey: string) => ReactNode;
+  /** Om något i gruppen inte går att bygga, t.ex. en takkupa under Tak. */
+  hasErrorInGroup?: (groupKey: string) => boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ interface ParamFormProps {
  * är hopfälld från början, eftersom de sällan ändras (ägarens val). Fält som
  * bara gäller vissa val, t.ex. kantens höjd på ett platt tak, visas bara då.
  */
-export function ParamForm({ fields, values, onChange, openGroupKey, onToggleGroup, renderGroupExtra }: ParamFormProps) {
+export function ParamForm({ fields, values, onChange, openGroupKey, onToggleGroup, renderGroupExtra, hasErrorInGroup }: ParamFormProps) {
   const visible = fields.filter((field) => isFieldVisible(field, values, fields));
   return (
     <div className="param-form">
@@ -36,6 +38,7 @@ export function ParamForm({ fields, values, onChange, openGroupKey, onToggleGrou
             groupKey={group.groupKey}
             isOpen={onToggleGroup ? openGroupKey === group.groupKey : undefined}
             onToggle={onToggleGroup ? () => onToggleGroup(group.groupKey ?? '') : undefined}
+            hasError={hasErrorInGroup?.(group.groupKey)}
           >
             {group.fields.map((field) => renderInput(field, values, onChange))}
             {renderGroupExtra?.(group.groupKey)}
