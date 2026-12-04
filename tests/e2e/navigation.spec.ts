@@ -125,12 +125,13 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   const tabs = await phone.getByRole('tablist', { name: 'Läge' }).boundingBox();
   const menuButton = await phoneToolbar.getByRole('button', { name: 'Mer', exact: true }).boundingBox();
   expect((menuButton?.x ?? 0) - ((tabs?.x ?? 0) + (tabs?.width ?? 0))).toBeLessThan(12);
-  // Flikarna syns mot verktygsfältet: spåret och den valda fliken har en kant, och den valda fet text.
+  // Flikarna syns mot verktygsfältet: spåret har en annan färg än fältet, och den valda fliken en egen och fet text.
+  const toolbarColor = await phoneToolbar.evaluate((element) => getComputedStyle(element).backgroundColor);
+  const trackColor = await phone.getByRole('tablist', { name: 'Läge' }).evaluate((element) => getComputedStyle(element).backgroundColor);
   const selectedTab = phone.getByRole('tab', { name: 'Bygg' });
-  await expect(phone.getByRole('tablist', { name: 'Läge' })).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
-  await expect(selectedTab).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  expect(trackColor).not.toBe(toolbarColor);
+  await expect(selectedTab).not.toHaveCSS('background-color', trackColor);
   await expect(selectedTab).toHaveCSS('font-weight', '600');
-  await expect(phone.getByRole('tab', { name: 'Ritning' })).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
   // Vyns knappar har kvar sin text och står på en rad (ägarens val).
   const phoneActions = phone.locator('.view-actions');
   const tops: number[] = [];
