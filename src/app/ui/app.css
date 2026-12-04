@@ -983,7 +983,7 @@ body {
   }
 
   .mode-tab {
-    padding: 0 0.875rem;
+    padding: 0 0.75rem;
   }
 
   .drawing-preview {
@@ -1079,16 +1079,7 @@ body {
 /* Smalt fönster: menyn (⋯) i stället för Mina hus och Dela länk, som i designen för mobil. */
 @media (max-width: 60rem) {
   .toolbar {
-    display: flex;
     gap: 0.25rem;
-  }
-
-  .toolbar-title {
-    flex: 1;
-  }
-
-  .mode-tabs {
-    margin: 0;
   }
 
   .toolbar-wide {

@@ -47,6 +47,8 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await page.goto('/');
   const toolbar = page.locator('.toolbar');
   for (const name of ['Mina hus', 'Dela länk']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeVisible();
+  const desktopTabs = await page.getByRole('tablist', { name: 'Läge' }).boundingBox();
+  expect(Math.abs((desktopTabs?.x ?? 0) + (desktopTabs?.width ?? 0) / 2 - 1280 / 2)).toBeLessThan(2);
   const viewActions = page.locator('.view-actions');
   for (const name of ['Ångra', 'Gör om', 'Centrera']) await expect(viewActions.getByRole('button', { name, exact: true })).toBeVisible();
   // Bara ikoner, även på dator.
@@ -69,6 +71,9 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await phone.goto('/');
   const phoneToolbar = phone.locator('.toolbar');
   await expect(phoneToolbar.getByRole('button', { name: 'Mina hus', exact: true })).toBeHidden();
+  // Bygg och Ritning står mitt i fönstret.
+  const tabs = await phone.getByRole('tablist', { name: 'Läge' }).boundingBox();
+  expect(Math.abs((tabs?.x ?? 0) + (tabs?.width ?? 0) / 2 - 390 / 2)).toBeLessThan(2);
   // Vyns knappar är ikoner på en rad.
   const phoneActions = phone.locator('.view-actions');
   for (const name of ['Ångra', 'Gör om', 'Centrera']) await expect(phoneActions.getByRole('button', { name, exact: true })).toBeVisible();
