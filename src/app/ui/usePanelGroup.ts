@@ -1,14 +1,14 @@
 import { useState } from 'react';
 
 /** Toppnoderna i panelen som inte är sektioner. */
-export type PanelGroupKey = 'savedHouses' | 'settings';
+export type PanelGroupKey = 'settings';
 
 /**
- * Vilken av toppnoderna Mina hus och Inställningar som är utfälld. Bara en
- * toppnod är utfälld åt gången (ägarens val): fälls en av dem ut stängs den
- * öppna sektionen, och öppnas en sektion, även med ett tryck i 3D-vyn, fälls
- * de ihop. Byts huset, t.ex. när ett sparat hus öppnas eller man ångrar,
- * står gruppen kvar öppen och ingen sektion öppnas.
+ * Om toppnoden Inställningar är utfälld. Bara en toppnod är utfälld åt
+ * gången (ägarens val): fälls den ut stängs den öppna sektionen, och öppnas
+ * en sektion, även med ett tryck i 3D-vyn, fälls den ihop. Byts huset, t.ex.
+ * när ett sparat hus öppnas eller man ångrar, står den kvar öppen och ingen
+ * sektion öppnas.
  */
 export function usePanelGroup(openInstanceId: string | undefined, closeInstance: () => void) {
   const [openGroup, setOpenGroup] = useState<PanelGroupKey>();

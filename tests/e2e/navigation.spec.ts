@@ -40,3 +40,39 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await expect(page.getByRole('img', { name: /^Sida 1 av/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();
 });
+
+test('har Ångra, Gör om, Mina hus och Dela länk uppe till höger, och i en meny i mobilen', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
+  await page.goto('/');
+  const toolbar = page.locator('.toolbar');
+  for (const name of ['Ångra', 'Gör om', 'Mina hus', 'Dela länk']) await expect(toolbar.getByRole('button', { name, exact: true })).toBeVisible();
+  const savedHouses = toolbar.getByRole('button', { name: 'Mina hus', exact: true });
+  await savedHouses.click();
+  await expect(page.getByRole('region', { name: 'Mina hus' }).getByLabel('Namn', { exact: true })).toBeVisible();
+  // Esc stänger rutan och lämnar fokus på knappen.
+  await page.keyboard.press('Escape');
+  await expect(savedHouses).toHaveAttribute('aria-expanded', 'false');
+  await expect(savedHouses).toBeFocused();
+  await toolbar.getByRole('button', { name: 'Dela länk', exact: true }).click();
+  await expect(page.getByText('Länken är kopierad.')).toBeVisible();
+  // Ett tryck utanför stänger rutan.
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await expect(page.getByText('Länken är kopierad.')).toHaveCount(0);
+  await context.close();
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
+  await phone.goto('/');
+  const phoneToolbar = phone.locator('.toolbar');
+  await expect(phoneToolbar.getByRole('button', { name: 'Ångra', exact: true })).toBeVisible();
+  await expect(phoneToolbar.getByRole('button', { name: 'Mina hus', exact: true })).toBeHidden();
+  await phoneToolbar.getByRole('button', { name: 'Mer', exact: true }).click();
+  const menu = phone.getByRole('region', { name: 'Mer' });
+  await expect(menu.getByRole('button', { name: 'Gör om', exact: true })).toBeVisible();
+  await expect(menu.getByRole('button', { name: 'Dela länk', exact: true })).toBeVisible();
+  await expect(menu.getByRole('heading', { name: 'Mina hus' })).toBeVisible();
+  // Knapparna i verktygsfältet ryms på en rad.
+  const bar = await phoneToolbar.boundingBox();
+  expect(bar?.height).toBeLessThan(80);
+  await phone.close();
+});

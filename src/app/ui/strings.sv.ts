@@ -80,6 +80,7 @@ export const uiStrings = {
   removeHouseQuestion: (name: string) => `${name} tas bort från den här webbläsaren. Det går inte att ångra.`,
   confirmRemoveHouseLabel: (name: string) => `Ja, ta bort ${name}`,
   shareLink: 'Dela länk',
+  moreMenu: 'Mer',
   shareLinkHint: 'Länken innehåller hela huset. Öppna den på en annan dator, mobil eller iPad, eller skicka den till någon.',
   houseLink: 'Länk till huset',
   linkCopied: 'Länken är kopierad.',

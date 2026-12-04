@@ -26,7 +26,6 @@ import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import type { FocusedInstance, SocketRef } from '../state/designStore';
 import { StartOver } from './StartOver';
 import { HouseNotice } from './HouseNotice';
-import { SavedHouses } from './SavedHouses';
 import { useHouseNotice } from '../state/houseNotice';
 import { NumberInput } from './NumberInput';
 import { uiStrings } from './strings.sv';
@@ -244,7 +243,6 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
             />
           );
         })}
-        <SavedHouses isOpen={panelGroup.isOpen('savedHouses')} onToggle={() => togglePanelGroup('savedHouses')} />
         {/* Ändras sällan, så sektionen är hopfälld från början som takets grupp. */}
         <section className="panel-section">
           <FieldGroup label={uiStrings.settings} headingLevel={2} isOpen={panelGroup.isOpen('settings')} onToggle={() => togglePanelGroup('settings')}>

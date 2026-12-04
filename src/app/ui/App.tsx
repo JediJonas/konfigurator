@@ -17,7 +17,7 @@ import { ViewportProbe } from '../device/ViewportProbe';
 import { listPickAreas } from '../three/pickAreas';
 import { describeHighlight } from './selectionHighlight';
 import { findGroupSocketOwning, findLeafInstanceOf, findSocketOwnedBy } from './socketSelection';
-import { HistoryButtons } from './HistoryButtons';
+import { ToolbarActions } from './ToolbarActions';
 import { SettingsPanel } from './SettingsPanel';
 import { ViolationSummary } from './ViolationSummary';
 import { DrawingPreview } from './DrawingPreview';
@@ -95,9 +95,12 @@ export function App() {
   return (
     <div className="app">
       <header className="toolbar">
-        <h1>{uiStrings.appName}</h1>
-        <span className="toolbar-domain">· {translate('domain.name')}</span>
+        <div className="toolbar-title">
+          <h1>{uiStrings.appName}</h1>
+          <span className="toolbar-domain">· {translate('domain.name')}</span>
+        </div>
         <ModeTabs mode={mode} onChoose={(next) => void chooseMode(next)} />
+        <ToolbarActions />
       </header>
       <main className="workspace">
         <section className="viewport" aria-label={uiStrings.viewLabel}>
@@ -129,7 +132,6 @@ export function App() {
           {drawing ? <DrawingPreview pages={drawing.pages} /> : null}
           <div className="view-actions" data-covers-view="top">
             <ViolationSummary violations={result.error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
-            <HistoryButtons />
             <button type="button" className="view-button" onClick={() => fitRef.current?.()}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
                 <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
