@@ -20,7 +20,9 @@ export interface PasteRequest {
  * på det (t.ex. kupans fönster), och nya id:n. Den sätts på närmaste läge från
  * `preferredU` som klarar reglerna, i punkten man bad om eller dess alternativ
  * (t.ex. väggen under takfoten för en skorsten). Ryms kopian inte med det som
- * sitter på den prövas den utan. Designen är oförändrad när inget går.
+ * sitter på den prövas den utan. Ryms den inte längs punkten prövas objekttypens
+ * andra lägen (`listOtherPlacements`), t.ex. ett fönster ovanför ett annat.
+ * Designen är oförändrad när inget går.
  */
 export function pasteInstance(design: Design, domain: Domain, request: PasteRequest): Design {
   const { parentId, socketId, copied, preferredU = 0 } = request;
@@ -37,10 +39,14 @@ export function pasteInstance(design: Design, domain: Domain, request: PasteRequ
       const reach = Math.max(...target.bounds.map((point) => Math.abs(point.x)));
       const start = target.id === socketId ? preferredU : 0;
       const offsets = [0, ...listSearchOffsets(2 * reach)].map((offset) => start + offset).filter((u) => Math.abs(u) <= reach);
-      for (const u of offsets) {
-        const { root, id } = insertCopy(design.root, domain, parentId, { ...variant, attachment: { ...(variant.attachment ?? { v: 0, rotationDegrees: 0 }), socketId: target.id, u } });
-        const candidate = { ...design, root };
-        if (findErrorsFor(candidate, domain, { instanceId: id, before }, (key) => key).length === 0) return candidate;
+      // Samma storlek på andra lägen, t.ex. ett fönster ovanför ett annat, prövas när kopian inte ryms längs punkten på sin egen höjd.
+      const placements = [variant.params, ...(objectType.listOtherPlacements?.(target, variant.params) ?? [])];
+      for (const params of placements) {
+        for (const u of offsets) {
+          const { root, id } = insertCopy(design.root, domain, parentId, { ...variant, params, attachment: { ...(variant.attachment ?? { v: 0, rotationDegrees: 0 }), socketId: target.id, u } });
+          const candidate = { ...design, root };
+          if (findErrorsFor(candidate, domain, { instanceId: id, before }, (key) => key).length === 0) return candidate;
+        }
       }
     }
   }

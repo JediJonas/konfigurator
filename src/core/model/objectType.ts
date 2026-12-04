@@ -141,6 +141,12 @@ export interface ObjectType<P = Record<string, unknown>> {
   isParamsValid?(params: P): boolean;
   paramCandidates?(socket: Socket, context: BuildContext, inherited: Record<string, unknown>, findRelated: RelatedParamsLookup): Record<string, unknown>[];
   /**
+   * Samma objekt, med samma storlek, på andra lägen i kopplingspunkten än längs
+   * u, närmast först och utan `params` själv, t.ex. ett fönster högre eller lägre
+   * på väggen. Prövas när en kopia klistras in och inte ryms på sin egen höjd.
+   */
+  listOtherPlacements?(socket: Socket, params: Record<string, unknown>): Record<string, unknown>[];
+  /**
    * Objekt som ett nytt objekt av typen får direkt, i sina egna
    * kopplingspunkter, om de klarar reglerna, t.ex. ett fönster i en ny takkupa.
    */

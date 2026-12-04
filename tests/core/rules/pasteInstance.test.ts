@@ -32,6 +32,17 @@ describe('klistra in en kopia', () => {
     expect(copy?.children.map((child) => child.id)).toEqual(['S1:K1:F1']);
   });
 
+  it('lägger fönstret ovanför originalet när det inte ryms bredvid', () => {
+    const design = designWithExtensions(windowOn('gable-front', { width: 60, height: 30, sillHeight: 15 }));
+    expect(errorsOf(design)).toEqual([]);
+    const copied = findInstance(design.root, 'F1')!;
+    const pasted = pasteInstance(design, gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', copied });
+    const copy = findInstance(pasted.root, 'S1:F1');
+    expect(copy?.params).toEqual({ ...copied.params, sillHeight: expect.any(Number) });
+    expect(copy?.params.sillHeight).toBeGreaterThanOrEqual(60);
+    expect(errorsOf(pasted)).toEqual([]);
+  });
+
   it('ändrar inget när kopian inte ryms', () => {
     const design = designWithExtensions(windowOn('side-left'));
     const copied = { ...findInstance(design.root, 'F1')!, params: { ...windowOn('x').params, width: 400 } };
