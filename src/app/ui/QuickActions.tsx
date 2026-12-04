@@ -8,6 +8,7 @@ import { useDesignStore } from '../state/designStore';
 import { ConfirmAction } from './ConfirmAction';
 import { isTextEntry } from './historyShortcut';
 import { nameInstance } from './instanceNames';
+import { AddIcon, CopyIcon, PasteIcon, RemoveIcon } from './quickActionIcons';
 import { readQuickActionShortcut } from './quickActionShortcut';
 import type { SelectionTarget } from './selectionTarget';
 import { uiStrings } from './strings.sv';
@@ -78,11 +79,13 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
         ))}
         {actions.paste ? (
           <button type="button" className="quick-action" aria-label={uiStrings.pasteLabel(copiedName)} onClick={actions.paste}>
+            <PasteIcon />
             {uiStrings.paste}
           </button>
         ) : null}
         {actions.copy ? (
           <button type="button" className="quick-action" onClick={actions.copy}>
+            <CopyIcon />
             {uiStrings.copy}
           </button>
         ) : null}
@@ -90,6 +93,7 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
           <ConfirmAction
             key={entry.instance.id}
             label={uiStrings.remove}
+            icon={<RemoveIcon />}
             question={uiStrings.removeQuestion(name, entry.instance.children.length > 0)}
             confirmLabel={uiStrings.confirmRemove}
             onConfirm={() => removeChild(entry.instance.id)}
@@ -173,9 +177,7 @@ function AddButtons({ entry, socket }: { entry: PlacedInstance; socket: Socket }
           })
         }
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
-          <path d="M5 12h14M12 5v14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
+        <AddIcon />
         {translate(objectType.labelKey)}
       </button>
     );
