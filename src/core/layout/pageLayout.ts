@@ -7,8 +7,13 @@ import { drawableArea } from './paper';
 
 /** Överlappning mellan sidor när en del är större än en sida, SPEC.md avsnitt 9. */
 export const TILE_OVERLAP_MM = 10;
-/** Plats ovanför varje del för nummer, namn och antal. */
+/** Plats ovanför varje del för nummer, namn och antal, när namnet ryms på en rad. */
 export const LABEL_BLOCK_MM = 12;
+/**
+ * Så bred plats etiketten får innan namnet bryts på flera rader, om delen är
+ * smalare, så att en liten fönsterlucka inte tar en hel rad på sidan.
+ */
+export const MIN_LABEL_WRAP_WIDTH_MM = 60;
 /** Luft mellan delar på samma sida. */
 export const PART_SPACING_MM = 6;
 
@@ -20,6 +25,8 @@ export interface PlacedShape {
   isRotated: boolean;
   /** Var etiketten börjar. Saknas för bitar av stora delar; de har etiketten i sidfoten. */
   labelAt?: Vec2;
+  /** Bredden där etikettens namn bryts, samma som när etiketten mättes. */
+  labelWrapWidth?: Mm;
   tile?: TileInfo;
 }
 
@@ -41,6 +48,7 @@ interface Piece {
   group: PartGroup;
   /** Bredden delen tar på hyllan: delen eller dess etikett, det som är bredast. */
   slotWidth?: Mm;
+  label?: LabelSize & { wrapWidth: Mm };
   outline: Polygon;
   holes: Polygon[];
   isRotated: boolean;
@@ -48,24 +56,39 @@ interface Piece {
   height: Mm;
 }
 
-/** Hur bred en dels etikett blir, i mm. */
-export type MeasureLabel = (group: PartGroup) => Mm;
+export interface LabelSize {
+  width: Mm;
+  height: Mm;
+}
+
+/** Hur stor en dels etikett blir, i mm, när namnet bryts vid `wrapWidth`. */
+export type MeasureLabel = (group: PartGroup, wrapWidth: Mm) => LabelSize;
 
 /**
  * Fördelar delarna på sidor: små delar packas i hyllor, stora delas upp i
  * bitar med överlappning. En smal del får lika mycket plats på hyllan som sin
  * etikett, så att etiketterna inte går in i varandra.
  */
-export function layoutPartPages(groups: readonly PartGroup[], paper: PaperFormat, measureLabel: MeasureLabel = () => 0): PartsPage[] {
+export function layoutPartPages(groups: readonly PartGroup[], paper: PaperFormat, measureLabel: MeasureLabel = () => ({ width: 0, height: LABEL_BLOCK_MM })): PartsPage[] {
   const area = drawableArea(paper);
-  const pieces = groups.map((group) => orientPiece(group, area)).map((piece) => ({ ...piece, slotWidth: Math.min(area.width, Math.max(piece.width, measureLabel(piece.group))) }));
+  const pieces = groups
+    .map((group) => orientPiece(group, area))
+    .map((piece) => {
+      const wrapWidth = Math.min(area.width, Math.max(piece.width, MIN_LABEL_WRAP_WIDTH_MM));
+      const label = { ...measureLabel(piece.group, wrapWidth), wrapWidth };
+      return { ...piece, label, slotWidth: Math.min(area.width, Math.max(piece.width, label.width)) };
+    });
   const fitting = pieces.filter((piece) => fitsOnPage(piece, area));
   const oversized = pieces.filter((piece) => !fitsOnPage(piece, area));
   return [...packOnShelves(fitting, area), ...oversized.flatMap((piece) => tilePiece(piece, area))];
 }
 
 function fitsOnPage(piece: Piece, area: Rect): boolean {
-  return piece.width <= area.width && piece.height + LABEL_BLOCK_MM <= area.height;
+  return piece.width <= area.width && piece.height + labelHeight(piece) <= area.height;
+}
+
+function labelHeight(piece: Piece): Mm {
+  return piece.label?.height ?? LABEL_BLOCK_MM;
 }
 
 /** Vrider delen 90° om den då ryms på en sida, eller på färre sidor. */
@@ -98,7 +121,7 @@ function packOnShelves(pieces: Piece[], area: Rect): PartsPage[] {
   let shelfHeight = 0;
   const sorted = [...pieces].sort((a, b) => b.height - a.height);
   for (const piece of sorted) {
-    const itemHeight = piece.height + LABEL_BLOCK_MM;
+    const itemHeight = piece.height + labelHeight(piece);
     const slotWidth = piece.slotWidth ?? piece.width;
     if (cursor.x > 0 && cursor.x + slotWidth > area.width) {
       cursor = { x: 0, y: cursor.y + shelfHeight + PART_SPACING_MM };
@@ -111,7 +134,7 @@ function packOnShelves(pieces: Piece[], area: Rect): PartsPage[] {
       shelfHeight = 0;
     }
     const origin = { x: area.x + cursor.x, y: area.y + cursor.y };
-    page.shapes.push(placePiece(piece, { x: origin.x, y: origin.y + LABEL_BLOCK_MM }, origin));
+    page.shapes.push({ ...placePiece(piece, { x: origin.x, y: origin.y + labelHeight(piece) }, origin), labelWrapWidth: piece.label?.wrapWidth });
     cursor = { x: cursor.x + slotWidth + PART_SPACING_MM, y: cursor.y };
     shelfHeight = Math.max(shelfHeight, itemHeight);
   }

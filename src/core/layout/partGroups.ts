@@ -16,8 +16,6 @@ export interface PartGroup {
   /** Hur många av delarna som skärs spegelvända, dvs. med mallen vänd. */
   mirroredCount: number;
   partIds: string[];
-  /** Objekten som delarna kommer från, t.ex. ["S1", "S2"]. */
-  sourceInstanceIds: string[];
   buildStep: number;
 }
 
@@ -40,7 +38,6 @@ export function groupIdenticalParts(parts: readonly Part[]): PartGroup[] {
       existing.count += 1;
       if (!groups.has(key)) existing.mirroredCount += 1;
       existing.partIds.push(part.id);
-      if (!existing.sourceInstanceIds.includes(part.sourceInstanceId)) existing.sourceInstanceIds.push(part.sourceInstanceId);
       continue;
     }
     groups.set(key, {
@@ -52,7 +49,6 @@ export function groupIdenticalParts(parts: readonly Part[]): PartGroup[] {
       count: 1,
       mirroredCount: 0,
       partIds: [part.id],
-      sourceInstanceIds: [part.sourceInstanceId],
       buildStep: part.buildStep,
     });
   }
@@ -80,13 +76,4 @@ function shapeKey(part: Part, outline: Polygon, holes: Polygon[]): string {
   const encode = (polygon: Polygon) => polygon.map((p) => `${round(p.x)},${round(p.y)}`).join(';');
   // Hålen kan komma i vilken ordning som helst, t.ex. rutorna i ett fönster.
   return [part.labelKey, round(part.thickness), encode(outline), ...holes.map(encode).sort()].join('|');
-}
-
-/**
- * Delens namn på ritningen. När huset har flera objekt, t.ex. en tillbyggnad,
- * står objektens id med så att man vet vilken långvägg som hör till vilken del av huset.
- */
-export function describeGroup(group: PartGroup, groups: readonly PartGroup[], label: string): string {
-  const hasManySources = new Set(groups.flatMap((candidate) => candidate.sourceInstanceIds)).size > 1;
-  return hasManySources ? `${label} (${group.sourceInstanceIds.join(', ')})` : label;
 }

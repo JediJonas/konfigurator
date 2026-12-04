@@ -4,9 +4,10 @@ import { vec2 } from '../../src/core/geometry/vector';
 import type { Part } from '../../src/core/model/part';
 import { buildDrawingPages } from '../../src/core/export/drawingDocument';
 import { RULER_LENGTH_MM } from '../../src/core/export/pageFurniture';
-import { layoutPartPages, TILE_OVERLAP_MM } from '../../src/core/layout/pageLayout';
+import { LABEL_BLOCK_MM, layoutPartPages, TILE_OVERLAP_MM } from '../../src/core/layout/pageLayout';
 import { drawableArea, PAPER_FORMATS } from '../../src/core/layout/paper';
-import { describeGroup, groupIdenticalParts } from '../../src/core/layout/partGroups';
+import { groupIdenticalParts } from '../../src/core/layout/partGroups';
+import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { designWithExtensions, extension } from '../domains/extensionFixtures';
 import { buildParts } from '../../src/core/pipeline/buildParts';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
@@ -79,22 +80,30 @@ describe('ritning med tillbyggnad', () => {
     expect(sideWalls.map((group) => group.partIds)).toEqual([['S1/side-right'], ['S1/side-left'], ['S2/side-right', 'S2/side-left']]);
   });
 
-  it('skriver vilket objekt delarna hör till när det finns flera', () => {
-    const [first] = groups;
-    if (!first) throw new Error('Inga delar');
-    expect(describeGroup(first, groups, 'Långvägg')).toBe('Långvägg (S1)');
-    const single = groupIdenticalParts(buildParts(simpleHousePreset.create(), gingerbreadDomain));
-    expect(describeGroup(single[0] ?? first, single, 'Långvägg')).toBe('Långvägg');
+  it('namnger delarna som 3D-vyn, med sektionen och väggen', () => {
+    const evaluation = evaluateDesign(designWithExtensions(extension('side-right')), gingerbreadDomain, (key) => gingerbreadDomain.strings[key] ?? key);
+    const pages = buildDrawingPages({
+      parts: evaluation.parts,
+      placed: evaluation.placed,
+      paper: PAPER_FORMATS.A4,
+      resolveLabel: (key) => gingerbreadDomain.strings[key] ?? key,
+      overview: { title: 'Hus', materialLabel: 'Deg', thickness: 4, buildSteps: [], notes: [] },
+    });
+    const drawing = pages.join('');
+    expect(drawing).toContain('Sektion 2 › Vägg 1');
+    expect(drawing).toContain('Sektion 1 › Vägg 1 och 3');
+    expect(drawing).toContain('Sektion 1 › Tak › Ovanför Vägg 2');
+    expect(drawing).not.toContain('Långvägg');
   });
 
-  it('ger en sida per del med namnen', () => {
+  it('heter efter delens sort när objekten saknas', () => {
     const pages = buildDrawingPages({
       parts,
       paper: PAPER_FORMATS.A4,
       resolveLabel: (key) => key,
       overview: { title: 'Hus', materialLabel: 'Deg', thickness: 4, buildSteps: [], notes: [] },
     });
-    expect(pages.join('')).toContain('part.gable (S2)');
+    expect(pages.join('')).toContain('part.gable');
   });
 });
 
@@ -108,7 +117,7 @@ describe('sidindelning', () => {
 
   it('ger en smal del lika mycket plats på hyllan som dess etikett, så att etiketterna inte går in i varandra', () => {
     const groups = groupIdenticalParts([rectanglePart('a', 15, 40), rectanglePart('b', 16, 30)]);
-    const [page] = layoutPartPages(groups, a4, () => 50);
+    const [page] = layoutPartPages(groups, a4, () => ({ width: 50, height: LABEL_BLOCK_MM }));
     const [first, second] = page?.shapes ?? [];
     expect((second?.labelAt?.x ?? 0) - (first?.labelAt?.x ?? 0)).toBeGreaterThanOrEqual(50);
   });
