@@ -1,5 +1,5 @@
 import type { Part } from '../model/part';
-import { isEnclosed, prepareEnclosureParts } from './enclosure';
+import { isEnclosed, measureWorldBox, prepareEnclosureParts } from './enclosure';
 import { growPolygon } from './growPolygon';
 import { distanceToBoundary, isPointInPolygon } from './hull';
 import { dropCoveredLines } from './dropCoveredLines';
@@ -205,8 +205,10 @@ function rotateDirection(matrix: Matrix4, direction: Vec3): Vec3 {
  * Annars inget.
  */
 function findInwardCornerNormal(point: Vec3, parts: readonly PreparedPart[], ownerIndex: number): Vec3 | undefined {
-  for (const [otherIndex, other] of parts.entries()) {
-    if (otherIndex === ownerIndex || !isInBox(point, other)) continue;
+  // En vanlig loop, eftersom funktionen anropas för varje prövad punkt och `entries()` skapar ett par per del.
+  for (let otherIndex = 0; otherIndex < parts.length; otherIndex++) {
+    const other = parts[otherIndex];
+    if (!other || otherIndex === ownerIndex || !isInBox(point, other)) continue;
     const local = transformPoint(other.toLocal, point);
     const { part } = other;
     const flat = { x: local.x, y: local.y };
@@ -221,10 +223,7 @@ function findInwardCornerNormal(point: Vec3, parts: readonly PreparedPart[], own
 
 function preparePart(part: Part): PreparedPart {
   const outerZs = part.hasInsideAtZero ? [part.thickness] : [0, part.thickness];
-  const corners = part.outline.flatMap((point) => [0, part.thickness].map((z) => transformPoint(part.transform, { x: point.x, y: point.y, z })));
-  const min = { x: Math.min(...corners.map((c) => c.x)), y: Math.min(...corners.map((c) => c.y)), z: Math.min(...corners.map((c) => c.z)) };
-  const max = { x: Math.max(...corners.map((c) => c.x)), y: Math.max(...corners.map((c) => c.y)), z: Math.max(...corners.map((c) => c.z)) };
-  return { part, toLocal: invertRigidMatrix(part.transform), outerZs, min, max };
+  return { part, toLocal: invertRigidMatrix(part.transform), outerZs, ...measureWorldBox(part) };
 }
 
 /**

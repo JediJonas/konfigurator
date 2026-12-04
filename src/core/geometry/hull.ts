@@ -32,21 +32,31 @@ function turn(a: Vec2, b: Vec2, c: Vec2): number {
 
 /** Om punkten ligger i polygonen eller på dess kant, med en tolerans i mm. */
 export function isPointInPolygon(point: Vec2, polygon: Polygon, toleranceMm: number): boolean {
-  if (distanceToBoundary(point, polygon) <= toleranceMm) return true;
+  // Testet för inuti är billigare än avståndet till kanten och räcker när punkten ligger inuti.
+  if (isStrictlyInside(point, polygon)) return true;
+  return distanceToBoundary(point, polygon) <= toleranceMm;
+}
+
+/** Sant när en stråle från punkten korsar kanten ett udda antal gånger. */
+function isStrictlyInside(point: Vec2, polygon: Polygon): boolean {
   let isInside = false;
-  polygon.forEach((a, index) => {
+  for (const [index, a] of polygon.entries()) {
     const b = polygon[(index + 1) % polygon.length] ?? a;
     const crosses = a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x;
     if (crosses) isInside = !isInside;
-  });
+  }
   return isInside;
 }
 
-/** Kortaste avståndet från punkten till polygonens kant, i mm. */
+/** Kortaste avståndet från punkten till polygonens kant, i mm. Infinity för en tom polygon. */
 export function distanceToBoundary(point: Vec2, polygon: Polygon): number {
-  return Math.min(
-    ...polygon.map((a, index) => distanceToSegment(point, a, polygon[(index + 1) % polygon.length] ?? a)),
-  );
+  // En loop i stället för Math.min(...map), som skapar en lista för varje punkt; anropas mycket ofta.
+  let shortest = Infinity;
+  for (const [index, a] of polygon.entries()) {
+    const distance = distanceToSegment(point, a, polygon[(index + 1) % polygon.length] ?? a);
+    if (distance < shortest) shortest = distance;
+  }
+  return shortest;
 }
 
 function distanceToSegment(point: Vec2, a: Vec2, b: Vec2): number {
@@ -70,5 +80,6 @@ export function growConvexHull(points: readonly Vec2[], distance: number): Vec2[
     const angle = (2 * Math.PI * index) / ROUND_SEGMENTS;
     return { x: distance * Math.cos(angle), y: distance * Math.sin(angle) };
   });
-  return convexHull(points.flatMap((point) => circle.map((offset) => ({ x: point.x + offset.x, y: point.y + offset.y }))));
+  // Höljet runt cirklarna har bara hörn från cirklarna kring höljets egna hörn, så de inre punkterna tas bort först; det är mycket färre punkter att sortera.
+  return convexHull(convexHull(points).flatMap((point) => circle.map((offset) => ({ x: point.x + offset.x, y: point.y + offset.y }))));
 }
