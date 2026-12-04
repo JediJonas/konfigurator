@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { downloadDrawing } from './drawingDownload';
 
 test('lägger en takkupa på taket och visar den under Tak', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await openWall(page, 'Tak');
-  await page.getByRole('button', { name: 'Lägg till takkupa på takfall mot vägg 2' }).click();
+  await page.getByRole('button', { name: 'Lägg till takkupa ovanför vägg 2' }).click();
   await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
   await expect(page.getByLabel('Läge längs taket (0 = mitten)')).toHaveValue('0');
   await expect(page.getByLabel(/^Avstånd från takfoten/)).toBeVisible();
@@ -32,7 +33,7 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
   await expect(dormer.getByRole('button', { name: 'Lägg till fönster' })).toBeVisible();
 
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Ladda ner ritning (PDF)' }).click()]);
+  const download = await downloadDrawing(page);
   expect(download.suggestedFilename()).toBe('ritning.pdf');
   await page.getByRole('button', { name: 'Ta bort takkupa 1' }).click();
   await page.getByRole('button', { name: 'Ja, ta bort takkupa 1' }).click();

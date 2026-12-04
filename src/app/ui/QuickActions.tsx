@@ -21,10 +21,11 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   const { entry } = target;
   const name = target.kind === 'object' ? nameInstance(design.root, entry.instance.id) : translate(target.socket.labelKey);
   // Ett takfall visas som "Tak", som i panelen (ägarens val); skärmläsaren får takfallets namn.
-  const shownName = target.kind === 'socket' && target.socket.paramGroupKey ? translate(target.socket.paramGroupKey) : name;
+  const groupName = target.kind === 'socket' && target.socket.paramGroupKey ? translate(target.socket.paramGroupKey) : undefined;
+  const shownName = groupName ?? name;
   const sockets = target.kind === 'object' ? entry.sockets : [target.socket];
   return (
-    <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(name)}>
+    <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(groupName ? `${groupName}, ${name}` : name)}>
       <span className="quick-actions-name" aria-hidden="true">
         {shownName}
       </span>

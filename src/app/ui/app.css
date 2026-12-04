@@ -16,6 +16,7 @@
   --color-accent-text: #ffffff;
   --color-selection: #d9a441;
   --color-selection-soft: #fbf0d6;
+  --color-selection-hover: #f3dca6;
   --color-selection-text: #6e4a0c;
   --color-error: #b3261e;
   --color-error-soft: #fdf1ef;
@@ -54,6 +55,7 @@
     --color-accent-text: #1c1b1a;
     --color-selection: #e8b95a;
     --color-selection-soft: #3a2f17;
+    --color-selection-hover: #54431f;
     --color-selection-text: #f2d38f;
     --color-error: #ff8a80;
     --color-error-soft: #3a201e;
@@ -212,13 +214,21 @@ body {
   overflow-y: auto;
 }
 
+/*
+ * Samma luft överallt i panelen (ägarens önskan: kompakt och enhetligt):
+ * rubrikerna har ingen egen marginal, och allt inuti ett utfällt objekt
+ * står med 0,5rem emellan, på alla nivåer, även i en takkupa.
+ */
+.panel-content :is(h2, h3, h4) {
+  margin: 0;
+}
+
 .panel-section + .panel-section {
-  margin-top: 0.75rem;
+  margin-top: 0.25rem;
 }
 
 .panel-section h2,
 .panel-section h3 {
-  margin: 0 0 0.5rem;
   font-size: 1rem;
 }
 
@@ -244,6 +254,11 @@ body {
 .field {
   display: grid;
   gap: 0.25rem;
+}
+
+/* Raden för felet ligger tätt under fältet; luften mellan fälten står i formuläret. */
+.field .field-message {
+  margin-top: -0.125rem;
 }
 
 .field label {
@@ -318,10 +333,10 @@ body {
 
 /* Raden under ett fält har alltid samma höjd, så att inget flyttar sig när ett fel eller en hjälptext visas (ägarens önskan). */
 .field-message {
-  min-height: 1.125rem;
+  min-height: 1rem;
   margin: 0;
   font-size: 0.8125rem;
-  line-height: 1.125rem;
+  line-height: 1rem;
 }
 
 .field-message:empty::before {
@@ -400,10 +415,12 @@ body {
     padding-top: 0.5rem;
   }
 
+  /* Knappen står sist i arket, nära tummen, nu när Ladda ner ritning bara finns under Ritning (ägarens val). */
   .sheet-handle {
     display: block;
+    order: 1;
     width: 100%;
-    margin-bottom: 0.5rem;
+    margin-top: 0.5rem;
     background: transparent;
     color: var(--color-text);
     border: 1px solid var(--color-border);
@@ -433,6 +450,16 @@ body {
 
   .panel-actions {
     padding-top: 0.75rem;
+  }
+
+  /* Under Ritning syns sidorna i vyn, så arket har bara knappen för PDF:en (ägarens val). */
+  .panel[data-mode='drawing'] .sheet-handle,
+  .panel[data-mode='drawing'] .panel-content {
+    display: none;
+  }
+
+  .panel[data-mode='drawing'] .panel-actions {
+    padding-top: 0;
   }
 }
 
@@ -570,7 +597,7 @@ body {
   background: var(--color-background);
 }
 
-/* Var man är i panelen: Huset › Sektion 1 › Vägg 2. En rad med fast höjd ovanför panelens rullyta. */
+/* Var man är i panelen: Hus › Sektion 1 › Vägg 2. En rad med fast höjd ovanför panelens rullyta. */
 .breadcrumb-nav {
   flex: none;
 }
@@ -711,9 +738,9 @@ body {
   background: var(--color-background);
 }
 
-/* Det som är utfällt visas gult, som det valda i 3D-vyn, så att man ser var man är (ägarens önskan). */
-.disclosure[aria-expanded='true'] {
-  background: var(--color-selection-soft);
+/* Bara det man står på är gult (ägarens önskan); en utfälld förälder, t.ex. sektionen eller taket, är det bara när man står på den. */
+.panel-content [data-current] > :is(h2, h3, h4) .disclosure[aria-expanded='true'],
+.panel-content [data-current] > .instance-heading .disclosure[aria-expanded='true'] {
   color: var(--color-selection-text);
 }
 
@@ -752,7 +779,7 @@ body {
 
 .instance-body {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 /* Knapparna för att bygga till, under väggens fönster och dörrar: en rad utan rubrik (ägarens val). */
@@ -765,6 +792,45 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
   gap: 0.5rem;
+}
+
+.add-buttons {
+  position: relative;
+}
+
+.add-button-slot {
+  display: grid;
+}
+
+/* En knapp som inte går att trycka på ser avstängd ut men tar emot pekaren och tryck, så att texten om varför kan visas. */
+.add-button[aria-disabled='true'] {
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+/* Texten om varför knappen inte går att trycka på, ovanpå panelen så att inget flyttar sig (ägarens önskan). */
+.button-tip {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  display: none;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-floating);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.add-button-slot:hover .button-tip,
+.add-button:focus-visible + .button-tip,
+.button-tip[data-shown='true'] {
+  display: block;
 }
 
 .add-button {
@@ -1114,10 +1180,27 @@ body {
   padding: 0;
 }
 
+/* I mobilen står pilarna nertill ovanpå sidan, så att sidan får hela bredden (ägarens önskan). */
 @media (max-width: 48rem) {
   .page-viewer-stage {
-    gap: 0.25rem;
-    padding: 0.75rem 0.25rem;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.5rem;
+  }
+
+  .page-viewer-step {
+    position: absolute;
+    bottom: 1rem;
+    z-index: 1;
+    box-shadow: var(--shadow-floating);
+  }
+
+  .page-viewer-step:first-child {
+    left: 1rem;
+  }
+
+  .page-viewer-step:last-child {
+    right: 1rem;
   }
 }
 
@@ -1162,7 +1245,14 @@ body {
     font-size: 0.9375rem;
   }
 
+  /* I mobilen står Bygg och Ritning till höger, bredvid menyknappen (ägarens val). */
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+  }
+
   .mode-tabs {
+    margin-right: 0;
     padding: 0;
   }
 
@@ -1302,6 +1392,12 @@ body {
   border-radius: 0.25rem;
   background: var(--color-selection-soft);
   box-shadow: 0 0 0 0.375rem var(--color-selection-soft);
+}
+
+/* Inuti det gula blir hovringen en mörkare gul i stället för grå (ägarens önskan). */
+.panel-content [data-current] .disclosure:hover,
+.panel-content [data-current] .step-button:hover:not(:disabled) {
+  background: var(--color-selection-hover);
 }
 
 /* Plats för bakgrunden innanför rullytan, så att den inte klipps vid kanterna. */

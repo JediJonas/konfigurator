@@ -19,6 +19,26 @@ export function estimateTextWidth(content: string, size: Mm, isBold = false): Mm
   return content.length * size * (isBold ? AVERAGE_BOLD_CHAR_WIDTH : AVERAGE_CHAR_WIDTH);
 }
 
+/**
+ * Delar texten i rader som ryms inom bredden, vid mellanslagen. Ett ord som
+ * är längre än bredden står ensamt på sin rad.
+ */
+export function wrapText(content: string, maxWidth: Mm, size: Mm, isBold = false): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (const word of content.split(' ')) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && estimateTextWidth(candidate, size, isBold) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 export function escapeXml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }

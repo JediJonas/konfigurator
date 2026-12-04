@@ -6,7 +6,8 @@ import { PAGE_FOOTER_MM, PAGE_MARGIN_MM } from '../layout/paper';
 import { coreStrings } from '../text/strings.sv';
 import type { NameGroup, PageNumbering } from './drawingSvg';
 import { renderFooter } from './pageFurniture';
-import { escapeXml, SMALL_TEXT_SIZE_MM, svgDocument, text } from './svgElements';
+import { escapeXml, SMALL_TEXT_SIZE_MM, svgDocument, text, TEXT_SIZE_MM, wrapText } from './svgElements';
+import { layoutTable, renderTableRow } from './summaryTable';
 
 export interface OverviewContent {
   title: string;
@@ -25,7 +26,10 @@ const LINE_HEIGHT_MM = 5.5;
 const SECTION_GAP_MM = 6;
 /** Luft runt bilden av huset innanför sidans marginaler (ägarens önskan). */
 const IMAGE_INSET_MM = 20;
-const TABLE_COLUMNS_MM = [0, 12, 70, 90] as const;
+/** Luft under rubrikerna Delar och Byggordning (ägarens önskan). */
+const HEADING_GAP_MM = 2.5;
+/** Rader i råden, som har mindre text. */
+const SMALL_LINE_HEIGHT_MM = 4.5;
 
 /** Antal sidor översikten tar: bilden på en egen sida när den finns, sedan dellistan och byggordningen. */
 export function countOverviewPages(content: Pick<OverviewContent, 'overviewImage'>): number {
@@ -73,37 +77,48 @@ function renderSummarySvg(content: OverviewContent, paper: PaperFormat, numberin
   const parts: string[] = [];
   let y = isAfterImage ? PAGE_MARGIN_MM : renderHeading(content, parts);
 
+  const width = paper.width - 2 * PAGE_MARGIN_MM;
+
   y += LINE_HEIGHT_MM;
   parts.push(text({ x: left, y }, coreStrings.partListTitle, { size: 5, isBold: true }));
-  y += LINE_HEIGHT_MM + 1;
-  parts.push(renderTableRow(left, y, [...coreStrings.partListHeaders], true));
-  for (const group of content.groups) {
-    y += LINE_HEIGHT_MM;
+  y += LINE_HEIGHT_MM + HEADING_GAP_MM;
+  const rows = content.groups.map((group) => {
     const bounds = boundsOf(group.outline);
     const name = nameGroup(group) + coreStrings.mirroredNote(group.mirroredCount);
-    const row = [String(group.number), name, String(group.count), coreStrings.dimensions(boundsWidth(bounds), boundsHeight(bounds))];
-    parts.push(renderTableRow(left, y, row, false));
+    return [String(group.number), name, String(group.count), coreStrings.dimensions(boundsWidth(bounds), boundsHeight(bounds))];
+  });
+  const table = layoutTable(coreStrings.partListHeaders, rows, width);
+  parts.push(renderTableRow(table, { x: left, y, lineHeight: LINE_HEIGHT_MM }, coreStrings.partListHeaders, true).svg);
+  for (const row of rows) {
+    y += LINE_HEIGHT_MM;
+    const rendered = renderTableRow(table, { x: left, y, lineHeight: LINE_HEIGHT_MM }, row, false);
+    parts.push(rendered.svg);
+    y += (rendered.lineCount - 1) * LINE_HEIGHT_MM;
   }
 
   y += LINE_HEIGHT_MM + SECTION_GAP_MM;
   parts.push(text({ x: left, y }, coreStrings.buildOrderTitle, { size: 5, isBold: true }));
+  y += HEADING_GAP_MM;
   content.buildSteps.forEach((step, index) => {
-    y += LINE_HEIGHT_MM;
     const numbers = content.groups.filter((group) => group.buildStep === step.step).map((group) => group.number);
-    parts.push(text({ x: left, y }, `${index + 1}. ${step.label} (del ${numbers.join(', ')})`));
+    for (const line of wrapText(`${index + 1}. ${step.label} (del ${numbers.join(', ')})`, width, TEXT_SIZE_MM)) {
+      y += LINE_HEIGHT_MM;
+      parts.push(text({ x: left, y }, line));
+    }
   });
 
+  // Råden står en bit under byggordningen och bryts inom sidans marginaler (ägarens önskan).
+  y += SECTION_GAP_MM - SMALL_LINE_HEIGHT_MM;
   for (const note of content.notes) {
-    y += LINE_HEIGHT_MM;
-    parts.push(text({ x: left, y }, note, { size: SMALL_TEXT_SIZE_MM }));
+    y += SMALL_LINE_HEIGHT_MM;
+    wrapText(note, width, SMALL_TEXT_SIZE_MM).forEach((line, index) => {
+      if (index > 0) y += SMALL_LINE_HEIGHT_MM;
+      parts.push(text({ x: left, y: y + LINE_HEIGHT_MM }, line, { size: SMALL_TEXT_SIZE_MM }));
+    });
   }
-  parts.push(text({ x: left, y: y + LINE_HEIGHT_MM }, coreStrings.totalParts(totalCount(content.groups)), { size: SMALL_TEXT_SIZE_MM }));
+  parts.push(text({ x: left, y: y + 2 * LINE_HEIGHT_MM }, coreStrings.totalParts(totalCount(content.groups)), { size: SMALL_TEXT_SIZE_MM }));
   parts.push(renderFooter(paper, numbering.pageNumber, numbering.pageCount));
   return svgDocument(paper.width, paper.height, parts.join(''));
-}
-
-function renderTableRow(left: Mm, y: Mm, cells: string[], isHeader: boolean): string {
-  return cells.map((cell, index) => text({ x: left + (TABLE_COLUMNS_MM[index] ?? 0), y }, cell, { isBold: isHeader })).join('');
 }
 
 function totalCount(groups: PartGroup[]): number {

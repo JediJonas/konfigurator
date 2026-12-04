@@ -1,19 +1,15 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { findOutermostNested, findStartingOpenId, groupPanelEntries, listOpenChain } from './panelEntries';
 import { followId, useOpenInstance } from './useOpenInstance';
-import { usePanelGroup } from './usePanelGroup';
-import type { PanelGroupKey } from './usePanelGroup';
 import type { RefObject } from 'react';
 import { buildDrawingPages } from '../../core/export/drawingDocument';
 import { PAPER_FORMATS } from '../../core/layout/paper';
-import type { PaperFormat } from '../../core/layout/paper';
 import type { DesignEvaluation } from '../../core/rules/evaluateDesign';
 import { hasErrors } from '../../core/rules/validateDesign';
 import { downloadDrawingPdf } from '../export/downloadPdf';
 import type { CaptureOverview } from '../three/OverviewCapture';
 import { createDrawingRequest } from '../export/drawingRequest';
 import { useDesignStore } from '../state/designStore';
-import { FieldGroup } from './FieldGroup';
 import type { OpenPart } from './SectionSettings';
 import { SectionSettings } from './SectionSettings';
 import { findOwnerPartId } from './panelWalls';
@@ -25,15 +21,11 @@ import { isShownUnderParent } from './socketSelection';
 import { scrollHeadingToTop } from './scrollToHeading';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import type { FocusedInstance, SocketRef } from '../state/designStore';
-import { StartOver } from './StartOver';
 import { useHouseNotice } from '../state/houseNotice';
-import { NumberInput } from './NumberInput';
 import { uiStrings } from './strings.sv';
 import { waitForRedraw } from './waitForRedraw';
 import { DrawingSummary } from './DrawingSummary';
 import type { BuildStepSummary } from './drawingSummary';
-import { activeDomain, translate } from '../activeDomain';
-import { useViewSettings } from '../state/viewSettings';
 
 interface SettingsPanelProps {
   evaluation: DesignEvaluation;
@@ -45,10 +37,8 @@ interface SettingsPanelProps {
   onShowBuild?: () => void;
 }
 
-const THICKNESS_FIELD = { kind: 'number', key: 'thickness', meta: { labelKey: 'thickness', unit: 'mm', step: 0.5 }, min: 2, max: 10, defaultValue: 4 } as const;
-
 export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMode = false, drawing, onShowBuild = () => undefined }: SettingsPanelProps) {
-  const { design, paper, setThickness, setPaper, selectSocket, selectedSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore();
+  const { design, paper, selectSocket, selectedSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore();
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
   // Öppnades appen med en länk står ingen sektion öppen och inget är markerat.
@@ -56,10 +46,6 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   const [isExpanded, setIsExpanded] = useState(false);
   const [pdfState, setPdfState] = useState<'idle' | 'working' | 'failed'>('idle');
   const contentId = useId();
-  const thicknessId = useId();
-  const paperId = useId();
-  const edgeBeadId = useId();
-  const { isEdgeBeadShown, setEdgeBeadShown } = useViewSettings();
   const rootId = design.root.id;
   const canDownload = !error && !hasErrors(evaluation.violations);
   const instanceEntries = evaluation.placed.filter((entry) => entry.parentId !== undefined);
@@ -77,8 +63,6 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
     isOpenedFromLink ? undefined : findStartingOpenId(evaluation.placed),
   );
   const openInstanceId = openInstance.openId;
-  // Bara en toppnod är utfälld åt gången: en sektion, Mina hus eller Inställningar.
-  const panelGroup = usePanelGroup(openInstanceId, () => openInstance.open(undefined));
   // 3D-vyn markerar fönstret eller dörren som är öppen i panelen.
   useEffect(() => setOpenInstanceId(openInstanceId), [openInstanceId, setOpenInstanceId]);
   const openLeaf = instanceEntries.find((entry) => entry.instance.id === openInstanceId && isShownUnderParent(entry));
@@ -96,7 +80,6 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   const [knownFocusKey, setKnownFocusKey] = useState(focusKey);
   if (focusKey !== knownFocusKey) {
     setKnownFocusKey(focusKey);
-    if (focusKey) panelGroup.close();
     const focusedPart = describeFocusedPart(evaluation.placed, selectedSocket, focusedInstance);
     if (focusedPart) setStoredPart(focusedPart);
   }
@@ -143,7 +126,6 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   /** Fäller ut en vägg eller taket och markerar det i 3D-vyn, eller fäller ihop det. En sak i taget. */
   function togglePart(entry: PlacedInstance, part: OpenPart) {
     const instanceId = entry.instance.id;
-    panelGroup.close();
     setStoredPart({ instanceId, part });
     openInstance.open(instanceId);
     const wall = part.wallPartId ? entry.sockets.find((socket) => socket.ownerPartId === part.wallPartId) : undefined;
@@ -154,21 +136,13 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
 
   /** Fönster och dörrar fälls ut ett i taget; fälls ett ihop står väggen kvar öppen. */
   function toggleNested(child: PlacedInstance) {
-    panelGroup.close();
     if (!openInstance.isOpen(child.instance.id)) return openInstance.open(child.instance.id);
     if (child.parentId) openInstance.open(child.parentId);
     setStoredPart(describeNestedPart(evaluation.placed, child));
   }
 
-  /** Fäller ut Mina hus eller Inställningar och stänger sektionen och väggen som var öppen. */
-  function togglePanelGroup(key: PanelGroupKey) {
-    if (!panelGroup.isOpen(key)) selectSocket(undefined);
-    panelGroup.toggle(key);
-  }
-
   /** Går tillbaka till ett led i brödsmulan: huset fäller ihop allt, sektionen fäller ihop väggar och tak. */
   function chooseCrumb(crumb: Crumb) {
-    panelGroup.close();
     if (crumb.kind === 'house') {
       selectSocket(undefined);
       return openInstance.open(undefined);
@@ -202,7 +176,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   }
 
   return (
-    <aside className="panel" data-expanded={isExpanded} aria-label={uiStrings.settings}>
+    <aside className="panel" data-expanded={isExpanded} data-mode={isDrawingMode ? 'drawing' : 'build'} aria-label={uiStrings.settings}>
       <button type="button" className="sheet-handle" aria-expanded={isExpanded} aria-controls={contentId} onClick={() => setIsExpanded(!isExpanded)}>
         {isExpanded ? uiStrings.hideConfiguration : uiStrings.showConfiguration}
       </button>
@@ -232,8 +206,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
               onToggle={() => {
                 // Väggen som var markerad hör till den förra sektionen.
                 selectSocket(undefined);
-                panelGroup.close();
-                openInstance.toggle(entry.instance.id);
+                            openInstance.toggle(entry.instance.id);
               }}
               violations={evaluation.violations.filter((violation) => shownIds.has(violation.instanceId))}
               openPart={openPart.instanceId === entry.instance.id ? openPart.part : {}}
@@ -246,46 +219,26 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
             />
           );
         })}
-        {/* Ändras sällan, så sektionen är hopfälld från början som takets grupp. */}
-        <section className="panel-section">
-          <FieldGroup label={uiStrings.settings} headingLevel={2} isOpen={panelGroup.isOpen('settings')} onToggle={() => togglePanelGroup('settings')}>
-            <NumberInput id={thicknessId} label={uiStrings.thickness} field={THICKNESS_FIELD} value={design.material.thickness} onChange={setThickness} />
-            {activeDomain.edgeBead ? (
-              <label className="field field-checkbox" htmlFor={edgeBeadId}>
-                <input id={edgeBeadId} type="checkbox" checked={isEdgeBeadShown} onChange={(event) => setEdgeBeadShown(event.target.checked)} />
-                <span>{translate(activeDomain.edgeBead.labelKey)}</span>
-              </label>
-            ) : null}
-            <div className="field">
-              <label htmlFor={paperId}>{uiStrings.paper}</label>
-              <select id={paperId} value={paper} onChange={(event) => setPaper(event.target.value as PaperFormat['id'])}>
-                {Object.values(PAPER_FORMATS).map((format) => (
-                  <option key={format.id} value={format.id}>
-                    {format.id}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <StartOver />
-          </FieldGroup>
-        </section>
         {error ? (
           <p className="design-error" role="alert">
             {uiStrings.invalidDesign} {error}
           </p>
         ) : null}
       </div>
-      <div className="panel-actions">
-        <button type="button" className="primary-button" onClick={handleDownload} disabled={pdfState === 'working' || !canDownload}>
-          {pdfState === 'working' ? uiStrings.creatingPdf : uiStrings.downloadPdf}
-        </button>
-        {canDownload ? null : <p className="field-hint">{uiStrings.fixErrorsFirst}</p>}
-        {pdfState === 'failed' ? (
-          <p className="field-error" role="alert">
-            {uiStrings.pdfFailed}
-          </p>
-        ) : null}
-      </div>
+      {/* Ritningen laddas bara ner under fliken Ritning (ägarens val). */}
+      {isDrawingMode ? (
+        <div className="panel-actions">
+          <button type="button" className="primary-button" onClick={handleDownload} disabled={pdfState === 'working' || !canDownload}>
+            {pdfState === 'working' ? uiStrings.creatingPdf : uiStrings.downloadPdf}
+          </button>
+          {canDownload ? null : <p className="field-hint">{uiStrings.fixErrorsFirst}</p>}
+          {pdfState === 'failed' ? (
+            <p className="field-error" role="alert">
+              {uiStrings.pdfFailed}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </aside>
   );
 }
