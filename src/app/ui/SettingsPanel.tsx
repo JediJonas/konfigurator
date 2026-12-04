@@ -85,15 +85,12 @@ export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPa
     if (idChange) setStoredPart({ instanceId: followId(storedPart.instanceId, idChange), part: storedPart.part });
   }
   const contentRef = useRef<HTMLDivElement>(null);
-  // Trycker man på en vägg, ett tak eller ett fönster fälls det ut och arket fälls upp i mobilen.
+  // Trycker man på en vägg, ett tak eller ett fönster fälls det ut i panelen. Arket i mobilen fälls inte upp av sig självt (ägarens val); man visar och döljer det med knappen.
   const focusKey = focus?.key;
   const [knownFocusKey, setKnownFocusKey] = useState(focusKey);
   if (focusKey !== knownFocusKey) {
     setKnownFocusKey(focusKey);
-    if (focusKey) {
-      setIsExpanded(true);
-      panelGroup.close();
-    }
+    if (focusKey) panelGroup.close();
     const focusedPart = describeFocusedPart(evaluation.placed, selectedSocket, focusedInstance);
     if (focusedPart) setStoredPart(focusedPart);
   }
@@ -101,20 +98,40 @@ export function SettingsPanel({ evaluation, error, captureOverview }: SettingsPa
   const openPart = openLeaf ? describeNestedPart(evaluation.placed, openLeaf) : storedPart;
   const focusedInstanceId = focus?.instanceId;
   const focusedGroupKey = selectedSocket ? findOwnerPartId(evaluation.placed.find((entry) => entry.instance.id === selectedSocket.instanceId), selectedSocket.socketId) : focusedInstance?.groupKey;
+  // Är arket i mobilen nerfällt rullar panelen först när man fäller upp det, till det man tryckte på eller lade till senast.
+  const pendingScrollRef = useRef<() => void>(undefined);
+  function scrollWhenShown(scroll: () => void) {
+    const content = contentRef.current;
+    if (content && content.offsetParent === null) pendingScrollRef.current = scroll;
+    else {
+      pendingScrollRef.current = undefined;
+      scroll();
+    }
+  }
+  useEffect(() => {
+    if (!isExpanded || !pendingScrollRef.current) return;
+    const scroll = pendingScrollRef.current;
+    pendingScrollRef.current = undefined;
+    scroll();
+  }, [isExpanded]);
   useEffect(() => {
     if (!focusKey || !focusedInstanceId) return;
-    const section = contentRef.current?.querySelector(`[data-instance-id="${CSS.escape(focusedInstanceId)}"]`);
-    // Trycker man på en vägg, taket, ett fönster eller en dörr rullar panelen så att rubriken står överst.
-    const group = focusedGroupKey ? section?.querySelector(`[data-group-key="${CSS.escape(focusedGroupKey)}"]`) : undefined;
-    const heading = group ?? section;
-    if (heading) scrollHeadingToTop(heading);
+    scrollWhenShown(() => {
+      const section = contentRef.current?.querySelector(`[data-instance-id="${CSS.escape(focusedInstanceId)}"]`);
+      // Trycker man på en vägg, taket, ett fönster eller en dörr rullar panelen så att rubriken står överst.
+      const group = focusedGroupKey ? section?.querySelector(`[data-group-key="${CSS.escape(focusedGroupKey)}"]`) : undefined;
+      const heading = group ?? section;
+      if (heading) scrollHeadingToTop(heading);
+    });
   }, [focusKey, focusedInstanceId, focusedGroupKey]);
   // Ett nytt objekt, t.ex. en sektion eller ett fönster, öppnas och rullas fram så att rubriken står överst.
   const added = openInstance.added;
   useEffect(() => {
     if (!added) return;
-    const section = contentRef.current?.querySelector(`[data-instance-id="${CSS.escape(added.instanceId)}"]`);
-    if (section) scrollHeadingToTop(section);
+    scrollWhenShown(() => {
+      const section = contentRef.current?.querySelector(`[data-instance-id="${CSS.escape(added.instanceId)}"]`);
+      if (section) scrollHeadingToTop(section);
+    });
   }, [added]);
 
   /** Fäller ut en vägg eller taket och markerar det i 3D-vyn, eller fäller ihop det. En sak i taget. */
