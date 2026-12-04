@@ -68,14 +68,15 @@ export function App() {
   );
 
   const paper = useDesignStore((state) => state.paper);
+  const houseName = useDesignStore((state) => state.houseName);
   const [mode, setMode] = useState<AppMode>('build');
   const [overviewImage, setOverviewImage] = useState<OverviewImage>();
   // Sidorna räknas bara när fliken Ritning är vald, med samma underlag som PDF:en.
   const drawing = useMemo(() => {
     if (mode !== 'drawing' || result.error) return undefined;
-    const request = createDrawingRequest({ design, parts: evaluation.parts, paper: PAPER_FORMATS[paper], overviewImage });
+    const request = createDrawingRequest({ design, parts: evaluation.parts, paper: PAPER_FORMATS[paper], overviewImage, houseName });
     return { pages: buildDrawingPages(request), ...summarizeDrawing(evaluation.parts, request.overview.buildSteps) };
-  }, [mode, result.error, design, evaluation.parts, paper, overviewImage]);
+  }, [mode, result.error, design, evaluation.parts, paper, overviewImage, houseName]);
 
   /** Byter mellan Bygg och Ritning. Översiktsbilden tas innan sidorna visas, utan markering, som när PDF:en görs. */
   async function chooseMode(next: AppMode) {

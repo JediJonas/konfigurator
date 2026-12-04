@@ -160,7 +160,7 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
   - Tillbyggnad: väggarna går stumt mot värdens vägg. Regeln gäller i de yttre hörnen.
   - Regeln hör till domänens fog (`JointStyle`, `buttJoint` i `joints.ts`), inte till varje taktyp: en vägg räknas som sned när takets undersida lutar längs den.
 
-- `core/export` gör en SVG per sida i millimeter (översikt först, sedan delarna). Bilden av huset fyller första sidan, och dellistan, byggordningen och råden står på sidan efter (ägarens önskan, `renderOverviewPages`). Bilden tas från samma vinkel som 3D-vyn under Bygg, utan bakgrund, fat och golv, och beskärs tätt runt huset (`OverviewCapture`, `VIEWER_FLOOR_FLAG`). Appen gör PDF av dem med jsPDF och svg2pdf, som laddas först när någon laddar ner.
+- `core/export` gör en SVG per sida i millimeter (översikt först, sedan delarna). Rubriken är domänens namn och husets namn när det har ett, t.ex. "Pepparkakshus · Norrgården" (ägarens önskan, `composeDrawingTitle`). Bilden av huset fyller första sidan, och dellistan, byggordningen och råden står på sidan efter (ägarens önskan, `renderOverviewPages`). Bilden tas från samma vinkel som 3D-vyn under Bygg, utan bakgrund, fat och golv, och beskärs tätt runt huset (`OverviewCapture`, `VIEWER_FLOOR_FLAG`). Appen gör PDF av dem med jsPDF och svg2pdf, som laddas först när någon laddar ner.
 - Delar med samma form ritas en gång med "skär N st", oavsett var konturen börjar. En del som är spegelvänd mot en annan, t.ex. tillbyggnadens takhalvor efter rännan, ritas också en gång med "varav N spegelvänd". Delar större än en sida delas i bitar med 10 mm överlappning, streckade skarvlinjer och kryss.
 - Varje sida har en 10 cm kontrollinjal. Kontrollera skalan genom att mäta den efter ändringar i exporten.
 

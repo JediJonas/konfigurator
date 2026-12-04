@@ -182,13 +182,15 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
     openInstance.open(crumb.instanceId);
   }
 
+  const houseName = useDesignStore((state) => state.houseName);
+
   async function handleDownload() {
     setPdfState('working');
     try {
       // Den valda väggen visas i en annan färg och ska inte synas i ritningens översiktsbild.
       selectSocket(undefined);
       await waitForRedraw();
-      const request = createDrawingRequest({ design, parts: evaluation.parts, paper: PAPER_FORMATS[paper], overviewImage: captureOverview.current?.() });
+      const request = createDrawingRequest({ design, parts: evaluation.parts, paper: PAPER_FORMATS[paper], overviewImage: captureOverview.current?.(), houseName });
       await downloadDrawingPdf(buildDrawingPages(request), PAPER_FORMATS[paper], uiStrings.pdfFileName);
       setPdfState('idle');
     } catch (pdfError) {
