@@ -15,7 +15,7 @@ import { SectionSettings } from './SectionSettings';
 import { findOwnerPartId } from './panelWalls';
 import { Breadcrumb } from './Breadcrumb';
 import type { Crumb } from './panelBreadcrumb';
-import { listCrumbs, placeOf } from './panelBreadcrumb';
+import { isCurrentCrumb, isCurrentPlace, listCrumbs, placeOf } from './panelBreadcrumb';
 import { selectCurrentItem, useCurrentItemFrame } from './currentItemFrame';
 import { isShownUnderParent } from './socketSelection';
 import { scrollHeadingToTop } from './scrollToHeading';
@@ -204,13 +204,21 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
               isRemovable={entry.parentId !== rootId}
               isOpen={isOpen}
               onToggle={() => {
+                // Står man på något i sektionen väljer ett tryck på rubriken sektionen; nästa tryck fäller ihop den (ägarens önskan).
+                if (isOpen && !isCurrentCrumb(crumbs, entry.instance.id)) return chooseCrumb({ kind: 'instance', instanceId: entry.instance.id });
                 // Väggen som var markerad hör till den förra sektionen.
                 selectSocket(undefined);
-                            openInstance.toggle(entry.instance.id);
+                openInstance.toggle(entry.instance.id);
               }}
               violations={evaluation.violations.filter((violation) => shownIds.has(violation.instanceId))}
               openPart={openPart.instanceId === entry.instance.id ? openPart.part : {}}
-              onTogglePart={(part) => togglePart(entry, part)}
+              onTogglePart={(part) => {
+                // Står man på ett fönster eller en kupa väljer ett tryck på väggen eller Tak den, i stället för att fälla ihop den.
+                const isClosing = !part.wallPartId && !part.groupKey;
+                const isOwnPartOpen = openPart.instanceId === entry.instance.id;
+                if (isClosing && isOwnPartOpen && !isCurrentPlace(crumbs)) return togglePart(entry, openPart.part);
+                togglePart(entry, part);
+              }}
               isNestedOpen={(instanceId) => openChain.has(instanceId)}
               onToggleNested={(instanceId) => {
                 const child = nested.find((candidate) => candidate.instance.id === instanceId);

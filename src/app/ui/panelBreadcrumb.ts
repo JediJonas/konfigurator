@@ -53,3 +53,14 @@ function labelKeyOfPlace(section: PlacedInstance, place: OpenPlace): string | un
   if (!place.wallPartId) return undefined;
   return section.sockets.find((socket) => socket.ownerPartId === place.wallPartId && !socket.paramGroupKey)?.labelKey;
 }
+
+/** Om brödsmulans sista led är objektet, alltså det man står på. */
+export function isCurrentCrumb(crumbs: Crumb[], instanceId: string): boolean {
+  const last = crumbs[crumbs.length - 1];
+  return last?.kind === 'instance' && last.instanceId === instanceId;
+}
+
+/** Om man står på en vägg eller taket och inte på något som sitter där. */
+export function isCurrentPlace(crumbs: Crumb[]): boolean {
+  return crumbs[crumbs.length - 1]?.kind === 'place';
+}
