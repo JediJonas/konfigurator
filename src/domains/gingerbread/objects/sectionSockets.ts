@@ -9,6 +9,7 @@ import type { Mm, Vec2, Vec3 } from '../../../core/geometry/vector';
 import { dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
 import type { Instance } from '../../../core/model/design';
 import type { Modifier } from '../../../core/model/modifier';
+import { CLEARANCE_MM } from './clearance';
 import type { BuildContext, PartParam, Socket } from '../../../core/model/objectType';
 import { WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
 import { isExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstWall } from './sectionGeometry';
@@ -29,7 +30,7 @@ const OPENING_OVERCUT_MM = 1;
  * tak, runt öppningen (ägarens önskan). Tillbyggnaden får då en kant att
  * fästas mot med glasyr, i stället för att bara möta väggens snittyta.
  */
-export const OPENING_INSET_MM = 10;
+export const OPENING_INSET_MM = CLEARANCE_MM;
 /** En sektion bredvid ska ha kontakt med väggen minst så många tjocklekar, så att hörnen står mot något. */
 const MIN_CONTACT_THICKNESSES = 1;
 /** En vägg räknas som högre än värdens vägg när den når över den med mer än så. */

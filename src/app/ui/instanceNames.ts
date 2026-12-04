@@ -1,5 +1,5 @@
 import type { Instance } from '../../core/model/design';
-import { readShownNumber } from '../../core/model/instanceNumbering';
+import { nameNumbered } from '../../core/model/instanceNumbering';
 import { findInstance } from '../../core/model/instanceTree';
 import { activeDomain, translate } from '../activeDomain';
 
@@ -13,6 +13,5 @@ export function nameInstance(root: Instance, instanceId: string): string {
   if (!instance) return instanceId;
   const objectType = activeDomain.objectTypes.find((candidate) => candidate.id === instance.type);
   const label = objectType ? translate(objectType.labelKey) : instance.type;
-  const number = readShownNumber(instanceId);
-  return number === undefined ? label : `${label} ${number}`;
+  return nameNumbered(label, instanceId);
 }

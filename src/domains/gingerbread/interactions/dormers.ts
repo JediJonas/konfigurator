@@ -1,8 +1,12 @@
-import { overlapArea } from '../../../core/geometry/clipping';
-import { transformPoint } from '../../../core/geometry/matrix';
-import type { Vec3 } from '../../../core/geometry/vector';
-import { dot3, subtract3, vec3 } from '../../../core/geometry/vector';
+import type { ShapeWithHoles } from '../../../core/geometry/clipping';
+import { addRegion, overlapArea } from '../../../core/geometry/clipping';
+import type { Matrix4 } from '../../../core/geometry/matrix';
+import { boundsOf } from '../../../core/geometry/polygon';
+import { invertRigidMatrix, transformPoint } from '../../../core/geometry/matrix';
+import type { Vec2, Vec3 } from '../../../core/geometry/vector';
+import { dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
 import type { Part } from '../../../core/model/part';
+import { isPieceOf } from '../../../core/model/part';
 import type { InteractionConflict, InteractionResolver } from '../../../core/pipeline/interaction';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
 import { regionOnPart, regionThroughPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
@@ -11,6 +15,8 @@ import { DORMER_TYPE_ID } from '../objects/dormer/dormer';
 import type { DormerParams } from '../objects/dormer/dormerParams';
 import type { DormerHalfSpace } from '../objects/dormer/dormerShape';
 import { describeDormer, dormerBody, meetingDistance } from '../objects/dormer/dormerShape';
+import { DORMER_FRONT_ID } from '../objects/dormer/dormerSockets';
+import { BRIDGE_OVERLAP_MM, flushBridge, isFlushWithWall, wallBelowId } from '../objects/dormer/flushDormer';
 import { SECTION_TYPE_ID } from '../objects/section';
 import { ROOF_SURFACE } from '../socketKinds';
 import { isTrimmedAwayFrom } from './trimmedAway';
@@ -38,16 +44,54 @@ export const dormerResolver: InteractionResolver = {
       const outward = horizontalOutward(socket.frame.normal);
       const belowRoofTop = (depth: number): WorldHalfSpace => ({ normal: socket.frame.normal, offset: dot3(socket.frame.normal, socket.frame.origin), depth });
       const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
-      return current.flatMap((part) => {
+      const trimmed = current.flatMap((part) => {
         if (part.sourceInstanceId !== entry.instance.id) return [part];
         // Väggarna kapas längs utsidan, så att de står på takytan där de syns.
         const regions = isUpright(part) ? [regionOnPart(part, [belowRoofTop(part.thickness)])] : [...roofRegions(part, slabs, { walls, outward }), beyondHost(part, walls, outward)];
         const clipped = removeRegionsFromPart(part, regions, reachOutward);
         return clipped ? [clipped] : [];
       });
+      return mergeFrontIntoWall(entry, trimmed);
     }, [...parts]),
   listConflicts: (placed) => placed.flatMap((entry) => findRoofConflicts(placed, entry)),
 };
+
+/**
+ * En kupa i liv med väggen (`flushDormer.ts`): framväggen och bryggan ner
+ * till väggens överkant slås ihop med väggen till en bit, med framväggens
+ * fönsterhål. Når bryggan inte väggen står framväggen kvar för sig, och regeln om väggen under kupan säger till.
+ */
+function mergeFrontIntoWall(entry: PlacedInstance, parts: Part[]): Part[] {
+  const params = entry.params as DormerParams;
+  const wallId = wallBelowId(entry.context);
+  const front = parts.find((part) => part.id === `${entry.instance.id}/${DORMER_FRONT_ID}`);
+  if (!wallId || !front || !isFlushWithWall(params, entry.context)) return parts;
+  const bridge = flushBridge(params, describeDormer(params, entry.context, false)).map((point) => transformPoint(entry.matrix, point));
+  const wall = parts.find((part) => isPieceOf(part, wallId) && overlapArea(onPart(part, bridge), part.outline) > 0);
+  if (!wall) return parts;
+  const toWall = invertRigidMatrix(wall.transform);
+  const frontToWall = (points: readonly Vec2[]) => points.map((point) => flatten(toWall, transformPoint(front.transform, vec3(point.x, point.y, 0))));
+  const frontOutline = frontToWall(front.outline);
+  const frontBounds = boundsOf(frontOutline);
+  // Framväggens nederkant ligger på bryggans överkant; en remsa över skarven gör dem till en bit.
+  const seam = [vec2(frontBounds.minX, frontBounds.minY - BRIDGE_OVERLAP_MM), vec2(frontBounds.maxX, frontBounds.minY - BRIDGE_OVERLAP_MM), vec2(frontBounds.maxX, frontBounds.minY + BRIDGE_OVERLAP_MM), vec2(frontBounds.minX, frontBounds.minY + BRIDGE_OVERLAP_MM)];
+  // Bryggan når in i väggen och remsan in i bryggan, så att varje steg ger en bit.
+  const start: ShapeWithHoles = { outline: [...wall.outline], holes: wall.holes.map((hole) => [...hole]) };
+  const merged = [onPart(wall, bridge), seam, frontOutline].reduce((shape, region) => addRegion(shape, region), start);
+  const joined: Part = { ...wall, outline: merged.outline, holes: [...merged.holes, ...front.holes.map(frontToWall)], mergedPartIds: [...(wall.mergedPartIds ?? []), front.id] };
+  return parts.flatMap((part) => (part === front ? [] : part === wall ? [joined] : [part]));
+}
+
+/** En punkt i världen i delens plan, i delens egna koordinater. */
+function flatten(toPart: Matrix4, point: Vec3): Vec2 {
+  const local = transformPoint(toPart, point);
+  return vec2(local.x, local.y);
+}
+
+function onPart(part: Part, points: readonly Vec3[]): Vec2[] {
+  const toPart = invertRigidMatrix(part.transform);
+  return points.map((point) => flatten(toPart, point));
+}
 
 /** Sektionen som kupan står på. */
 function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): PlacedInstance | undefined {

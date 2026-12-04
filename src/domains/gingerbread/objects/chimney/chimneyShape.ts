@@ -4,9 +4,10 @@ import { vec2, vec3 } from '../../../../core/geometry/vector';
 import type { PartDraft } from '../uprightPart';
 import { planeMatrix, rectangle } from '../uprightPart';
 import type { ChimneyParams } from './chimneyParams';
+import { CLEARANCE_MM } from '../clearance';
 
-/** Så mycket helt tak som behövs runt skorstenen, mot takets kanter, nocken och andra objekt (som runt fönstret i en takkupa). */
-export const CHIMNEY_MARGIN_MM = 5;
+/** Så mycket helt tak som behövs runt skorstenen, mot takets kanter, nocken och andra objekt (som runt fönster, `CLEARANCE_MM`). */
+export const CHIMNEY_MARGIN_MM = CLEARANCE_MM;
 
 const UP = vec3(0, 1, 0);
 

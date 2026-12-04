@@ -40,9 +40,17 @@ const roofField = { groupKey: ROOF_GROUP_KEY, isInherited: true } as const;
  */
 export const MAX_WALL_HEIGHT_MM = 400;
 
+/**
+ * Minsta djup för en sektion (ägarens önskan: kortare tillbyggnader än 60 mm).
+ * Långväggarna blir djupet minus tjockleken, 16 mm vid 20 mm, vilket går att
+ * skära och hantera. Under ungefär 12 mm slås kristyrens kanter i väggarnas
+ * ändar ihop (`ICING_MERGE_DISTANCE_MM`), och vid 4 mm försvinner långväggarna.
+ */
+export const MIN_SECTION_DEPTH_MM = 20;
+
 export const sectionParams = z.object({
   width: z.number().min(60).max(400).default(140).meta({ labelKey: 'param.width', unit: 'mm', step: 5 }),
-  depth: z.number().min(60).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5 }),
+  depth: z.number().min(MIN_SECTION_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5 }),
   wallHeight: z.number().min(40).max(MAX_WALL_HEIGHT_MM).default(100).meta({ labelKey: 'param.wallHeight', unit: 'mm', step: 5 }),
   roof: z
     .enum(ROOF_TYPES)

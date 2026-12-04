@@ -127,7 +127,7 @@ Reglerna är data i domänpaketet, inte kod i UI:t. Samma regler används för a
 | `requires` | Trappa kräver en dörr på samma vägg. Fönsterlucka kräver ett fönster som förälder. |
 | `excludes` | Takkupa går inte på platt tak eller tornspira. |
 | `maxCount` | Högst en dörr per vägg. |
-| `minClearance` | Minst 15 mm material mellan hål och mot kanter. |
+| `minClearance` | Minst 10 mm material mellan hål och mot kanter. |
 | `noOverlap` | Objekt i samma kopplingspunkt får inte överlappa. |
 | `paramConstraint` | Tillbyggnadens vägghöjd får inte vara högre än huvudhusets. |
 
@@ -192,7 +192,7 @@ Delar (platta polygoner i mm + placering i 3D)
 
 ### Specialfall
 - **Skorsten:** nederkanten snedskärs mot takplanet den står på.
-- **Takkupa:** en liten sektion på en takyta; tar upp hål i takbiten och har egna väggar och tak som klipps mot huvudtaket.
+- **Takkupa:** en liten sektion på en takyta; tar upp hål i takbiten och har egna väggar och tak som klipps mot huvudtaket. Flyttad ända ut till takfoten står den i liv med väggen under (frontespis): framväggen blir en bit med väggen och taket tas bort framför den.
 
 ### Uppskattning
 - Degmängd i gram och antal satser av ett grundrecept, inklusive spill.

@@ -8,6 +8,7 @@ import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { proposeChild } from '../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { DORMER_WALL } from '../../src/domains/gingerbread/socketKinds';
+import { simpleHousePreset } from '../../src/domains/gingerbread/presets/simpleHouse';
 import { dormerOn } from './dormerFixtures';
 import { designWithExtensions } from './extensionFixtures';
 import { partById } from './roofFixtures';
@@ -20,6 +21,18 @@ function windowOn(params: Record<string, unknown>, id = 'F1'): Instance {
 
 function dormerWith(...windows: Instance[]): Design {
   return designWithExtensions({ ...dormerOn('roof-right'), children: windows });
+}
+
+/**
+ * Mallens stora hus med en kupa vars framvägg är 35 mm hög, så att ett fönster
+ * med 10 mm hel vägg runt sig ryms; kupan i det lilla testhuset är för låg.
+ */
+function houseWithTallDormer(windows: Instance[] = [], children: Instance[] = []): Design {
+  const design = simpleHousePreset.create();
+  const host = design.root.children[0];
+  if (!host) throw new Error('Mallen saknar sektion');
+  host.children = [...children, { ...dormerOn('roof-right', { wallHeight: 35 }), children: windows }];
+  return design;
 }
 
 function errorKeys(design: Design, instanceId: string): string[] {
@@ -51,12 +64,14 @@ describe('fönster i takkupans framvägg', () => {
     expect(partById(parts, 'K1/gable-front').holes).toHaveLength(1);
   });
 
-  it('behöver 5 mm hel vägg runt sig i kupan', () => {
-    expect(errorKeys(dormerWith(windowOn({ width: 15, height: 15, sillHeight: 5 })), 'F1')).toEqual([]);
-    // Kanten följer fönstrets hörn: med överkanten vid 25 mm är hörnet 5,3 mm från gaveln (väggen är 40 − |x| mm hög), vid 30 mm bara 1,8 mm.
-    expect(errorKeys(dormerWith(windowOn({ width: 15, height: 20, sillHeight: 5 })), 'F1')).toEqual([]);
-    expect(errorKeys(dormerWith(windowOn({ width: 15, height: 25, sillHeight: 5 })), 'F1')).toContain('rule.windowOnWall');
-    expect(errorKeys(dormerWith(windowOn({ width: 35, height: 15, sillHeight: 5 })), 'F1')).toContain('rule.windowOnWall');
+  it('behöver 10 mm hel vägg runt sig i kupan, som i husets väggar', () => {
+    const withWindow = (params: Record<string, unknown>) => houseWithTallDormer([windowOn(params)]);
+    expect(errorKeys(withWindow({ width: 15, height: 15, sillHeight: 10 }), 'F1')).toEqual([]);
+    expect(errorKeys(withWindow({ width: 15, height: 15, sillHeight: 5 }), 'F1')).toContain('rule.windowOnWall');
+    // Framväggen är 35 mm hög vid hörnen: överkanten får vara högst 25 mm där.
+    expect(errorKeys(withWindow({ width: 20, height: 20, sillHeight: 10 }), 'F1')).toEqual([]);
+    expect(errorKeys(withWindow({ width: 15, height: 25, sillHeight: 10 }), 'F1')).toContain('rule.windowOnWall');
+    expect(errorKeys(withWindow({ width: 25, height: 15, sillHeight: 10 }), 'F1')).toContain('rule.windowOnWall');
   });
 
   it('kan inte få en dörr eller en tillbyggnad', () => {
@@ -69,7 +84,7 @@ describe('fönster i takkupans framvägg', () => {
 
   it('föreslår ett fönster som ryms i framväggen, med husets form men mindre', () => {
     const houseWindow: Instance = { id: 'F9', type: 'gb.window', params: { width: 30, height: 40, sillHeight: 30, shape: 'arch', mullions: 'four', hasShutters: false }, attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
-    const design = designWithExtensions(houseWindow, dormerOn('roof-right'));
+    const design = houseWithTallDormer([], [houseWindow]);
     const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'K1', socketId: 'gable-front', objectTypeId: 'gb.window' });
     expect(proposal.violations).toEqual([]);
     expect(proposal.instance.params).toMatchObject({ shape: 'arch', mullions: 'four' });
@@ -79,7 +94,7 @@ describe('fönster i takkupans framvägg', () => {
 
 describe('ny takkupa', () => {
   it('får ett fönster direkt när det ryms', () => {
-    const design = addProposedChild(designWithExtensions(), gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', objectTypeId: 'gb.dormer' });
+    const design = addProposedChild(simpleHousePreset.create(), gingerbreadDomain, { parentId: 'S1', socketId: 'roof-right', objectTypeId: 'gb.dormer' });
     const dormer = findDormer(design);
     expect(dormer?.children.map((child) => [child.type, child.attachment?.socketId])).toEqual([['gb.window', 'gable-front']]);
     expect(evaluateDesign(design, gingerbreadDomain, keyAsLabel).violations.filter((violation) => violation.level === 'error')).toEqual([]);
@@ -87,12 +102,12 @@ describe('ny takkupa', () => {
 
   it('får fönstret från förra kupan, med samma storlek, form och spröjs, före husets fönster', () => {
     const houseWindow: Instance = { id: 'F9', type: 'gb.window', params: { width: 30, height: 40, sillHeight: 30, shape: 'arch', mullions: 'four', hasShutters: false }, attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
-    const dormerWindow = windowOn({ width: 15, height: 15, sillHeight: 5, shape: 'pointed', mullions: 'two' }, 'K1:F1');
-    const design = designWithExtensions(houseWindow, { ...dormerOn('roof-right', {}, 0, 'K1'), children: [dormerWindow] });
+    const dormerWindow = windowOn({ width: 15, height: 15, sillHeight: 10, shape: 'pointed', mullions: 'two' }, 'K1:F1');
+    const design = houseWithTallDormer([dormerWindow], [houseWindow]);
     const added = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-left', objectTypeId: 'gb.dormer' });
     const dormers = added.root.children.find((child) => child.id === 'S1')?.children.filter((child) => child.type === 'gb.dormer') ?? [];
     expect(dormers).toHaveLength(2);
-    expect(dormers[1]?.children[0]?.params).toMatchObject({ width: 15, height: 15, sillHeight: 5, shape: 'pointed', mullions: 'two' });
+    expect(dormers[1]?.children[0]?.params).toMatchObject({ width: 15, height: 15, sillHeight: 10, shape: 'pointed', mullions: 'two' });
   });
 
   it('läggs till utan fönster när inget fönster ryms', () => {

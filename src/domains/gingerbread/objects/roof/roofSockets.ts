@@ -1,9 +1,9 @@
 import { transformPoint } from '../../../../core/geometry/matrix';
 import { boundsOf } from '../../../../core/geometry/polygon';
 import type { Vec3 } from '../../../../core/geometry/vector';
-import { subtract3, vec2, vec3 } from '../../../../core/geometry/vector';
+import { cross3, dot3, length3, subtract3, vec2, vec3 } from '../../../../core/geometry/vector';
 import type { Instance } from '../../../../core/model/design';
-import type { BuildContext, Socket } from '../../../../core/model/objectType';
+import type { BuildContext, Frame3, Socket } from '../../../../core/model/objectType';
 import { ROOF_SURFACE } from '../../socketKinds';
 import { isExtension, roofContext } from '../sectionGeometry';
 import type { SectionParams } from '../sectionParams';
@@ -52,22 +52,39 @@ function wallBelowPartIds(instance: Instance, draft: PartDraft, facing: WallSide
 
 function roofFaceSocket(instance: Instance, draft: PartDraft, thickness: number, sides: readonly WallSide[]): Socket {
   const facing = findFacingWall(draft, sides);
+  const wallBelow = wallBelowPartIds(instance, draft, facing);
   const bounds = boundsOf(draft.outline);
   const middle = (bounds.minX + bounds.maxX) / 2;
   const at = (x: number, y: number, z: number) => transformPoint(draft.transform, vec3(x, y, z));
   const origin = at(middle, bounds.minY, thickness);
   const along = subtract3(at(middle + 1, bounds.minY, thickness), origin);
   const normal = subtract3(at(middle, bounds.minY, thickness + 1), origin);
+  const frame = { origin, u: vec3(-along.x, -along.y, -along.z), normal };
   return {
     id: draft.id,
     kind: ROOF_SURFACE,
     labelKey: faceLabelKey(draft, facing, sides),
-    frame: { origin, u: vec3(-along.x, -along.y, -along.z), normal },
+    frame,
     bounds: draft.outline.map((point) => vec2(middle - point.x, point.y - bounds.minY)),
     ownerPartId: `${instance.id}/${draft.id}`,
     paramGroupKey: ROOF_GROUP_KEY,
-    alternativePartIds: wallBelowPartIds(instance, draft, facing),
+    alternativePartIds: wallBelow,
+    supportEdgeV: wallBelow && facing ? measureWallEdgeV(frame, facing) : undefined,
   };
+}
+
+/**
+ * Hur långt uppför takfallet, från takfoten, ovansidan ligger rakt ovanför
+ * väggens utsida, så att en takkupa kan stå i liv med väggen. Det är
+ * takutsprånget mätt längs lutningen, men räknat ur takfallets läge så att det
+ * stämmer för alla taktyper och även när takfoten slutar ovanpå väggen.
+ */
+function measureWallEdgeV(frame: Frame3, facing: WallSide): number {
+  const { outward } = uprightDirections(facing);
+  const upSlope = cross3(frame.u, frame.normal);
+  const outside = dot3(subtract3(frame.origin, vec3(facing.outerStart.x, 0, facing.outerStart.y)), outward);
+  const inwardPerV = -dot3(upSlope, outward) / length3(upSlope);
+  return outside / inwardPerV;
 }
 
 /**

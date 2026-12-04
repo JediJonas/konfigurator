@@ -118,19 +118,19 @@ export const gingerbreadStrings: Record<string, string> = {
   'rule.sectionsOverlap': 'Sektionen går in i en annan sektion. Flytta den eller gör den mindre.',
   'rule.openingUpright': 'Fönster och dörrar sitter rakt i väggen och kan inte vridas.',
   'rule.windowOnWall':
-    'Fönstret behöver 15 mm hel vägg runt sig, och luckorna behöver vägg att ligga mot. Flytta det, gör det mindre eller håll det borta från kanter, andra öppningar och väggar där andra sektioner möts.',
+    'Fönstret behöver 10 mm hel vägg runt sig, och luckorna behöver vägg att ligga mot. Flytta det, gör det mindre eller håll det borta från kanter, andra öppningar och väggar där andra sektioner möts.',
   'rule.windowPanesTooSmall': 'Rutorna är för små. Varje ruta måste vara minst 5 mm bred och hög, lika mycket som spröjsen. Gör fönstret större eller välj färre rutor.',
   'rule.doorOnWall':
-    'Dörren behöver 15 mm hel vägg på sidorna och ovanför. Flytta den, gör den mindre eller håll den borta från kanter, andra öppningar och väggar där andra sektioner möts.',
+    'Dörren behöver 10 mm hel vägg på sidorna och ovanför. Flytta den, gör den mindre eller håll den borta från kanter, andra öppningar och väggar där andra sektioner möts.',
   'rule.oneDoorPerWall': 'Det får bara finnas en dörr på varje vägg.',
   'rule.dormerUpright': 'En takkupa står rakt på takfallet och kan inte vridas.',
   'rule.dormerOnRoof':
-    'Takkupan behöver 15 mm helt tak runt sig och måste ligga under nocken. Flytta den, gör den mindre eller håll den borta från takets kanter, nocken och andra kupor.',
+    'Takkupan behöver 10 mm helt tak runt sig och måste ligga under nocken. Med avståndet 0 från takfoten står den i liv med väggen och måste rymmas på väggen. Flytta den, gör den mindre eller håll den borta från takets kanter, nocken och andra kupor.',
   'rule.dormerRoofTooSteep': 'Kupans pulpettak måste luta mindre än husets tak, annars möter det aldrig husets tak. Minska kupans taklutning.',
   'rule.dormerMeetsRoof': 'Takkupan går in i ett annat tak, t.ex. en tillbyggnads eller en annan kupas. Flytta den eller gör den mindre.',
   'rule.chimneyUpright': 'En skorsten står rakt upp på takfallet och kan inte vridas.',
   'rule.chimneyOnRoof':
-    'Skorstenen behöver 5 mm helt tak runt sig och måste ligga under nocken. Mot en vägg får den inte täcka ett fönster eller en dörr. Flytta den eller gör den mindre.',
+    'Skorstenen behöver 10 mm helt tak runt sig och måste ligga under nocken. Mot en vägg får den inte täcka ett fönster eller en dörr. Flytta den eller gör den mindre.',
   'rule.chimneyOnWallAtEave': 'Skorstenen ryms inte på takfallet här. Mot väggen står den med avståndet 0 från takfoten. Flytta den eller gör den mindre.',
   'rule.chimneyOverWalls': 'Skorstenen står på takutsprånget. Den får bara stå ovanför väggarna; flytta den längre in på taket.',
   'rule.chimneyWithinWall': 'Mot väggen får skorstenen inte gå förbi väggens hörn. Flytta den närmare väggens mitt eller gör den smalare.',

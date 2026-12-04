@@ -49,6 +49,12 @@ export interface Socket {
    * flyttas dit, på samma sätt som mellan punkterna på samma del.
    */
   alternativePartIds?: string[];
+  /**
+   * Där punktens yta går rakt ovanför utsidan av delen under den (den första i
+   * `alternativePartIds`), som v, t.ex. var takfallets ovansida ligger rakt
+   * ovanför väggens utsida. Ett objekt kan ställa sig i liv med den delen där.
+   */
+  supportEdgeV?: Mm;
 }
 
 /**

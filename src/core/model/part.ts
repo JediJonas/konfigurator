@@ -57,6 +57,11 @@ export interface Part {
    * förrän samverkan har körts, så regler som mäter delen väntar till dess.
    */
   isAwaitingTrim?: boolean;
+  /**
+   * Delar som samverkan har slagit ihop med denna till en bit, t.ex. en takkupas
+   * framvägg som står i liv med väggen under. Det som satt på dem sitter nu på denna.
+   */
+  mergedPartIds?: string[];
 }
 
 /**
@@ -65,7 +70,7 @@ export interface Part {
  */
 export const PART_PIECE_SEPARATOR = '~';
 
-/** Sant när delen är `partId` eller en bit av den. */
+/** Sant när delen är `partId`, en bit av den eller en del som den har slagits ihop med (`mergedPartIds`). */
 export function isPieceOf(part: Part, partId: string): boolean {
-  return part.id === partId || part.id.startsWith(`${partId}${PART_PIECE_SEPARATOR}`);
+  return part.id === partId || part.id.startsWith(`${partId}${PART_PIECE_SEPARATOR}`) || (part.mergedPartIds?.includes(partId) ?? false);
 }
