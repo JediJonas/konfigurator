@@ -34,7 +34,7 @@ export function listDrawingGroups(request: Pick<DrawingRequest, 'parts' | 'place
 /** Hela ritningen som en SVG per sida i skala 1:1: översikt först (bilden och dellistan), sedan delarna. */
 export function buildDrawingPages(request: DrawingRequest): string[] {
   const { groups, nameGroup } = listDrawingGroups(request);
-  const partPages = layoutPartPages(groups, request.paper, (group, maxWidth) => measureLabel(group, nameGroup, maxWidth));
+  const partPages = layoutPartPages(groups, request.paper, (group, maxWidth, tile) => measureLabel(group, nameGroup, maxWidth, tile));
   const overviewPageCount = countOverviewPages(request.overview);
   const pageCount = partPages.length + overviewPageCount;
   const overview = renderOverviewPages({ ...request.overview, groups }, request.paper, pageCount, nameGroup);

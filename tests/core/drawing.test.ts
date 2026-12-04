@@ -139,6 +139,38 @@ describe('sidindelning', () => {
     expect(first.tile.joinLines.length).toBeGreaterThan(0);
   });
 
+  it('lägger låga bitar av en stor del och små delar på samma sida', () => {
+    const pages = layoutPartPages(groupIdenticalParts([rectanglePart('a', 300, 60), rectanglePart('b', 50, 40)]), a4);
+    expect(pages).toHaveLength(1);
+    expect(pages.flatMap((page) => page.shapes).filter((shape) => shape.tile && shape.labelAt)).toHaveLength(2);
+  });
+
+  it('klipper en bit till det som är kvar av delen, så att resten av sidan kan användas', () => {
+    const area = drawableArea(a4);
+    const pages = layoutPartPages(groupIdenticalParts([rectanglePart('a', 300, 60)]), a4);
+    const clips = pages.flatMap((page) => page.shapes).map((shape) => shape.tile?.clip);
+    expect(clips.map((clip) => clip?.width)).toEqual([area.width, 300 - (area.width - TILE_OVERLAP_MM)]);
+    expect(clips.every((clip) => clip?.height === 60)).toBe(true);
+  });
+
+  it('lägger delarna i nummerordning, även när en senare del skulle rymmas på en tidigare sida', () => {
+    const groups = groupIdenticalParts([rectanglePart('a', 300, 120), rectanglePart('b', 300, 80), rectanglePart('c', 40, 30)]);
+    const numbers = layoutPartPages(groups, a4).flatMap((page) => page.shapes.map((shape) => shape.group.number));
+    expect(numbers).toEqual([...numbers].sort((x, y) => x - y));
+  });
+
+  it('ställer bitarna av en del i ordning', () => {
+    const groups = groupIdenticalParts([rectanglePart('a', 80, 140), rectanglePart('b', 290, 140), rectanglePart('c', 60, 100)]);
+    const tiles = layoutPartPages(groups, a4).flatMap((page) => page.shapes.filter((shape) => shape.tile).map((shape) => shape.tile?.index));
+    expect(tiles).toEqual([1, 2]);
+  });
+
+  it('har bara en bit utan etikett per sida, eftersom sidfoten bara rymmer en', () => {
+    const pages = layoutPartPages(groupIdenticalParts([rectanglePart('a', 90, 252), rectanglePart('b', 91, 252)]), a4);
+    expect(pages).toHaveLength(2);
+    expect(pages.every((page) => page.shapes.filter((shape) => shape.tile && !shape.labelAt).length === 1)).toBe(true);
+  });
+
   it('ritar delarna i skala 1:1', () => {
     const pages = layoutPartPages(groupIdenticalParts([rectanglePart('a', 123, 45)]), a4);
     const xs = pages[0]?.shapes[0]?.outline.map((p) => p.x) ?? [];

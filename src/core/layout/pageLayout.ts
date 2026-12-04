@@ -4,9 +4,11 @@ import type { Mm, Vec2 } from '../geometry/vector';
 import type { PartGroup } from './partGroups';
 import type { PaperFormat, Rect } from './paper';
 import { drawableArea } from './paper';
+import type { Tile, TilePosition } from './partTiles';
+import { countTilesAlong, cutIntoTiles, listJoinLines } from './partTiles';
 
-/** Överlappning mellan sidor när en del är större än en sida, SPEC.md avsnitt 9. */
-export const TILE_OVERLAP_MM = 10;
+export { TILE_OVERLAP_MM } from './partTiles';
+
 /** Plats ovanför varje del för nummer, namn och antal, när namnet ryms på en rad. */
 export const LABEL_BLOCK_MM = 12;
 /**
@@ -23,7 +25,7 @@ export interface PlacedShape {
   outline: Polygon;
   holes: Polygon[];
   isRotated: boolean;
-  /** Var etiketten börjar. Saknas för bitar av stora delar; de har etiketten i sidfoten. */
+  /** Var etiketten börjar. Saknas för en bit som fyller sidans höjd; den har etiketten i sidfoten. */
   labelAt?: Vec2;
   /** Bredden där etikettens namn bryts, samma som när etiketten mättes. */
   labelWrapWidth?: Mm;
@@ -46,9 +48,6 @@ export interface PartsPage {
 
 interface Piece {
   group: PartGroup;
-  /** Bredden delen tar på hyllan: delen eller dess etikett, det som är bredast. */
-  slotWidth?: Mm;
-  label?: LabelSize & { wrapWidth: Mm };
   outline: Polygon;
   holes: Polygon[];
   isRotated: boolean;
@@ -61,34 +60,57 @@ export interface LabelSize {
   height: Mm;
 }
 
-/** Hur stor en dels etikett blir, i mm, när namnet bryts vid `wrapWidth`. */
-export type MeasureLabel = (group: PartGroup, wrapWidth: Mm) => LabelSize;
+type MeasuredLabel = LabelSize & { wrapWidth: Mm };
+
+/** Hur stor en dels etikett blir, i mm, när namnet bryts vid `wrapWidth`; för en bit av en stor del med bitens nummer. */
+export type MeasureLabel = (group: PartGroup, wrapWidth: Mm, tile?: TilePosition) => LabelSize;
+
+/** Något som ställs på en hylla: en hel del eller en bit av en stor del. */
+interface ShelfItem {
+  piece: Piece;
+  tile?: Tile;
+  width: Mm;
+  height: Mm;
+  /** Etiketten ovanför; saknas för en bit som fyller sidans höjd, som har den i sidfoten i stället. */
+  label?: MeasuredLabel;
+  /** Bredden på hyllan: delen eller dess etikett, det som är bredast. */
+  slotWidth: Mm;
+}
 
 /**
- * Fördelar delarna på sidor: små delar packas i hyllor, stora delas upp i
- * bitar med överlappning. En smal del får lika mycket plats på hyllan som sin
- * etikett, så att etiketterna inte går in i varandra.
+ * Fördelar delarna på sidor i hyllor. En stor del delas i bitar med
+ * överlappning, och bitar som inte fyller sidan delar den med andra bitar och
+ * delar, så att ritningen får så få sidor som möjligt. En smal del får lika
+ * mycket plats på hyllan som sin etikett, så att etiketterna inte går in i
+ * varandra.
  */
 export function layoutPartPages(groups: readonly PartGroup[], paper: PaperFormat, measureLabel: MeasureLabel = () => ({ width: 0, height: LABEL_BLOCK_MM })): PartsPage[] {
   const area = drawableArea(paper);
-  const pieces = groups
+  const labelFor = (piece: Piece, width: Mm, tile?: TilePosition): MeasuredLabel => {
+    const wrapWidth = Math.min(area.width, Math.max(width, MIN_LABEL_WRAP_WIDTH_MM));
+    return { ...measureLabel(piece.group, wrapWidth, tile), wrapWidth };
+  };
+  const toItem = (item: Omit<ShelfItem, 'slotWidth'>): ShelfItem => ({
+    ...item,
+    slotWidth: item.label ? Math.min(area.width, Math.max(item.width, item.label.width)) : item.width,
+  });
+  const items = [...groups]
+    .sort((a, b) => a.number - b.number)
     .map((group) => orientPiece(group, area))
-    .map((piece) => {
-      const wrapWidth = Math.min(area.width, Math.max(piece.width, MIN_LABEL_WRAP_WIDTH_MM));
-      const label = { ...measureLabel(piece.group, wrapWidth), wrapWidth };
-      return { ...piece, label, slotWidth: Math.min(area.width, Math.max(piece.width, label.width)) };
+    .flatMap((piece) => {
+      const label = labelFor(piece, piece.width);
+      if (piece.width <= area.width && piece.height + label.height <= area.height) return [toItem({ piece, width: piece.width, height: piece.height, label })];
+      return cutIntoTiles(piece, area).map((tile) => {
+        const { width, height } = tile.window;
+        const tileLabel = labelFor(piece, width, tile.position);
+        return toItem({ piece, tile, width, height, label: height + tileLabel.height <= area.height ? tileLabel : undefined });
+      });
     });
-  const fitting = pieces.filter((piece) => fitsOnPage(piece, area));
-  const oversized = pieces.filter((piece) => !fitsOnPage(piece, area));
-  return [...packOnShelves(fitting, area), ...oversized.flatMap((piece) => tilePiece(piece, area))];
+  return packOnShelves(items, area);
 }
 
 function fitsOnPage(piece: Piece, area: Rect): boolean {
-  return piece.width <= area.width && piece.height + labelHeight(piece) <= area.height;
-}
-
-function labelHeight(piece: Piece): Mm {
-  return piece.label?.height ?? LABEL_BLOCK_MM;
+  return piece.width <= area.width && piece.height + LABEL_BLOCK_MM <= area.height;
 }
 
 /** Vrider delen 90° om den då ryms på en sida, eller på färre sidor. */
@@ -107,39 +129,54 @@ function toPiece(group: PartGroup, outline: Polygon, holes: Polygon[], isRotated
 
 function countTiles(piece: Piece, area: Rect): number {
   if (fitsOnPage(piece, area)) return 1;
-  return tileCount(piece.width, area.width) * tileCount(piece.height, area.height);
+  return countTilesAlong(piece.width, area.width) * countTilesAlong(piece.height, area.height);
 }
 
-function tileCount(length: Mm, window: Mm): number {
-  return Math.max(1, Math.ceil((length - TILE_OVERLAP_MM) / (window - TILE_OVERLAP_MM)));
-}
-
-function packOnShelves(pieces: Piece[], area: Rect): PartsPage[] {
+/**
+ * Hyllpackning i delarnas ordning (ägarens önskan: en logisk ordning är
+ * viktigare än färre sidor): varje del, eller bit av en stor del, läggs efter
+ * den förra på samma hylla om den ryms där, annars på en ny hylla under, och
+ * annars på en ny sida. Så kan en liten del följa en låg bit av en stor del på
+ * samma sida, men en senare del hamnar aldrig före en tidigare.
+ */
+function packOnShelves(items: ShelfItem[], area: Rect): PartsPage[] {
   const pages: PartsPage[] = [];
   let page: PartsPage = { shapes: [] };
-  let cursor = { x: 0, y: 0 };
-  let shelfHeight = 0;
-  const sorted = [...pieces].sort((a, b) => b.height - a.height);
-  for (const piece of sorted) {
-    const itemHeight = piece.height + labelHeight(piece);
-    const slotWidth = piece.slotWidth ?? piece.width;
-    if (cursor.x > 0 && cursor.x + slotWidth > area.width) {
-      cursor = { x: 0, y: cursor.y + shelfHeight + PART_SPACING_MM };
-      shelfHeight = 0;
-    }
-    if (cursor.y > 0 && cursor.y + itemHeight > area.height) {
-      pages.push(page);
-      page = { shapes: [] };
-      cursor = { x: 0, y: 0 };
-      shelfHeight = 0;
-    }
-    const origin = { x: area.x + cursor.x, y: area.y + cursor.y };
-    page.shapes.push({ ...placePiece(piece, { x: origin.x, y: origin.y + labelHeight(piece) }, origin), labelWrapWidth: piece.label?.wrapWidth });
-    cursor = { x: cursor.x + slotWidth + PART_SPACING_MM, y: cursor.y };
-    shelfHeight = Math.max(shelfHeight, itemHeight);
+  let shelf = { y: 0, height: 0, x: 0 };
+  const startPage = () => {
+    pages.push(page);
+    page = { shapes: [] };
+    shelf = { y: 0, height: 0, x: 0 };
+  };
+  for (const item of items) {
+    const height = itemHeight(item);
+    if (shelf.x > 0 && shelf.x + item.slotWidth > area.width) shelf = { y: shelf.y + shelf.height + PART_SPACING_MM, height: 0, x: 0 };
+    if (page.shapes.length > 0 && (shelf.y + height > area.height || !canTakeItem(page, item))) startPage();
+    page.shapes.push(placeItem(item, { x: area.x + shelf.x, y: area.y + shelf.y }));
+    shelf = { ...shelf, x: shelf.x + item.slotWidth + PART_SPACING_MM, height: Math.max(shelf.height, height) };
   }
   if (page.shapes.length > 0) pages.push(page);
   return pages;
+}
+
+/** Sidfoten rymmer bara en bit utan etikett. */
+function canTakeItem(page: PartsPage, item: ShelfItem): boolean {
+  return item.label !== undefined || !page.shapes.some((shape) => shape.tile && !shape.labelAt);
+}
+
+function itemHeight(item: ShelfItem): Mm {
+  return item.height + (item.label?.height ?? 0);
+}
+
+function placeItem(item: ShelfItem, origin: Vec2): PlacedShape {
+  const labelAt = item.label ? origin : undefined;
+  const contentAt = { x: origin.x, y: origin.y + (item.label?.height ?? 0) };
+  const labelWrapWidth = item.label?.wrapWidth;
+  if (!item.tile) return { ...placePiece(item.piece, contentAt, labelAt), labelWrapWidth };
+  const { position, window } = item.tile;
+  const clip = { x: contentAt.x, y: contentAt.y, width: window.width, height: window.height };
+  const tile: TileInfo = { index: position.index, total: position.total, column: position.column, row: position.row, joinLines: listJoinLines(position, clip), clip };
+  return { ...placePiece(item.piece, { x: contentAt.x - window.x, y: contentAt.y - window.y }, labelAt), labelWrapWidth, tile };
 }
 
 function placePiece(piece: Piece, offset: Vec2, labelAt?: Vec2): PlacedShape {
@@ -150,40 +187,4 @@ function placePiece(piece: Piece, offset: Vec2, labelAt?: Vec2): PlacedShape {
     isRotated: piece.isRotated,
     labelAt,
   };
-}
-
-function tilePiece(piece: Piece, area: Rect): PartsPage[] {
-  const columns = tileCount(piece.width, area.width);
-  const rows = tileCount(piece.height, area.height);
-  const step = { x: area.width - TILE_OVERLAP_MM, y: area.height - TILE_OVERLAP_MM };
-  const pages: PartsPage[] = [];
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      const offset = { x: area.x - column * step.x, y: area.y - row * step.y };
-      const tile: TileInfo = {
-        index: pages.length + 1,
-        total: columns * rows,
-        column,
-        row,
-        joinLines: joinLinesFor({ column, row, columns, rows }, area),
-        clip: area,
-      };
-      pages.push({ shapes: [{ ...placePiece(piece, offset), tile }] });
-    }
-  }
-  return pages;
-}
-
-function joinLinesFor(position: { column: number; row: number; columns: number; rows: number }, area: Rect): TileInfo['joinLines'] {
-  const half = TILE_OVERLAP_MM / 2;
-  const left = area.x + half;
-  const right = area.x + area.width - half;
-  const top = area.y + half;
-  const bottom = area.y + area.height - half;
-  const lines: TileInfo['joinLines'] = [];
-  if (position.column > 0) lines.push({ from: { x: left, y: area.y }, to: { x: left, y: area.y + area.height } });
-  if (position.column < position.columns - 1) lines.push({ from: { x: right, y: area.y }, to: { x: right, y: area.y + area.height } });
-  if (position.row > 0) lines.push({ from: { x: area.x, y: top }, to: { x: area.x + area.width, y: top } });
-  if (position.row < position.rows - 1) lines.push({ from: { x: area.x, y: bottom }, to: { x: area.x + area.width, y: bottom } });
-  return lines;
 }
