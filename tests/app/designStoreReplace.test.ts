@@ -17,3 +17,13 @@ describe('replaceDesign i designStore', () => {
     expect(store.getState().viewRequest).toBe(request);
   });
 });
+
+describe('resetDesign i designStore', () => {
+  it('tar bort namnet och centrerar sett från kamerans startläge (ägarens önskan)', () => {
+    store.getState().openDesign(store.getState().design, 'Norrgården');
+    const before = store.getState().viewRequest.count;
+    store.getState().resetDesign();
+    expect(store.getState().houseName).toBeUndefined();
+    expect(store.getState().viewRequest).toEqual({ count: before + 1, isFromStart: true });
+  });
+});

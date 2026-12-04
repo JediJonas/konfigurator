@@ -9,6 +9,7 @@ import { WORLD_UP } from './levelHorizon';
 import type { CameraView } from '../state/cameraView';
 import { useCameraView } from '../state/cameraView';
 import type { ViewRequest } from '../state/designStore';
+import { START_CAMERA_POSITION_MM } from './startCamera';
 
 export type FitView = () => void;
 
@@ -26,7 +27,8 @@ interface OrbitControlsLike {
 /**
  * Ställer kameran så att hela huset syns när det visas första gången och när
  * man trycker på knappen för att centrera. När ett annat hus öppnas visas det
- * med vinkeln som sparades med det, annars ställs kameran in på det. Annars
+ * med vinkeln som sparades med det, annars ställs kameran in på det. Efter
+ * Börja om ställs den in sett från samma håll som när appen startar. Annars
  * behåller kameran sitt läge när måtten ändras, så att vyn inte hoppar; ägaren
  * vill zooma själv. PDF:ens översiktsbild har en egen kamera.
  */
@@ -45,7 +47,7 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
   }, [parts]);
 
   useEffect(() => {
-    fitRef.current = () => fitToParts(bounds, partsRef.current, camera as PerspectiveCamera, canvas);
+    fitRef.current = () => fitToParts(bounds, partsRef.current, { camera: camera as PerspectiveCamera, canvas });
     return () => {
       fitRef.current = null;
     };
@@ -66,7 +68,7 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
       showView(viewRequest.view, camera.position, controls);
       invalidate();
     } else {
-      fitToParts(bounds, parts, camera as PerspectiveCamera, canvas);
+      fitToParts(bounds, parts, { camera: camera as PerspectiveCamera, canvas, fromPosition: viewRequest.isFromStart ? START_CAMERA_POSITION_MM : undefined });
     }
   }, [bounds, parts, viewRequest, camera, controls, invalidate, canvas]);
   return null;
@@ -76,12 +78,20 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
  * Glider till läget där huset fyller bilden med en liten marginal
  * (`fitCameraToParts`). Ramen ställer bara in kamerans när- och fjärrgräns.
  * Upp-riktningen anges, så att glidningen slutar med vågrät horisont även
- * om kameran lutade när den började.
+ * om kameran lutade när den började. Med `fromPosition` räknas läget sett
+ * därifrån i stället för från kamerans håll, men glidningen börjar där kameran står.
  */
-function fitToParts(bounds: ReturnType<typeof useBounds>, parts: Part[], camera: PerspectiveCamera, canvas: HTMLCanvasElement): void {
+interface FitViewFrame {
+  camera: PerspectiveCamera;
+  canvas: HTMLCanvasElement;
+  fromPosition?: [number, number, number];
+}
+
+function fitToParts(bounds: ReturnType<typeof useBounds>, parts: Part[], { camera, canvas, fromPosition }: FitViewFrame): void {
   bounds.refresh().clip();
+  const [x, y, z] = fromPosition ?? camera.position.toArray();
   const fitted = fitCameraToParts(parts, {
-    position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+    position: { x, y, z },
     up: { x: camera.up.x, y: camera.up.y, z: camera.up.z },
     verticalFovDegrees: camera.fov,
     aspectRatio: camera.aspect,

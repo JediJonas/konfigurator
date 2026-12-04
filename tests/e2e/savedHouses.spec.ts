@@ -175,7 +175,10 @@ test('visar det öppnade huset på ritningen när Ritning är vald', async ({ pa
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
+  await expect(page.locator('.toolbar-house-name')).toHaveText('· Med fönster');
   await page.getByRole('button', { name: 'Ja, börja om' }).click();
+  // Börja om tar bort namnet (ägarens önskan).
+  await expect(page.locator('.toolbar-house-name')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'Ritning' }).click();
   const counts = page.locator('.drawing-summary-counts');
