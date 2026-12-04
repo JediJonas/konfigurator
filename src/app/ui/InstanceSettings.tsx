@@ -12,7 +12,7 @@ import { OFFSET_KEY } from '../rules/ruleRanges';
 import type { KnownRanges } from '../rules/useRuleRanges';
 import { useRuleRanges } from '../rules/useRuleRanges';
 import { useDesignStore } from '../state/designStore';
-import { AddToWall } from './AddToWall';
+import { AddButtons } from './AddToWall';
 import { ErrorBadge, hasError } from './ErrorBadge';
 import { nameInstance } from './instanceNames';
 import { ConfirmAction } from './ConfirmAction';
@@ -86,10 +86,13 @@ export function InstanceSettings(props: InstanceSettingsProps) {
               ))}
             </div>
           ) : null}
-          {entry.sockets.map((socket) => (
-            <AddToWall key={socket.id} entry={entry} wall={socket} />
-          ))}
-          <RemoveButton instance={instance} />
+          {/* Knapparna står i samma rutnät, med halv bredd, t.ex. + Fönster bredvid Ta bort i en kupa (ägarens önskan). */}
+          <div className="add-buttons object-actions">
+            {entry.sockets.map((socket) => (
+              <AddButtons key={socket.id} entry={entry} wall={socket} />
+            ))}
+            <RemoveButton instance={instance} />
+          </div>
         </div>
       ) : null}
     </section>
@@ -145,7 +148,7 @@ export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; kno
 }
 
 /**
- * "Ta bort fönster 1" sist i det utfällda objektet, högerställd och med papperskorgen (ägarens önskan),
+ * "Ta bort fönster 1" sist i det utfällda objektet, med papperskorgen, som de andra knapparna där (ägarens önskan),
  * så att listan inte har en knapp på varje rad (ägarens val).
  * Man bekräftar först, som för "Börja om" (ägarens val).
  */

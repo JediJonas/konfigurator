@@ -11,7 +11,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'joint.butt': 'Stumfog',
   'param.width': 'Bredd',
   'param.depth': 'Längd',
-  'param.wallHeight': 'Vägghöjd',
+  'param.wallHeight': 'Höjd',
   'param.roof': 'Taktyp',
   'group.roof': 'Tak',
   'param.isRoofTurned': 'Vrid taket 90°',

@@ -35,7 +35,7 @@ describe('väggarna som rubriker i panelen', () => {
     expect(listPanelWalls(added.entry, added.nested).map((wall) => wall.socket.labelKey)).toEqual(['socket.wall1', 'socket.wall2', 'socket.wall3']);
   });
 
-  it('ger varje vägg Längd, där långväggen är sektionens längd och gaveln bredden, och Vägghöjd', () => {
+  it('ger varje vägg Längd, där långväggen är sektionens längd och gaveln bredden, och Höjd', () => {
     if (!house || !added) throw new Error('S1 eller S2 saknas');
     const fields = describeParams(sectionType.params);
     const walls = [...listPanelWalls(house.entry, house.nested), ...listPanelWalls(added.entry, added.nested)];

@@ -23,8 +23,8 @@ test('laddar ner en ritning som PDF', async ({ page }) => {
 
 test('visar väggens längd och vägghöjd först när man fäller ut väggen', async ({ page }) => {
   await page.goto('/');
-  // Sektionen har inga egna fält; Längd och Vägghöjd står på varje vägg (ägarens val).
-  await expect(page.getByLabel(/^Vägghöjd/)).toHaveCount(0);
+  // Sektionen har inga egna fält; Längd och Höjd står på varje vägg (ägarens val).
+  await expect(page.getByLabel(/^Höjd(?! över)/)).toHaveCount(0);
   await expect(page.getByLabel(/^Längd/)).toHaveCount(0);
   // Varje vägg har Längd; gavelns längd är husets bredd.
   await openWall(page, 'Vägg 1');
@@ -40,12 +40,12 @@ test('visar väggens längd och vägghöjd först när man fäller ut väggen', 
   await openWall(page, 'Vägg 3');
   await expect(page.getByLabel(/^Längd/)).toHaveValue(width);
   // Vägghöjden ändras på en vägg och gäller alla väggar i sektionen.
-  const wallHeight = page.getByLabel(/^Vägghöjd/);
+  const wallHeight = page.getByLabel(/^Höjd(?! över)/);
   await expect(wallHeight).toHaveCount(1);
   await wallHeight.fill('120');
   await wallHeight.blur();
   await openWall(page, 'Vägg 2');
-  await expect(page.getByLabel(/^Vägghöjd/)).toHaveValue('120');
+  await expect(page.getByLabel(/^Höjd(?! över)/)).toHaveValue('120');
 });
 
 test('ändrar huset när ett mått ändras', async ({ page }) => {
@@ -156,7 +156,8 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
   await openWall(page, 'Vägg 2');
   await expect(houseSection.getByRole('heading', { level: 3, name: 'Fönster 1' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dörr 1' })).toHaveCount(0);
-  // De syns bara när sektionen är utfälld; på toppnivån finns bara sektioner och Inställningar.
+  // De syns bara när sektionen är utfälld. Första trycket väljer sektionen (man står på väggen), nästa fäller ihop den.
+  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
@@ -222,7 +223,7 @@ test('ställer en sektion bredvid huset när den blir högre än väggen', async
   await expect(page.getByRole('heading', { name: 'Sektion 2' })).toBeVisible();
   // Högre än husets vägg blir den ett torn som står bredvid, i stället för ett fel.
   await openWall(page, 'Vägg 1');
-  const wallHeight = page.getByLabel(/^Vägghöjd/);
+  const wallHeight = page.getByLabel(/^Höjd(?! över)/);
   await wallHeight.fill('160');
   await wallHeight.blur();
   await expect(wallHeight).toHaveValue('160');

@@ -56,7 +56,7 @@ test.describe('pekskärm', () => {
       })
       .toBe(true);
     await expect(page.getByRole('button', { name: 'Dölj konfiguration' })).toBeInViewport();
-    // "Ja, ta bort" är förvalt och står till höger, efter knappen Ta bort som också stod till höger.
+    // "Ja, ta bort" är förvalt, så att Enter bekräftar.
     await expect(confirm).toBeFocused();
     await confirm.tap();
     await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
@@ -68,7 +68,7 @@ async function openWall(page: Page, name: string) {
   if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
 }
 
-test('Ta bort står till höger med papperskorg, och Esc ångrar sig', async ({ page }) => {
+test('Ta bort har halv bredd och papperskorg som de andra knapparna, och Esc ångrar sig', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await openWall(page, 'Vägg 2');
@@ -78,7 +78,9 @@ test('Ta bort står till höger med papperskorg, och Esc ångrar sig', async ({ 
   const body = remove.locator('xpath=..');
   const [removeBox, bodyBox] = await Promise.all([remove.boundingBox(), body.boundingBox()]);
   if (!removeBox || !bodyBox) throw new Error('Knappen saknas');
-  expect(Math.abs(removeBox.x + removeBox.width - (bodyBox.x + bodyBox.width))).toBeLessThan(2);
+  // Halv bredd till vänster i objektets rutnät för knappar (ägarens önskan).
+  expect(Math.abs(removeBox.x - bodyBox.x)).toBeLessThan(2);
+  expect(removeBox.width).toBeLessThan(bodyBox.width * 0.55);
   await remove.click();
   await expect(page.getByRole('button', { name: 'Ja, ta bort fönster 1' })).toBeFocused();
   await page.keyboard.press('Escape');

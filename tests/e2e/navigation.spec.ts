@@ -14,6 +14,28 @@ test('visar var man är och går tillbaka med brödsmulan', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('väljer en öppen rubrik med första trycket och fäller ihop den med nästa', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const current = page.getByRole('navigation', { name: 'Du är här' }).locator('[aria-current="location"]');
+  const section = page.getByRole('button', { name: 'Sektion 1', exact: true });
+  const wall = page.getByRole('button', { name: 'Vägg 2', exact: true });
+  await wall.click();
+  await page.getByRole('button', { name: 'Lägg till fönster' }).click();
+  await expect(current).toHaveText('Fönster 1');
+  // Står man på fönstret väljer ett tryck på väggen väggen.
+  await wall.click();
+  await expect(current).toHaveText('Vägg 2');
+  await expect(wall).toHaveAttribute('aria-expanded', 'true');
+  // Står man på väggen väljer ett tryck på sektionen sektionen, och nästa fäller ihop den (ägarens önskan).
+  await section.click();
+  await expect(current).toHaveText('Sektion 1');
+  await expect(section).toHaveAttribute('aria-expanded', 'true');
+  await expect(wall).toHaveAttribute('aria-expanded', 'false');
+  await section.click();
+  await expect(section).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('lägger till ett fönster med snabbvalen i 3D-vyn och tar bort det igen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
