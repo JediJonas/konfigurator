@@ -14,6 +14,8 @@ import { houseWith, partById, THICKNESS, worldCorners } from './roofFixtures';
 
 const keyAsLabel = (key: string) => key;
 const FLUSH = { eaveDistance: 0 };
+/** En kupa som rymmer ett fönster med 10 mm vägg runt sig. */
+const WITH_WINDOW = { ...FLUSH, width: 50, wallHeight: 25 };
 
 function errorKeys(design: Design, instanceId = 'K1'): string[] {
   return evaluateDesign(design, gingerbreadDomain, keyAsLabel)
@@ -22,7 +24,7 @@ function errorKeys(design: Design, instanceId = 'K1'): string[] {
 }
 
 function windowIn(dormerId: string): Instance {
-  return { id: `${dormerId}:F1`, type: 'gb.window', params: { width: 15, height: 15, sillHeight: 5 }, attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+  return { id: `${dormerId}:F1`, type: 'gb.window', params: { width: 15, height: 15, sillHeight: 10 }, attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
 }
 
 function houseWithDormer(params: Record<string, unknown>, sectionParams: Record<string, unknown>, socketId = 'roof-right'): Design {
@@ -45,7 +47,7 @@ describe('takkupa i liv med väggen', () => {
   });
 
   it('står med framväggens utsida i väggens plan när avståndet från takfoten är 0, så att sidoväggarna slutar en tjocklek innanför', () => {
-    const design = designWithExtensions({ ...dormerOn('roof-right', FLUSH), children: [windowIn('K1')] });
+    const design = designWithExtensions({ ...dormerOn('roof-right', WITH_WINDOW), children: [windowIn('K1')] });
     const parts = buildParts(design, gingerbreadDomain);
     const wall = partById(parts, 'S1/side-right');
     const side = partById(parts, 'K1/side-right');
@@ -53,7 +55,7 @@ describe('takkupa i liv med väggen', () => {
   });
 
   it('slår ihop framväggen med väggen under till en bit, med fönstret i', () => {
-    const design = designWithExtensions({ ...dormerOn('roof-right', FLUSH), children: [windowIn('K1')] });
+    const design = designWithExtensions({ ...dormerOn('roof-right', WITH_WINDOW), children: [windowIn('K1')] });
     const parts = buildParts(design, gingerbreadDomain);
     expect(parts.find((part) => part.id === 'K1/gable-front')).toBeUndefined();
     const wall = partById(parts, 'S1/side-right');
@@ -106,10 +108,10 @@ describe('takkupa i liv med väggen', () => {
   it('flyttas ut till väggen när avståndet minskas förbi kanten av helt tak', () => {
     let design: Design | undefined = designWithExtensions(dormerOn('roof-right', { eaveDistance: 30 }));
     const distances: unknown[] = [];
-    for (let count = 0; count < 4 && design; count++) {
+    for (let count = 0; count < 6 && design && distances.at(-1) !== 0; count++) {
       design = stepParam(design, gingerbreadDomain, { instanceId: 'K1', key: 'eaveDistance', direction: -1 });
       if (design) distances.push(findInstance(design.root, 'K1')?.params.eaveDistance);
     }
-    expect(distances.at(-1)).toBe(0);
+    expect(distances).toEqual([25, 20, 15, 10, 0]);
   });
 });
