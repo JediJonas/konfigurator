@@ -10,6 +10,7 @@ import { measureHostPitch, uprightOnRoofMatrix } from '../roofMount';
 import { wallSupport } from '../sectionWalls';
 import type { DormerParams } from './dormerParams';
 import { CLEARANCE_MM } from '../clearance';
+import { mountedEaveDistance } from './flushDormer';
 
 /**
  * Väggarna börjar så här långt under takets ovansida och kapas sedan mot den
@@ -76,9 +77,9 @@ function shapeWithDepth(params: DormerParams, hostPitch: number, roofContext: Ro
   return { section, sectionToDormer: translationMatrix(vec3(0, -WALL_DROP_MM, -depth / 2)), roofContext, hostPitch };
 }
 
-/** Kupan står upprätt på det lutande takfallet, med origo `eaveDistance` uppför takfallet från takfoten. */
+/** Kupan står upprätt på det lutande takfallet, med origo `eaveDistance` uppför takfallet från takfoten, eller rakt ovanför väggens utsida (`flushDormer.ts`). */
 export function dormerMountMatrix(params: DormerParams, context: BuildContext): Matrix4 {
-  return uprightOnRoofMatrix(params.eaveDistance, context);
+  return uprightOnRoofMatrix(mountedEaveDistance(params, context), context);
 }
 
 /** En punkt på husets takyta, `alongSlope` uppför den från framväggens utsida. */
@@ -129,13 +130,13 @@ function reachAt(shape: DormerShape, x: Mm, isTop: boolean): Mm {
  * där taket möter husets tak och spetsen där nocken gör det. Med `margin` blir
  * ytan så mycket större åt alla håll.
  */
-export function dormerFootprintOnRoof(params: DormerParams, shape: DormerShape, margin: Mm): Vec3[] {
+export function dormerFootprintOnRoof(params: DormerParams, shape: DormerShape, margin: Mm, frontMargin: Mm = margin): Vec3[] {
   const half = params.width / 2 + margin;
   const side = Math.max(reachAt(shape, params.width / 2, true), reachAt(shape, -params.width / 2, true)) + margin;
   const ridge = reachAt(shape, 0, true) + margin;
   return [
-    pointOnHostRoof(shape, -half, -margin),
-    pointOnHostRoof(shape, half, -margin),
+    pointOnHostRoof(shape, -half, -frontMargin),
+    pointOnHostRoof(shape, half, -frontMargin),
     pointOnHostRoof(shape, half, side),
     pointOnHostRoof(shape, 0, ridge),
     pointOnHostRoof(shape, -half, side),
@@ -159,6 +160,26 @@ export function dormerHoleOnRoof(params: DormerParams, shape: DormerShape): Vec3
     pointOnHostRoof(shape, half, backAt(half)),
     pointOnHostRoof(shape, 0, backAt(0)),
     pointOnHostRoof(shape, -half, backAt(-half)),
+  ];
+}
+
+/**
+ * Urtaget i husets takfall när kupan står i liv med väggen under: hela
+ * kupans bredd från takfoten in till framväggens insida, där framväggen går
+ * ner genom takfallet till väggen, och sedan hålet under kupan.
+ */
+export function dormerNotchOnRoof(params: DormerParams, shape: DormerShape): Vec3[] {
+  const half = params.width / 2;
+  const behindFront = shape.roofContext.thickness / Math.cos(shape.hostPitch);
+  // Hålets punkter efter de två främre: bakkanten från höger till vänster.
+  const [, frontRight, ...back] = dormerHoleOnRoof(params, shape);
+  const hole = frontRight ? [pointOnHostRoof(shape, frontRight.x, behindFront), ...back, pointOnHostRoof(shape, -frontRight.x, behindFront)] : [];
+  return [
+    pointOnHostRoof(shape, -half, -MAX_REACH_MM),
+    pointOnHostRoof(shape, half, -MAX_REACH_MM),
+    pointOnHostRoof(shape, half, behindFront),
+    ...hole,
+    pointOnHostRoof(shape, -half, behindFront),
   ];
 }
 

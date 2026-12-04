@@ -125,7 +125,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'rule.oneDoorPerWall': 'Det får bara finnas en dörr på varje vägg.',
   'rule.dormerUpright': 'En takkupa står rakt på takfallet och kan inte vridas.',
   'rule.dormerOnRoof':
-    'Takkupan behöver 10 mm helt tak runt sig och måste ligga under nocken. Flytta den, gör den mindre eller håll den borta från takets kanter, nocken och andra kupor.',
+    'Takkupan behöver 10 mm helt tak runt sig och måste ligga under nocken. Med avståndet 0 från takfoten står den i liv med väggen och måste rymmas på väggen. Flytta den, gör den mindre eller håll den borta från takets kanter, nocken och andra kupor.',
   'rule.dormerRoofTooSteep': 'Kupans pulpettak måste luta mindre än husets tak, annars möter det aldrig husets tak. Minska kupans taklutning.',
   'rule.dormerMeetsRoof': 'Takkupan går in i ett annat tak, t.ex. en tillbyggnads eller en annan kupas. Flytta den eller gör den mindre.',
   'rule.chimneyUpright': 'En skorsten står rakt upp på takfallet och kan inte vridas.',

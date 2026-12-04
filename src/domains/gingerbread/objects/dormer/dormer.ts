@@ -14,7 +14,8 @@ import type { DormerParams } from './dormerParams';
 import { dormerParams, MIN_DORMER_WALL_HEIGHT_MM, MIN_DORMER_WIDTH_MM } from './dormerParams';
 import { DORMER_FRONT_ID, buildDormerSockets } from './dormerSockets';
 import { WINDOW_TYPE_ID } from '../openings/window';
-import { describeDormer, DORMER_MARGIN_MM, dormerFootprintOnRoof, dormerHoleOnRoof, dormerMountMatrix } from './dormerShape';
+import { describeDormer, DORMER_MARGIN_MM, dormerFootprintOnRoof, dormerHoleOnRoof, dormerMountMatrix, dormerNotchOnRoof } from './dormerShape';
+import { describeWallBelow, isFlushWithWall } from './flushDormer';
 
 export const DORMER_TYPE_ID = 'gb.dormer';
 
@@ -83,16 +84,24 @@ function buildDormerParts(instance: Instance, params: DormerParams, context: Bui
 function buildDormerHole(params: DormerParams, context: BuildContext): Modifier[] {
   const targetPartId = context.socket?.ownerPartId;
   if (!targetPartId) return [];
-  const region = dormerHoleOnRoof(params, describeDormer(params, context, false));
+  const shape = describeDormer(params, context, false);
+  const region = isFlushWithWall(params, context) ? dormerNotchOnRoof(params, shape) : dormerHoleOnRoof(params, shape);
   return region.length > 0 ? [{ kind: 'removeRegion', targetPartId, region }] : [];
 }
 
-/** Kupan ska stå på helt tak med en kant runt sig, och två kupor får inte ta samma yta. */
+/**
+ * Kupan ska stå på helt tak med en kant runt sig, och två kupor får inte ta
+ * samma yta. I liv med väggen behövs ingen kant framför den, men väggen under den.
+ */
 function describeDormerSurface(params: DormerParams, context: BuildContext): SurfaceArea[] {
   const targetPartId = context.socket?.ownerPartId;
   if (!targetPartId) return [];
   const shape = describeDormer(params, context, false);
-  return [{ targetPartId, solidRegion: dormerFootprintOnRoof(params, shape, DORMER_MARGIN_MM), coveredRegion: dormerFootprintOnRoof(params, shape, 0) }];
+  const frontMargin = isFlushWithWall(params, context) ? 0 : DORMER_MARGIN_MM;
+  return [
+    { targetPartId, solidRegion: dormerFootprintOnRoof(params, shape, DORMER_MARGIN_MM, frontMargin), coveredRegion: dormerFootprintOnRoof(params, shape, 0) },
+    ...describeWallBelow(params, context, shape),
+  ];
 }
 
 /**
