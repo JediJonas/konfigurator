@@ -12,17 +12,26 @@ type ToolbarPopover = 'houses' | 'share' | 'settings' | 'menu';
 /**
  * Mina hus, Dela länk och Inställningar uppe till höger i verktygsfältet
  * (ägarens val). I mobilen ligger de i menyn (⋯). Rutorna stängs med Esc eller ett tryck utanför dem.
+ * Menyn i mobilen stängs också när ett sparat hus öppnas eller man börjar om (ägarens önskan),
+ * så att huset syns; rutorna på dator står kvar öppna.
  */
 export function ToolbarActions() {
   const [open, setOpen] = useState<ToolbarPopover>();
   const { current, share } = useShareHouseLink();
   const areaRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const housesId = useId();
   const menuId = useId();
   const settingsId = useId();
   useDismiss(areaRef, open !== undefined, () => setOpen(undefined));
 
   const toggle = (popover: ToolbarPopover) => setOpen((previous) => (previous === popover ? undefined : popover));
+
+  /** Stänger menyn och ger fokus till menyknappen, eftersom knappen man tryckte på försvinner med menyn. */
+  function closeMenu() {
+    setOpen(undefined);
+    menuButtonRef.current?.focus();
+  }
 
   async function shareFromToolbar() {
     await share();
@@ -43,7 +52,7 @@ export function ToolbarActions() {
         <SlidersHorizontal aria-hidden="true" size={18} />
         {uiStrings.settings}
       </button>
-      <button type="button" className="toolbar-button toolbar-narrow" aria-label={uiStrings.moreMenu} aria-expanded={open === 'menu'} aria-controls={open === 'menu' ? menuId : undefined} onClick={() => toggle('menu')}>
+      <button ref={menuButtonRef} type="button" className="toolbar-button toolbar-narrow" aria-label={uiStrings.moreMenu} aria-expanded={open === 'menu'} aria-controls={open === 'menu' ? menuId : undefined} onClick={() => toggle('menu')}>
         <Ellipsis aria-hidden="true" size={20} />
       </button>
       {open === 'houses' ? (
@@ -69,9 +78,9 @@ export function ToolbarActions() {
           </button>
           <SharedLinkResult shared={current} />
           <h2 className="toolbar-popover-heading">{uiStrings.savedHouses}</h2>
-          <SavedHouses />
+          <SavedHouses onOpened={closeMenu} />
           <h2 className="toolbar-popover-heading">{uiStrings.settings}</h2>
-          <HouseSettings />
+          <HouseSettings onStartedOver={closeMenu} />
         </section>
       ) : null}
     </div>

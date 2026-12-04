@@ -125,6 +125,12 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   const tabs = await phone.getByRole('tablist', { name: 'Läge' }).boundingBox();
   const menuButton = await phoneToolbar.getByRole('button', { name: 'Mer', exact: true }).boundingBox();
   expect((menuButton?.x ?? 0) - ((tabs?.x ?? 0) + (tabs?.width ?? 0))).toBeLessThan(12);
+  // Flikarna syns mot verktygsfältet: spåret och den valda fliken har en kant, och den valda fet text.
+  const selectedTab = phone.getByRole('tab', { name: 'Bygg' });
+  await expect(phone.getByRole('tablist', { name: 'Läge' })).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await expect(selectedTab).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+  await expect(selectedTab).toHaveCSS('font-weight', '600');
+  await expect(phone.getByRole('tab', { name: 'Ritning' })).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
   // Vyns knappar har kvar sin text och står på en rad (ägarens val).
   const phoneActions = phone.locator('.view-actions');
   const tops: number[] = [];
@@ -140,6 +146,18 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await expect(menu.getByRole('heading', { name: 'Mina hus' })).toBeVisible();
   await expect(menu.getByRole('heading', { name: 'Inställningar' })).toBeVisible();
   await expect(menu.getByLabel(/^Tjocklek/)).toBeVisible();
+  // Menyn stängs när man börjar om eller öppnar ett sparat hus, så att huset syns (ägarens önskan).
+  const menuToggle = phoneToolbar.getByRole('button', { name: 'Mer', exact: true });
+  await menu.getByLabel('Namn', { exact: true }).fill('Mobilhuset');
+  await menu.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(menu.getByText('Sparat som Mobilhuset.')).toBeVisible();
+  await menu.getByRole('button', { name: 'Börja om' }).click();
+  await menu.getByRole('button', { name: 'Ja, börja om' }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(menuToggle).toBeFocused();
+  await menuToggle.click();
+  await menu.getByRole('button', { name: 'Öppna Mobilhuset' }).click();
+  await expect(menu).toHaveCount(0);
   await phone.close();
 });
 
