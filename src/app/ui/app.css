@@ -5,7 +5,7 @@
 }
 
 :root {
-  /* Stilrent och neutralt (ägarens val): gråvitt, pepparkaksbrunt bara på huvudknappen och grönt för det som är valt. */
+  /* Stilrent och neutralt (ägarens val): gråvitt, pepparkaksbrunt bara på huvudknappen och gult för det som är valt. */
   --color-background: #f6f5f3;
   --color-surface: #ffffff;
   --color-text: #1c1b1a;
@@ -14,9 +14,9 @@
   --color-control-border: #cfcbc5;
   --color-accent: #7a3e16;
   --color-accent-text: #ffffff;
-  --color-selection: #1e8a4e;
-  --color-selection-soft: #e5f3ea;
-  --color-selection-text: #15643a;
+  --color-selection: #d9a441;
+  --color-selection-soft: #fbf0d6;
+  --color-selection-text: #6e4a0c;
   --color-error: #b3261e;
   --color-error-soft: #fdf1ef;
   --color-error-border: #f2c6c1;
@@ -52,9 +52,9 @@
     --color-control-border: #55534f;
     --color-accent: #e0a066;
     --color-accent-text: #1c1b1a;
-    --color-selection: #5cc98b;
-    --color-selection-soft: #1d3a29;
-    --color-selection-text: #9fe3bb;
+    --color-selection: #e8b95a;
+    --color-selection-soft: #3a2f17;
+    --color-selection-text: #f2d38f;
     --color-error: #ff8a80;
     --color-error-soft: #3a201e;
     --color-error-border: #6b3430;
@@ -694,7 +694,7 @@ body {
   background: var(--color-background);
 }
 
-/* Det som är utfällt visas grönt, som det valda i 3D-vyn, så att man ser var man är (ägarens önskan). */
+/* Det som är utfällt visas gult, som det valda i 3D-vyn, så att man ser var man är (ägarens önskan). */
 .disclosure[aria-expanded='true'] {
   background: var(--color-selection-soft);
   color: var(--color-selection-text);

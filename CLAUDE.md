@@ -182,7 +182,7 @@ Se `docs/SPEC.md` avsnitt 14. Kort:
 
 ## Gränssnittet (nytt utseende, ägarens val 2026-12-04)
 
-- Stilrent och neutralt: gråvitt, pepparkaksbrunt bara på huvudknappen och grönt för det som är valt, både i panelen (utfällda rubriker) och i 3D-vyn (`SELECTED_COLOR`). Färgerna är variabler i `app/ui/app.css`.
+- Stilrent och neutralt: gråvitt, pepparkaksbrunt bara på huvudknappen och gult för det som är valt, både i panelen (utfällda rubriker) och i 3D-vyn (`SELECTED_COLOR`, #d9a441 som förut; grönt prövades och valdes bort av ägaren). Färgerna är variabler i `app/ui/app.css`.
 - **Inget i panelen flyttar sig när ett fel kommer eller går** (ägarens önskan): man ska kunna stå i ett fält och scrolla värdet utan att hamna i ett annat. Felen och varningarna står i en ruta ovanpå 3D-vyn (`ViolationSummary`, `role="alert"`) med antal och första felet; utfälld visar den alla, och ett tryck öppnar objektet. Varje måttfält har en rad med fast höjd för sitt fel eller sin hjälptext (`.field-message`).
 - **Brödsmulan** (`Breadcrumb`, `panelBreadcrumb.ts`) står ovanför panelens rullyta, t.ex. Huset › Sektion 1 › Vägg 2 › Fönster 1, och går tillbaka uppåt med ett tryck. Panelens innehåll rullar för sig.
 - **Snabbval i 3D-vyn** (`QuickActions`, `selectionTarget.ts`): nertill i vyn för det som är valt, i samma ordning som markeringen. Vägg: + Sektion, + Fönster, + Dörr; takfall: + Takkupa, + Skorsten; fönster, dörr, kupa och skorsten: Ta bort (och + Fönster på en kupa). Knapparna delar förslagsberäkningen med panelen (`useWallProposals`). I mobilen visas de bara när arket är nerfällt.
