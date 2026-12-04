@@ -59,6 +59,8 @@ export interface PartParam {
   key: string;
   /** Nyckel i domänens texter. */
   labelKey: string;
+  /** Måttet som Skift + piltangenterna ändrar när delen är vald: bredden (vänster och höger) eller höjden (upp och ner). */
+  keyboardDimension?: 'width' | 'height';
 }
 
 /**

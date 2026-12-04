@@ -1,18 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { useCameraView } from '../state/cameraView';
 import { useDesignStore } from '../state/designStore';
-import { chooseStepAlongU, readArrowKeyAction } from './arrowKeyShortcut';
+import { chooseArrowKeyStep, chooseStepAlongU, readArrowKeyAction } from './arrowKeyShortcut';
 import { isTextEntry } from './historyShortcut';
 import type { SelectionTarget } from './selectionTarget';
 
-/** Delen av sidan där piltangenterna gäller: 3D-vyn med snabbvalen. */
-const VIEW_SELECTOR = '.viewport';
+/** Gränssnitt där piltangenterna redan betyder något: listor, menyer, flikar och reglage. */
+const ARROW_WIDGET_SELECTOR = 'select, input, [role="tablist"], [role="listbox"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="slider"], [role="tree"], [role="grid"]';
 
 /**
- * Piltangenterna flyttar det markerade objektet i 3D-vyn och ändrar dess
- * storlek med Skift (ägarens önskan och val), i samma steg och med samma
- * regler som fälten i panelen, och går att ångra. De gäller när inget annat
- * har fokus än 3D-vyn, inte i panelen, i ett textfält eller när en dialog är öppen.
+ * Piltangenterna flyttar det markerade objektet och ändrar dess storlek med
+ * Skift (ägarens önskan och val), i samma steg och med samma regler som fälten
+ * i panelen, och går att ångra. På en vald vägg ändrar Skift + pil väggens
+ * längd och höjd. De gäller var fokus än står, t.ex. på sektionens rubrik i
+ * panelen eller i brödsmulan, utom i textfält, listor, flikar och andra
+ * gränssnitt där pilarna redan betyder något, och när en dialog är öppen.
  */
 export function useArrowKeySteps(target: SelectionTarget | undefined): void {
   const latest = useRef(target);
@@ -23,29 +25,28 @@ export function useArrowKeySteps(target: SelectionTarget | undefined): void {
     const onKeyDown = (event: KeyboardEvent) => {
       const action = readArrowKeyAction(event);
       const current = latest.current;
-      if (!action || !current || current.kind === 'socket' || event.defaultPrevented) return;
-      if (!isInView(event.target) || isTextEntry(event.target) || document.querySelector('dialog[open]')) return;
-      const { entry } = current;
-      const { stepAlongSocket, stepParam } = useDesignStore.getState();
-      const keys = entry.objectType.keyboardParams ?? {};
+      if (!action || !current || event.defaultPrevented) return;
+      if (usesArrowKeys(event.target) || document.querySelector('dialog[open]')) return;
+      const step = chooseArrowKeyStep(action, current);
+      if (!step) return;
       event.preventDefault();
-      if (action.kind === 'move-across') {
-        if (!entry.socket) return;
-        const direction = chooseStepAlongU(entry.socket.frame.u, useCameraView.getState().readCurrentView?.(), action.screenDirection);
-        stepAlongSocket(entry.instance.id, direction);
-        return;
+      const { stepAlongSocket, stepParam } = useDesignStore.getState();
+      const instanceId = current.entry.instance.id;
+      if (step.kind === 'param') {
+        stepParam(instanceId, step.key, step.direction);
+      } else {
+        const direction = chooseStepAlongU(step.socketU, useCameraView.getState().readCurrentView?.(), step.screenDirection);
+        stepAlongSocket(instanceId, direction);
       }
-      const key = action.kind === 'move-up' ? keys.lift : keys[action.dimension];
-      if (key) stepParam(entry.instance.id, key, action.direction);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 }
 
-/** Sant när tangenten trycktes utan fokus någonstans (sidan själv) eller med fokus i 3D-vyn. */
-function isInView(target: EventTarget | null): boolean {
-  if (typeof HTMLElement === 'undefined' || !(target instanceof HTMLElement)) return true;
-  return target === document.body || target.closest(VIEW_SELECTOR) !== null;
+/** Sant i ett textfält, en lista, en meny, flikar och liknande, där pilarna redan gör något. */
+function usesArrowKeys(target: EventTarget | null): boolean {
+  if (isTextEntry(target)) return true;
+  if (typeof HTMLElement === 'undefined' || !(target instanceof HTMLElement)) return false;
+  return target.closest(ARROW_WIDGET_SELECTOR) !== null;
 }
-
