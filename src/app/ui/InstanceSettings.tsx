@@ -16,6 +16,7 @@ import { AddToWall } from './AddToWall';
 import { ErrorBadge, hasError } from './ErrorBadge';
 import { nameInstance } from './instanceNames';
 import { ConfirmAction } from './ConfirmAction';
+import { RemoveIcon } from './quickActionIcons';
 import { NumberInput } from './NumberInput';
 import { ParamForm } from './ParamForm';
 import { uiStrings } from './strings.sv';
@@ -144,7 +145,8 @@ export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; kno
 }
 
 /**
- * "Ta bort fönster 1" sist i det utfällda objektet, så att listan inte har en knapp på varje rad (ägarens val).
+ * "Ta bort fönster 1" sist i det utfällda objektet, högerställd och med papperskorgen (ägarens önskan),
+ * så att listan inte har en knapp på varje rad (ägarens val).
  * Man bekräftar först, som för "Börja om" (ägarens val).
  */
 export function RemoveButton({ instance }: { instance: Instance }) {
@@ -153,6 +155,7 @@ export function RemoveButton({ instance }: { instance: Instance }) {
   return (
     <ConfirmAction
       label={uiStrings.remove}
+      icon={<RemoveIcon />}
       accessibleLabel={uiStrings.removeLabel(name)}
       question={uiStrings.removeQuestion(name, instance.children.length > 0)}
       confirmLabel={uiStrings.confirmRemove}

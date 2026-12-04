@@ -38,11 +38,11 @@ export function ConfirmAction({ label, icon, accessibleLabel, question, confirmL
     if (confirmRequest > 0) setIsConfirming(true);
   }
   const groupRef = useRef<HTMLDivElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!isConfirming || !groupRef.current) return;
-    // Fokus på Avbryt, så att knappen som försvann inte tar med sig fokus och Enter inte tar bort något.
-    cancelRef.current?.focus({ preventScroll: true });
+    // Fokus på "Ja, ta bort", så att Enter bekräftar (ägarens önskan); Esc och Avbryt ångrar sig.
+    confirmRef.current?.focus({ preventScroll: true });
     revealInPanel(groupRef.current);
   }, [isConfirming]);
   if (!isConfirming) {
@@ -54,10 +54,21 @@ export function ConfirmAction({ label, icon, accessibleLabel, question, confirmL
     );
   }
   return (
-    <div ref={groupRef} className="confirm-action" role="group" aria-label={accessibleLabel ?? label}>
+    <div
+      ref={groupRef}
+      className={`confirm-action ${className}-confirm`}
+      role="group"
+      aria-label={accessibleLabel ?? label}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.stopPropagation();
+        setIsConfirming(false);
+      }}
+    >
       <p className="field-hint">{question}</p>
       <div className="confirm-action-buttons">
         <button
+          ref={confirmRef}
           type="button"
           className="secondary-button"
           aria-label={confirmAccessibleLabel}
@@ -68,7 +79,7 @@ export function ConfirmAction({ label, icon, accessibleLabel, question, confirmL
         >
           {confirmLabel}
         </button>
-        <button ref={cancelRef} type="button" className="secondary-button" onClick={() => setIsConfirming(false)}>
+        <button type="button" className="secondary-button" onClick={() => setIsConfirming(false)}>
           {uiStrings.cancel}
         </button>
       </div>

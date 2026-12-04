@@ -56,6 +56,8 @@ test.describe('pekskärm', () => {
       })
       .toBe(true);
     await expect(page.getByRole('button', { name: 'Dölj konfiguration' })).toBeInViewport();
+    // "Ja, ta bort" är förvalt och står till höger, efter knappen Ta bort som också stod till höger.
+    await expect(confirm).toBeFocused();
     await confirm.tap();
     await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
   });
@@ -65,3 +67,21 @@ async function openWall(page: Page, name: string) {
   const wall = page.getByRole('button', { name, exact: true });
   if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
 }
+
+test('Ta bort står till höger med papperskorg, och Esc ångrar sig', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await openWall(page, 'Vägg 2');
+  await page.getByRole('button', { name: 'Lägg till fönster' }).click();
+  const remove = page.getByRole('button', { name: 'Ta bort fönster 1' });
+  await expect(remove.locator('svg')).toHaveCount(1);
+  const body = remove.locator('xpath=..');
+  const [removeBox, bodyBox] = await Promise.all([remove.boundingBox(), body.boundingBox()]);
+  if (!removeBox || !bodyBox) throw new Error('Knappen saknas');
+  expect(Math.abs(removeBox.x + removeBox.width - (bodyBox.x + bodyBox.width))).toBeLessThan(2);
+  await remove.click();
+  await expect(page.getByRole('button', { name: 'Ja, ta bort fönster 1' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Ja, ta bort fönster 1' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
+});

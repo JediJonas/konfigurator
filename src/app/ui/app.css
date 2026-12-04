@@ -866,8 +866,21 @@ body {
   padding: 0 0.5rem;
 }
 
-.remove-button {
-  justify-self: start;
+/* Ta bort står till höger i det utfällda objektet, med papperskorgen, och frågan likaså (ägarens önskan). */
+.secondary-button.remove-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  justify-self: end;
+}
+
+.remove-button-confirm {
+  justify-self: stretch;
+  text-align: right;
+}
+
+.remove-button-confirm .confirm-action-buttons {
+  justify-content: flex-end;
 }
 
 .field-group h3 {
@@ -1432,4 +1445,9 @@ body {
 /* Plats för bakgrunden innanför rullytan, så att den inte klipps vid kanterna. */
 .panel-content {
   padding: 0.5rem 0.5rem 0.75rem;
+}
+
+/* Medan Ta bort-frågan visas syns bara frågan och svaren, inte de andra snabbvalen (ägarens önskan). */
+.quick-actions:has(.quick-action-confirm) > :not(.quick-action-confirm) {
+  display: none;
 }

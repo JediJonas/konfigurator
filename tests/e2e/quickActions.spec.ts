@@ -18,7 +18,11 @@ test('kopierar ett fönster och klistrar in det på en vägg, och tar bort det m
   await page.locator('canvas').first().hover();
   await page.keyboard.press('Delete');
   const copyActions = page.getByRole('toolbar', { name: 'Snabbval för fönster 2' });
-  await copyActions.getByRole('button', { name: 'Ja, ta bort', exact: true }).click();
+  // Bara frågan och svaren syns, inte Kopiera.
+  await expect(copyActions.getByRole('button', { name: 'Kopiera', exact: true })).toBeHidden();
+  // "Ja, ta bort" är förvalt, så att Enter bekräftar.
+  await expect(copyActions.getByRole('button', { name: 'Ja, ta bort', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Fönster 2', exact: true })).toHaveCount(0);
   // Ctrl+V klistrar in på väggen som är vald.
   await expect(page.getByRole('toolbar', { name: 'Snabbval för vägg 4' })).toBeVisible();
