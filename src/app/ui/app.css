@@ -802,6 +802,11 @@ body {
   gap: 0.5rem;
 }
 
+/* Samma avstånd från sektionens rubrik till första raden (Tak) som mellan raderna under (ägarens önskan). */
+.instance-heading + .instance-body {
+  margin-top: 0.5rem;
+}
+
 /* Knapparna för att bygga till, under väggens fönster och dörrar: en rad utan rubrik (ägarens val). */
 .add-to-wall {
   display: grid;
