@@ -22,13 +22,16 @@ interface OverviewCaptureProps {
   captureRef: RefObject<CaptureOverview | null>;
 }
 
-/** Märker fatet och golven, som inte är med på översiktsbilden. */
-export const VIEWER_FLOOR_FLAG = 'isViewerFloor';
+/**
+ * Märker fatet, som inte är med på översiktsbilden. Golvet inne i huset och
+ * skuggan på bordet är med (ägarens önskan), så att huset ser ut som i 3D-vyn.
+ */
+export const VIEWER_PLATE_FLAG = 'isViewerPlate';
 
 /**
  * Tar översiktsbilden till PDF:en från samma vinkel som 3D-vyn under Bygg
  * (ägarens önskan), men med huset så stort det går. Bilden har ingen
- * bakgrund och inget fat, och är beskuren tätt runt huset, så att den kan
+ * bakgrund och inget fat men har skuggorna, och är beskuren tätt runt huset, så att den kan
  * fylla ritningens första sida. Ritar en bild med en egen kamera, kopierar
  * den och låter sedan vyn rita om sig som vanligt.
  */
@@ -69,13 +72,13 @@ export function OverviewCapture({ partsRef, captureRef }: OverviewCaptureProps) 
   return null;
 }
 
-/** Tar bort bakgrunden och döljer fatet och golven medan bilden ritas. Ger en funktion som ställer tillbaka dem. */
+/** Tar bort bakgrunden och döljer fatet medan bilden ritas. Ger en funktion som ställer tillbaka dem. */
 function hideBackground(scene: Scene, gl: WebGLRenderer): () => void {
   const background = scene.background;
   const clearAlpha = gl.getClearAlpha();
   const hidden: Object3D[] = [];
   scene.traverse((object) => {
-    if (object.userData[VIEWER_FLOOR_FLAG] && object.visible) hidden.push(object);
+    if (object.userData[VIEWER_PLATE_FLAG] && object.visible) hidden.push(object);
   });
   for (const object of hidden) object.visible = false;
   scene.background = null;
