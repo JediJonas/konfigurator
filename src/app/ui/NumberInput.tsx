@@ -21,12 +21,15 @@ interface NumberInputProps {
  * på pekskärm. Det man skriver behålls lokalt och bara giltiga värden skickas
  * vidare, så att man kan sudda och skriva om ett tal utan att huset hoppar.
  * Ett värde i ett glapp där inget går att bygga räknas inte som giltigt.
- * Under fältet finns alltid en rad för fel och hjälptext, så att fälten under
- * inte flyttar sig när en text kommer eller går (ägarens önskan).
+ * Fel och hjälptext står i en ruta som svävar under fältet och inte tar
+ * plats, så att fälten under inte flyttar sig när en text kommer eller går
+ * och fälten står lika tätt som listorna (ägarens önskan). Felet visas medan
+ * värdet är ogiltigt, hjälptexten när pekaren eller fokus är på fältet.
  */
 export function NumberInput({ id, label, field, value, onChange, hint }: NumberInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
   const labelId = `${id}-label`;
   const text = draft ?? String(value);
   const typed = parseTypedNumber(text);
@@ -57,7 +60,7 @@ export function NumberInput({ id, label, field, value, onChange, hint }: NumberI
           step={field.meta.step ?? 1}
           value={text}
           aria-invalid={!isValid}
-          aria-describedby={isValid ? undefined : errorId}
+          aria-describedby={isValid ? (hint ? hintId : undefined) : errorId}
           onChange={(event) => {
             setDraft(event.target.value);
             const next = parseTypedNumber(event.target.value);
@@ -68,7 +71,11 @@ export function NumberInput({ id, label, field, value, onChange, hint }: NumberI
         <StepButton direction={1} isEnabled={canStep(current, 1, limits)} labelId={labelId} onStep={step} />
       </div>
       {isValid ? (
-        <p className="field-message field-hint">{hint}</p>
+        hint ? (
+          <p className="field-message field-hint" id={hintId}>
+            {hint}
+          </p>
+        ) : null
       ) : (
         <p className="field-message field-error" id={errorId}>
           {gap ? uiStrings.inGap(gap.after, gap.before) : uiStrings.outOfRange(field.min, field.max)}
