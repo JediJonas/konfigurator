@@ -7,7 +7,7 @@ import { joinEdgeLines } from './joinEdgeLines';
 import { roundLineCorners } from './roundLineCorners';
 import { invertRigidMatrix, transformPoint } from './matrix';
 import type { Matrix4 } from './matrix';
-import { shiftIntoCorners } from './cornerOffsets';
+import { findCornerShift, shiftIntoCorners } from './cornerOffsets';
 import { signedArea } from './polygon';
 import type { Polygon } from './polygon';
 import { mergeParallelSegments } from './mergeParallelSegments';
@@ -24,8 +24,6 @@ const PIECE_LENGTH_MM = 8;
 const TOUCH_TOLERANCE_MM = 0.5;
 /** Kanter på fatet (y nära 0) räknas inte som ytterkanter. */
 const GROUND_LEVEL_MM = 0.5;
-/** Utåtriktningar med så här liten skalärprodukt ligger rygg mot rygg. */
-const BACK_TO_BACK_MAX = -0.9;
 /** Så många halveringar gränsen mot en dold bit söks med; 8 mm / 2^8 ≈ 0,03 mm. */
 const BOUNDARY_STEPS = 8;
 
@@ -77,7 +75,8 @@ interface PreparedPart {
  */
 export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions): EdgeLine[] {
   const prepared = parts.map(preparePart);
-  const enclosureParts = prepareEnclosureParts(parts);
+  // Dörrblad och luckor sitter fritt utanför väggen och stänger inget; räknades de kunde ett uppslaget blad, som strålen snuddar, dölja kanten runt sin egen öppning.
+  const enclosureParts = prepareEnclosureParts(parts.filter((part) => !isFlap(part)));
   const segments: Segment3[] = [];
   // Delar med rand på framsidan hålls för sig: deras rand ska stanna på delen och inte slås ihop med eller knytas till andra kanter.
   const faceSegments: Segment3[] = [];
@@ -172,16 +171,16 @@ function findOuterNormal(prepared: PreparedPart, z: Mm): Vec3 {
 }
 
 /**
- * Var strängen ligger för en kant i punkten: i ett hörn som går inåt en strängradie ut från den andra ytan (och
- * från kantens ände när ytorna ligger rygg mot rygg), annars i punkten. Instängdheten prövas där, eftersom
- * strålarna på själva ytan träffar delarna som möts i hörnet.
+ * Var strängen ligger för en kant i punkten: i ett hörn som går inåt flyttad som i `shiftIntoCorners`, en
+ * strängradie ut från den andra ytan och en upp från delen (eller ut från kantens ände när ytorna ligger rygg
+ * mot rygg), annars i punkten. Instängdheten prövas där, eftersom strålarna på själva ytan träffar delarna
+ * som möts i hörnet, eller snuddar kanten på en del som slutar jäms med ytan, t.ex. tillbyggnadens gavel
+ * längs dess långvägg.
  */
 function findBeadPosition(point: Vec3, parts: readonly PreparedPart[], ownerIndex: number, { ownerNormal, edgeOutward, radius }: { ownerNormal: Vec3; edgeOutward: Vec3; radius: Mm }): Vec3 {
   const other = findInwardCornerNormal(point, parts, ownerIndex);
-  if (!other) return point;
-  const isBackToBack = other.x * ownerNormal.x + other.y * ownerNormal.y + other.z * ownerNormal.z <= BACK_TO_BACK_MAX;
-  const away = isBackToBack ? edgeOutward : { x: 0, y: 0, z: 0 };
-  return { x: point.x + (other.x + away.x) * radius, y: point.y + (other.y + away.y) * radius, z: point.z + (other.z + away.z) * radius };
+  const shift = other ? findCornerShift(ownerNormal, other, { radius, edgeOutward }) : undefined;
+  return shift ? { x: point.x + shift.x, y: point.y + shift.y, z: point.z + shift.z } : point;
 }
 
 /** Åt vilket håll en kant på konturen (eller hålet) pekar ut från delens material, i världen och i delens plan. */
@@ -219,6 +218,11 @@ function findInwardCornerNormal(point: Vec3, parts: readonly PreparedPart[], own
     return findOuterNormal(other, face);
   }
   return undefined;
+}
+
+/** Sant för en del som sitter fritt mot en annan del, t.ex. ett dörrblad eller en lucka, och inte är en del av stommen. */
+function isFlap(part: Part): boolean {
+  return part.hasSeparateEdgeBead === true || part.hasEdgeBeadOnFront === true;
 }
 
 function preparePart(part: Part): PreparedPart {

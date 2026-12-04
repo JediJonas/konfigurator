@@ -36,28 +36,33 @@ export interface CornerShiftOptions {
  * kanten (`edgeOutward`) i stället.
  */
 export function shiftIntoCorners(segment: Segment3, ownerNormal: Vec3, findOtherNormal: (point: Vec3) => Vec3 | undefined, options: CornerShiftOptions): Segment3[] {
-  const { radius } = options;
-  const lift = liftDirectionOf(ownerNormal);
   const count = Math.max(1, Math.ceil(length3(subtract3(segment.end, segment.start)) / PIECE_LENGTH_MM));
   const pointAt = (t: number) => lerp(segment.start, segment.end, t);
-  const findOffset = (point: Vec3): { vector: Vec3; isBackToBack: boolean } | undefined => {
-    const other = findOtherNormal(point);
-    if (!other) return undefined;
-    if (dot(other, ownerNormal) > FACING_EACH_OTHER_MAX) return { vector: scale(add(other, lift), radius), isBackToBack: false };
-    return options.edgeOutward ? { vector: scale(add(other, options.edgeOutward), radius), isBackToBack: true } : undefined;
-  };
-  const offsets = Array.from({ length: count }, (_, index) => findOffset(pointAt((index + 0.5) / count)));
+  const offsets = Array.from({ length: count }, (_, index) => {
+    const other = findOtherNormal(pointAt((index + 0.5) / count));
+    return other ? findCornerShift(ownerNormal, other, options) : undefined;
+  });
   const pieces: Segment3[] = [];
   let first = 0;
   for (let index = 1; index <= count; index++) {
-    if (index < count && isSameOffset(offsets[index]?.vector, offsets[first]?.vector)) continue;
+    if (index < count && isSameOffset(offsets[index], offsets[first])) continue;
     const shift = offsets[first];
     const [start, end] = [pointAt(first / count), pointAt(index / count)];
-    const piece = shift ? { start: add(start, shift.vector), end: add(end, shift.vector) } : { start, end };
+    const piece = shift ? { start: add(start, shift), end: add(end, shift) } : { start, end };
     pieces.push(piece);
     first = index;
   }
   return pieces;
+}
+
+/**
+ * Hur långt strängen flyttas i ett hörn som går inåt, där delens yta (`ownerNormal`) möter en annan yta
+ * (`otherNormal`): ut från den andra ytan och upp från delen, eller ut från kanten när ytorna ligger rygg
+ * mot rygg. Inget när ytorna ligger rygg mot rygg och kantens riktning saknas.
+ */
+export function findCornerShift(ownerNormal: Vec3, otherNormal: Vec3, { radius, edgeOutward }: CornerShiftOptions): Vec3 | undefined {
+  if (dot(otherNormal, ownerNormal) > FACING_EACH_OTHER_MAX) return scale(add(otherNormal, liftDirectionOf(ownerNormal)), radius);
+  return edgeOutward ? scale(add(otherNormal, edgeOutward), radius) : undefined;
 }
 
 /** Åt vilket håll strängen lyfts från delen: rakt upp för en yta som vetter uppåt, annars ytans utåtriktning. */

@@ -65,6 +65,24 @@ describe('ytterkanter', () => {
     expect(verticalPlacesNear(edges([wallA, wallB]), vec3(50 + THICKNESS_MM + HOLE_MARGIN_MM, 0, THICKNESS_MM + HOLE_MARGIN_MM), 0.5)).toHaveLength(1);
   });
 
+  it('ger ett hörn som går inåt kristyr hela vägen, även när tillbyggnadens gavel slutar jäms med väggens utsida', () => {
+    // Som en tillbyggnad mot en gavel: värdväggen A, tillbyggnadens långvägg B med utsidan mot x = 54 och dess gavel C, som går ut till x = 54.
+    const toFront = (x: number, z: number) => basisMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(1, 0, 0), vec3(x, 0, z));
+    const wallA = plate('A', rectangle(0, 10, 100, 50));
+    const wallB = plate('B', rectangle(0, 10, 50, 50), { transform: toFront(50, THICKNESS_MM) });
+    const gableC = plate('C', rectangle(0, 10, 54, 50), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, 50)) });
+    // Något åt sidan (t.ex. ett dörrblad) och ovanför (takutsprånget), så att hörnet bara är öppet framåt, längs B:s utsida förbi C:s ände.
+    const leaf = plate('D', rectangle(0, 10, 30, 50), { transform: toFront(90, THICKNESS_MM) });
+    const overhang = plate('E', rectangle(0, 0, 100, 60), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, -1, 0), vec3(0, 64, 0)) });
+    const corner = vec3(50 + THICKNESS_MM + HOLE_MARGIN_MM, 0, THICKNESS_MM + HOLE_MARGIN_MM);
+    const lines = edges([wallA, wallB, gableC, leaf, overhang]);
+    const ys = segmentsOf(lines)
+      .filter(({ start, end }) => [start, end].every((point) => Math.abs(point.x - corner.x) < 0.5 && Math.abs(point.z - corner.z) < 0.5))
+      .flatMap(({ start, end }) => [start.y, end.y]);
+    expect(Math.min(...ys)).toBeCloseTo(10, 0);
+    expect(Math.max(...ys)).toBeGreaterThan(55);
+  });
+
   it('ger hörnet där en del ligger rygg mot rygg mot en annan en kant ut från kanten, inte inbäddad mellan delarna', () => {
     // Remsan (z 0–4) har sin utsida mot z = 4; bakväggen (z 4–8) har sin utsida mot z = 4 och slutar vid x = 45, där remsan fortsätter.
     const strip = plate('strip', rectangle(41, 10, 29, 50));
@@ -187,6 +205,23 @@ describe('del med hasSeparateEdgeBead', () => {
     // Inga punkter på den täckta vänsterkanten utom där den möter övriga kanter.
     expect(leftEdge.every((point) => Math.abs(point.y - 30) < 1e-6 || Math.abs(point.y - 50) < 1e-6)).toBe(true);
     expect(Math.max(...leafPoints.map((point) => point.x))).toBeCloseTo(51, 6);
+  });
+
+  it('låter inte ett uppslaget dörrblad dölja kanten över dörren', () => {
+    // Väggen med en dörröppning från golvet (x 40–60, upp till y = 50), väggar vid sidorna och ett tak över, så att strålarna längs väggen stängs.
+    const outline = [vec2(0, 0), vec2(40, 0), vec2(40, 50), vec2(60, 50), vec2(60, 0), vec2(100, 0), vec2(100, 80), vec2(0, 80)];
+    const wall = plate('wall', outline);
+    const toFront = (x: number) => basisMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(1, 0, 0), vec3(x, 0, -THICKNESS_MM));
+    const left = plate('left', rectangle(0, 0, 60, 80), { transform: toFront(-THICKNESS_MM) });
+    const right = plate('right', rectangle(0, 0, 60, 80), { transform: toFront(100) });
+    const roof = plate('roof', rectangle(-10, -60, 120, 70), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, -1), vec3(0, 1, 0), vec3(0, 80, 0)) });
+    // Bladet står 45° öppet utåt med gångjärnet vid x = 40 och överkanten i öppningens överkant, så att strålen ut från dörrens överkant snuddar den.
+    const diagonal = Math.SQRT1_2;
+    const leafTransform = basisMatrix(vec3(diagonal, 0, diagonal), vec3(0, 1, 0), vec3(-diagonal, 0, diagonal), vec3(40, 0, THICKNESS_MM));
+    const leaf = { ...plate('leaf', rectangle(0, 0, 20, 50), { hasInsideAtZero: false, transform: leafTransform }), hasSeparateEdgeBead: true };
+    const top = segmentsOf(edges([wall, left, right, roof, leaf])).filter(({ start, end }) => [start, end].every((point) => Math.abs(point.y - 50) < 0.5 && Math.abs(point.z - THICKNESS_MM) < 0.5 && point.x > 39 && point.x < 61));
+    const length = top.reduce((sum, { start, end }) => sum + Math.abs(end.x - start.x), 0);
+    expect(length).toBeGreaterThan(19);
   });
 
   it('lägger randen på baksidan när delen har isEdgeBeadOnBack', () => {
