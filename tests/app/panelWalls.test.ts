@@ -35,13 +35,13 @@ describe('väggarna som rubriker i panelen', () => {
     expect(listPanelWalls(added.entry, added.nested).map((wall) => wall.socket.labelKey)).toEqual(['socket.wall1', 'socket.wall2', 'socket.wall3']);
   });
 
-  it('ger varje vägg Längd: långväggen sektionens längd och gaveln bredden, men inte höjden', () => {
+  it('ger varje vägg Längd, där långväggen är sektionens längd och gaveln bredden, och Vägghöjd', () => {
     if (!house || !added) throw new Error('S1 eller S2 saknas');
     const fields = describeParams(sectionType.params);
     const walls = [...listPanelWalls(house.entry, house.nested), ...listPanelWalls(added.entry, added.nested)];
     const shown = Object.fromEntries(walls.map((wall) => [wall.ownerPartId, listPartFields(fields, wall.socket).map((field) => [field.key, field.meta.labelKey])]));
-    const sideFields = [['depth', 'wall.length']];
-    const gableFields = [['width', 'wall.length']];
+    const sideFields = [['depth', 'wall.length'], ['wallHeight', 'param.wallHeight']];
+    const gableFields = [['width', 'wall.length'], ['wallHeight', 'param.wallHeight']];
     expect(shown).toEqual({
       'S1/gable-front': gableFields,
       'S1/side-right': sideFields,
@@ -58,7 +58,7 @@ describe('väggarna som rubriker i panelen', () => {
     const [wall] = listPanelWalls(house.entry, house.nested);
     if (!wall) throw new Error('Vägg 1 saknas');
     const fields = describeParams(sectionType.params).map((field) => ({ ...field, meta: { ...field.meta, groupKey: 'group.any' } }));
-    expect(listPartFields(fields, wall.socket).map((field) => field.meta.groupKey)).toEqual([undefined]);
+    expect(listPartFields(fields, wall.socket).map((field) => field.meta.groupKey)).toEqual([undefined, undefined]);
   });
 
   it('hittar väggen för både tillbyggnadens och grannens kopplingspunkt', () => {

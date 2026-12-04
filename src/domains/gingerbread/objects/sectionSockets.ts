@@ -38,14 +38,15 @@ const ABOVE_HOST_TOLERANCE_MM = 0.01;
 const OPENING_WORK_AREA_MM = 2000;
 
 /**
- * Fältet som ändrar väggens längd, med namnet Längd på alla väggar (ägarens
- * val): långväggens längd är sektionens längd och gavelns är sektionens
- * bredd, så motstående väggar delar längd. Vägghöjden gäller alla väggar och
- * står därför överst i sektionen, inte på väggarna.
+ * Fälten som ändrar väggen. Längd på alla väggar (ägarens val): långväggens
+ * längd är sektionens längd och gavelns är sektionens bredd, så motstående
+ * väggar delar längd. Vägghöjden står på varje vägg och ändrar alla väggar i
+ * sektionen (ägarens val), så att sektionen inte har något eget fält.
  */
+const WALL_HEIGHT_PARAM: PartParam & { key: keyof SectionParams } = { key: 'wallHeight', labelKey: 'param.wallHeight' };
 const WALL_PARAMS: Record<WallSide['pair'], (PartParam & { key: keyof SectionParams })[]> = {
-  side: [{ key: 'depth', labelKey: 'wall.length' }],
-  gable: [{ key: 'width', labelKey: 'wall.length' }],
+  side: [{ key: 'depth', labelKey: 'wall.length' }, WALL_HEIGHT_PARAM],
+  gable: [{ key: 'width', labelKey: 'wall.length' }, WALL_HEIGHT_PARAM],
 };
 
 /** "socket.wall1" för den första väggen runt huset bland de väggar sektionen har. En tillbyggnad saknar bakre gavel. */
