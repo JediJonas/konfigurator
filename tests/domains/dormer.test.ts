@@ -163,7 +163,7 @@ describe('takkupa', () => {
 
 describe('takkupans regler', () => {
   it('behöver helt tak mellan framväggen och takfoten', () => {
-    expect(errorKeys(designWithExtensions(dormerOn('roof-right', { eaveDistance: 0 })))).toContain('rule.dormerOnRoof');
+    expect(errorKeys(designWithExtensions(dormerOn('roof-right', { eaveDistance: 5 })))).toContain('rule.dormerOnRoof');
   });
 
   it('måste ligga under nocken', () => {
