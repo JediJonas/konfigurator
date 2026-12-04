@@ -98,8 +98,9 @@ export function App() {
     <div className="app">
       <header className="toolbar">
         <div className="toolbar-title">
-          <h1>{uiStrings.appName}</h1>
-          <span className="toolbar-domain">· {translate('domain.name')}</span>
+          {/* Domänen och husets namn i stället för appens namn (ägarens val), som i ritningens rubrik. */}
+          <h1>{translate('domain.name')}</h1>
+          {houseName?.trim() ? <span className="toolbar-house-name">· {houseName.trim()}</span> : null}
         </div>
         <ModeTabs mode={mode} onChoose={(next) => void chooseMode(next)} />
         <ToolbarActions />

@@ -11,6 +11,8 @@ test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
   await expect(page.getByText('Sparat som Kyrkan.')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Sparade hus' }).getByText('Kyrkan', { exact: true })).toBeVisible();
+  // Verktygsfältet visar domänen och husets namn i stället för appens namn.
+  await expect(page.locator('.toolbar-title')).toHaveText('Pepparkakshus· Kyrkan');
   // Börja om och öppna det sparade huset igen.
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
