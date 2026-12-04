@@ -20,12 +20,12 @@ import { findOwnerPartId } from './panelWalls';
 import { Breadcrumb } from './Breadcrumb';
 import type { Crumb } from './panelBreadcrumb';
 import { listCrumbs, placeOf } from './panelBreadcrumb';
+import { selectCurrentItem, useCurrentItemFrame } from './currentItemFrame';
 import { isShownUnderParent } from './socketSelection';
 import { scrollHeadingToTop } from './scrollToHeading';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import type { FocusedInstance, SocketRef } from '../state/designStore';
 import { StartOver } from './StartOver';
-import { HouseNotice } from './HouseNotice';
 import { useHouseNotice } from '../state/houseNotice';
 import { NumberInput } from './NumberInput';
 import { uiStrings } from './strings.sv';
@@ -51,9 +51,9 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   const { design, paper, setThickness, setPaper, selectSocket, selectedSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore();
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
-  // Öppnades appen med en länk fälls arket upp, så att meddelandet om huset syns i mobilen, men ingen sektion står öppen och inget är markerat.
+  // Öppnades appen med en länk står ingen sektion öppen och inget är markerat.
   const [isOpenedFromLink] = useState(() => useHouseNotice.getState().notice === 'linkOpened');
-  const [isExpanded, setIsExpanded] = useState(() => useHouseNotice.getState().notice !== undefined);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [pdfState, setPdfState] = useState<'idle' | 'working' | 'failed'>('idle');
   const contentId = useId();
   const thicknessId = useId();
@@ -183,6 +183,8 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   }
 
   const houseName = useDesignStore((state) => state.houseName);
+  const crumbs = listCrumbs(evaluation.placed, openInstanceId, openPart);
+  useCurrentItemFrame(contentRef, selectCurrentItem(crumbs));
 
   async function handleDownload() {
     setPdfState('working');
@@ -204,7 +206,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
       <button type="button" className="sheet-handle" aria-expanded={isExpanded} aria-controls={contentId} onClick={() => setIsExpanded(!isExpanded)}>
         {isExpanded ? uiStrings.hideConfiguration : uiStrings.showConfiguration}
       </button>
-      {isDrawingMode ? null : <Breadcrumb crumbs={listCrumbs(evaluation.placed, openInstanceId, openPart)} root={design.root} onChoose={chooseCrumb} />}
+      {isDrawingMode ? null : <Breadcrumb crumbs={crumbs} root={design.root} onChoose={chooseCrumb} />}
       {isDrawingMode ? (
         <div className="panel-content" id={contentId}>
           {drawing ? (
@@ -217,7 +219,6 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
         </div>
       ) : null}
       <div className="panel-content" id={isDrawingMode ? undefined : contentId} ref={contentRef} hidden={isDrawingMode}>
-        <HouseNotice />
         {panelEntries.map(({ entry, nested }) => {
           const isOpen = openInstance.isOpen(entry.instance.id) || nested.some((child) => openInstance.isOpen(child.instance.id));
           const shownIds = new Set([entry.instance.id, ...nested.map((child) => child.instance.id)]);

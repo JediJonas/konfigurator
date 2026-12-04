@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties, KeyboardEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { uiStrings } from './strings.sv';
 
 interface DrawingPageViewerProps {
@@ -23,7 +23,10 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
 
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    // Fokus på själva modalen och inte på krysset, så att krysset inte står markerat medan man stegar med piltangenterna.
+    dialog.focus();
   }, []);
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -37,6 +40,7 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
     <dialog
       ref={dialogRef}
       className="page-viewer"
+      tabIndex={-1}
       aria-label={label}
       onClose={onClose}
       onKeyDown={handleKeyDown}
@@ -57,18 +61,27 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
       </div>
       {/* Föregående och Nästa på var sida om sidan (ägarens val). */}
       <div className="page-viewer-stage">
-        <button type="button" className="page-viewer-step" aria-label={uiStrings.previousPage} title={uiStrings.previousPage} onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
+        <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.previousPage} title={uiStrings.previousPage} onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
           <ChevronIcon path="M15 5l-7 7 7 7" />
         </button>
         <div className="page-viewer-frame">
-          <img className="page-viewer-image" src={toSvgDataUrl(page)} alt={label} style={{ '--page-ratio': readAspectRatio(page) } as CSSProperties} />
+          <img className="page-viewer-image" draggable={false} src={toSvgDataUrl(page)} alt={label} style={{ '--page-ratio': readAspectRatio(page) } as CSSProperties} />
         </div>
-        <button type="button" className="page-viewer-step" aria-label={uiStrings.nextPage} title={uiStrings.nextPage} onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
+        <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.nextPage} title={uiStrings.nextPage} onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
           <ChevronIcon path="M9 5l7 7-7 7" />
         </button>
       </div>
     </dialog>
   );
+}
+
+/**
+ * En pil som klickas med musen tar inte fokus, så att fokus står kvar på
+ * modalen: piltangenterna fungerar även när pilen blir avstängd vid första
+ * eller sista sidan, och ingen ram blir kvar på pilen.
+ */
+function keepFocusOnDialog(event: MouseEvent) {
+  event.preventDefault();
 }
 
 function ChevronIcon({ path }: { path: string }) {

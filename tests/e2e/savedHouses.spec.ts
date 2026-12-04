@@ -56,11 +56,16 @@ test('öppnar ett hus från en delad länk på en annan enhet', async ({ browser
   await phone.goto(link);
   await expect(phone.getByText('Huset från länken är öppnat.', { exact: false })).toBeVisible();
   expect(new URL(phone.url()).hash).toBe('');
+  // Notisen står ovanpå 3D-vyn och arket är nerfällt.
+  await phone.getByRole('button', { name: 'Stäng meddelandet' }).click();
+  await expect(phone.getByText('Huset från länken är öppnat.', { exact: false })).toHaveCount(0);
+  await phone.getByRole('button', { name: 'Visa konfiguration' }).click();
   // Ingen sektion står öppen och inget är markerat.
   await expect(phone.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(phone.getByRole('button', { name: /^Vägg \d$/ })).toHaveCount(0);
-  await phone.getByRole('button', { name: 'Stäng', exact: true }).click();
   await phone.getByRole('button', { name: 'Sektion 1', exact: true }).click();
+  // Det man står på har en ram.
+  await expect(phone.locator('[data-current]')).toHaveAttribute('data-instance-id', 'S1');
   await openWall(phone, 'Vägg 2');
   await expect(phone.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
   await phone.getByRole('button', { name: 'Ångra', exact: true }).click();

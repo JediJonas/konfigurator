@@ -9,7 +9,7 @@ interface HouseNoticeState {
   dismissNotice: () => void;
 }
 
-/** Ett meddelande om huset från en länk, som visas överst i panelen tills man stänger det. */
+/** Ett meddelande om huset från en länk, som visas ovanpå 3D-vyn. */
 export const useHouseNotice = create<HouseNoticeState>((set) => ({
   showNotice: (notice) => set({ notice }),
   dismissNotice: () => set({ notice: undefined }),
