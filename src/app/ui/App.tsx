@@ -21,6 +21,7 @@ import { HistoryButtons } from './HistoryButtons';
 import { ToolbarActions } from './ToolbarActions';
 import { SettingsPanel } from './SettingsPanel';
 import { ViolationSummary } from './ViolationSummary';
+import { HouseNotice } from './HouseNotice';
 import { DrawingPreview } from './DrawingPreview';
 import { summarizeDrawing } from './drawingSummary';
 import type { AppMode } from './ModeTabs';
@@ -134,6 +135,7 @@ export function App() {
           {/* 3D-vyn står kvar under sidorna, så att översiktsbilden till PDF:en går att ta. */}
           {drawing ? <DrawingPreview pages={drawing.pages} /> : null}
           <div className="view-actions" data-covers-view="top">
+            <HouseNotice />
             <ViolationSummary violations={result.error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
             <HistoryButtons />
             <button type="button" className="view-button" onClick={() => fitRef.current?.()} title={uiStrings.fitView}>

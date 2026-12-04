@@ -90,5 +90,5 @@ export const uiStrings = {
   linkCopyFailed: 'Kopiera länken från fältet.',
   linkOpened: 'Huset från länken är öppnat. Ångra tar tillbaka huset du hade.',
   linkFailed: 'Huset i länken går inte att öppna. Länken kan vara avklippt eller från en nyare version av appen.',
-  closeNotice: 'Stäng',
+  closeNotice: 'Stäng meddelandet',
 } as const;
