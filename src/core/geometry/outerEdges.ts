@@ -75,7 +75,8 @@ interface PreparedPart {
  */
 export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions): EdgeLine[] {
   const prepared = parts.map(preparePart);
-  const enclosureParts = prepareEnclosureParts(parts);
+  // Dörrblad och luckor sitter fritt utanför väggen och stänger inget; räknades de kunde ett uppslaget blad, som strålen snuddar, dölja kanten runt sin egen öppning.
+  const enclosureParts = prepareEnclosureParts(parts.filter((part) => !isFlap(part)));
   const segments: Segment3[] = [];
   // Delar med rand på framsidan hålls för sig: deras rand ska stanna på delen och inte slås ihop med eller knytas till andra kanter.
   const faceSegments: Segment3[] = [];
@@ -217,6 +218,11 @@ function findInwardCornerNormal(point: Vec3, parts: readonly PreparedPart[], own
     return findOuterNormal(other, face);
   }
   return undefined;
+}
+
+/** Sant för en del som sitter fritt mot en annan del, t.ex. ett dörrblad eller en lucka, och inte är en del av stommen. */
+function isFlap(part: Part): boolean {
+  return part.hasSeparateEdgeBead === true || part.hasEdgeBeadOnFront === true;
 }
 
 function preparePart(part: Part): PreparedPart {

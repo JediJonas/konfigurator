@@ -207,6 +207,23 @@ describe('del med hasSeparateEdgeBead', () => {
     expect(Math.max(...leafPoints.map((point) => point.x))).toBeCloseTo(51, 6);
   });
 
+  it('låter inte ett uppslaget dörrblad dölja kanten över dörren', () => {
+    // Väggen med en dörröppning från golvet (x 40–60, upp till y = 50), väggar vid sidorna och ett tak över, så att strålarna längs väggen stängs.
+    const outline = [vec2(0, 0), vec2(40, 0), vec2(40, 50), vec2(60, 50), vec2(60, 0), vec2(100, 0), vec2(100, 80), vec2(0, 80)];
+    const wall = plate('wall', outline);
+    const toFront = (x: number) => basisMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(1, 0, 0), vec3(x, 0, -THICKNESS_MM));
+    const left = plate('left', rectangle(0, 0, 60, 80), { transform: toFront(-THICKNESS_MM) });
+    const right = plate('right', rectangle(0, 0, 60, 80), { transform: toFront(100) });
+    const roof = plate('roof', rectangle(-10, -60, 120, 70), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, -1), vec3(0, 1, 0), vec3(0, 80, 0)) });
+    // Bladet står 45° öppet utåt med gångjärnet vid x = 40 och överkanten i öppningens överkant, så att strålen ut från dörrens överkant snuddar den.
+    const diagonal = Math.SQRT1_2;
+    const leafTransform = basisMatrix(vec3(diagonal, 0, diagonal), vec3(0, 1, 0), vec3(-diagonal, 0, diagonal), vec3(40, 0, THICKNESS_MM));
+    const leaf = { ...plate('leaf', rectangle(0, 0, 20, 50), { hasInsideAtZero: false, transform: leafTransform }), hasSeparateEdgeBead: true };
+    const top = segmentsOf(edges([wall, left, right, roof, leaf])).filter(({ start, end }) => [start, end].every((point) => Math.abs(point.y - 50) < 0.5 && Math.abs(point.z - THICKNESS_MM) < 0.5 && point.x > 39 && point.x < 61));
+    const length = top.reduce((sum, { start, end }) => sum + Math.abs(end.x - start.x), 0);
+    expect(length).toBeGreaterThan(19);
+  });
+
   it('lägger randen på baksidan när delen har isEdgeBeadOnBack', () => {
     const leaf = { ...plate('leaf', rectangle(0, 0, 20, 40), { hasInsideAtZero: true }), hasSeparateEdgeBead: true, isEdgeBeadOnBack: true };
     const front = { ...leaf, isEdgeBeadOnBack: false };
