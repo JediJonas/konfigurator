@@ -29,6 +29,7 @@ export function ToolbarActions() {
   return (
     <div className="toolbar-actions" ref={areaRef}>
       <button type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'houses'} aria-controls={open === 'houses' ? housesId : undefined} onClick={() => toggle('houses')}>
+        <HouseIcon />
         {uiStrings.savedHouses}
       </button>
       <button type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" onClick={() => void shareFromToolbar()}>
@@ -64,6 +65,16 @@ export function ToolbarActions() {
         </section>
       ) : null}
     </div>
+  );
+}
+
+function HouseIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9v11h14V9" />
+      <path d="M10 20v-6h4v6" />
+    </svg>
   );
 }
 

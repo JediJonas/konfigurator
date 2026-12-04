@@ -51,8 +51,8 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   expect(Math.abs((desktopTabs?.x ?? 0) + (desktopTabs?.width ?? 0) / 2 - 1280 / 2)).toBeLessThan(2);
   const viewActions = page.locator('.view-actions');
   for (const name of ['Ångra', 'Gör om', 'Centrera']) await expect(viewActions.getByRole('button', { name, exact: true })).toBeVisible();
-  // Bara ikoner, även på dator.
-  expect((await viewActions.getByRole('button', { name: 'Centrera', exact: true }).boundingBox())?.width).toBeLessThan(50);
+  // Med namn på dator.
+  await expect(viewActions.getByRole('button', { name: 'Centrera', exact: true })).toHaveText('Centrera');
   const savedHouses = toolbar.getByRole('button', { name: 'Mina hus', exact: true });
   await savedHouses.click();
   await expect(page.getByRole('region', { name: 'Mina hus' }).getByLabel('Namn', { exact: true })).toBeVisible();

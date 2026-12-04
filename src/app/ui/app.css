@@ -1103,16 +1103,18 @@ body {
   }
 }
 
-/* Ångra, Gör om och Centrera är bara ikoner (ägarens val); namnen finns kvar för skärmläsare och som verktygstips. */
-.view-button-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+/* I mobilen är Ångra, Gör om och Centrera bara ikoner (ägarens val); namnen finns kvar för skärmläsare och som verktygstips. */
+@media (max-width: 48rem) {
+  .view-button {
+    padding: 0;
+  }
 
-.view-button:has(.view-button-label) {
-  padding: 0;
+  .view-button-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
