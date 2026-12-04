@@ -714,6 +714,26 @@ body {
   cursor: not-allowed;
 }
 
+/* Att något kopierades eller inte rymdes, en stund ovanför snabbvalen. */
+.quick-actions-status {
+  position: absolute;
+  left: 50%;
+  bottom: calc(2.25rem + var(--tap-size) + 1rem);
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.625rem;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.quick-actions-status:empty {
+  display: none;
+}
+
 .quick-actions .confirm-action {
   padding: 0.25rem;
 }
@@ -1371,19 +1391,23 @@ body {
   flex-shrink: 0;
 }
 
-/* I mobilen är Ångra, Gör om och Centrera bara ikoner (ägarens val); namnen finns kvar för skärmläsare och som verktygstips. */
+/* I mobilen har Ångra, Gör om och Centrera kvar sin text men tätare (ägarens val), så att alla tre ryms på en rad. */
 @media (max-width: 48rem) {
   .view-button {
-    padding: 0;
+    gap: 0.25rem;
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
+  }
+}
+
+/* På de smalaste telefonerna (320 px) krymper knapparna lite till, så att de ändå står på en rad. */
+@media (max-width: 22rem) {
+  .view-actions {
+    gap: 0.375rem;
   }
 
-  .view-button-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .view-button {
+    padding: 0 0.4375rem;
   }
 }
 
