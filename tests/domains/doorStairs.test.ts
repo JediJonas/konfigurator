@@ -7,7 +7,7 @@ import type { Part } from '../../src/core/model/part';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { proposeChild } from '../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
-import { STAIR_SIDE_MARGIN_MM, STAIR_TREAD_DEPTH_MM } from '../../src/domains/gingerbread/objects/stairs/stairs';
+import { STAIR_SIDE_MARGIN_MM, STAIR_TREAD_DEPTH_MM, stairSideOutline } from '../../src/domains/gingerbread/objects/stairs/stairs';
 import { designWithExtensions, extension } from './extensionFixtures';
 import { doorOn } from './openingFixtures';
 
@@ -36,26 +36,45 @@ describe('trappa under dörren', () => {
     expect(heightRange(parts.find((part) => part.id === 'D1/leaf') as Part).bottom).toBeCloseTo(0);
   });
 
-  it('staplar en platta per steg, den understa djupast, och lyfter dörren till översta steget', () => {
+  it('har två sidor i sågtandsform och lika stora trappsteg ovanpå, och lyfter dörren till översta steget', () => {
     const design = designWithExtensions(doorOn('side-right', { width: 35, stairSteps: 3 }));
     const { parts, violations } = evaluate(design);
     expect(violations.filter((violation) => violation.level === 'error')).toEqual([]);
-    const steps = ['D1/stair-1', 'D1/stair-2', 'D1/stair-3'].map((id) => parts.find((part) => part.id === id) as Part);
-    steps.forEach((step, index) => {
-      const bounds = boundsOf(step.outline);
+    const rise = 2 * THICKNESS_MM;
+    const treads = ['D1/stair-tread-1', 'D1/stair-tread-2', 'D1/stair-tread-3'].map((id) => parts.find((part) => part.id === id) as Part);
+    treads.forEach((tread, index) => {
+      const bounds = boundsOf(tread.outline);
       expect(bounds.maxX - bounds.minX).toBeCloseTo(35 + 2 * STAIR_SIDE_MARGIN_MM);
-      expect(bounds.maxY - bounds.minY).toBeCloseTo((3 - index) * STAIR_TREAD_DEPTH_MM);
-      expect(heightRange(step)).toEqual({ bottom: expect.closeTo(index * THICKNESS_MM), top: expect.closeTo((index + 1) * THICKNESS_MM) });
-      expect(step.labelKey).toBe(`part.stairStep${index + 1}`);
+      expect(bounds.maxY - bounds.minY).toBeCloseTo(STAIR_TREAD_DEPTH_MM);
+      expect(heightRange(tread)).toEqual({ bottom: expect.closeTo((index + 1) * rise - THICKNESS_MM), top: expect.closeTo((index + 1) * rise) });
+      expect(tread.labelKey).toBe('part.stairTread');
     });
-    expect(heightRange(parts.find((part) => part.id === 'D1/leaf') as Part).bottom).toBeCloseTo(3 * THICKNESS_MM);
+    const sides = ['D1/stair-side-left', 'D1/stair-side-right'].map((id) => parts.find((part) => part.id === id) as Part);
+    for (const side of sides) {
+      // Sidan bär det översta trappsteget och står på fatet.
+      expect(heightRange(side)).toEqual({ bottom: expect.closeTo(0), top: expect.closeTo(3 * rise - THICKNESS_MM) });
+      expect(side.labelKey).toBe('part.stairSide');
+    }
+    expect(heightRange(parts.find((part) => part.id === 'D1/leaf') as Part).bottom).toBeCloseTo(3 * rise);
+  });
+
+  it('ger sidan ett hack för varje trappsteg', () => {
+    const outline = stairSideOutline({ openingWidth: 35, stepCount: 2, thickness: THICKNESS_MM });
+    expect(outline).toEqual([
+      { x: 0, y: 0 },
+      { x: 20, y: 0 },
+      { x: 20, y: 4 },
+      { x: 10, y: 4 },
+      { x: 10, y: 12 },
+      { x: 0, y: 12 },
+    ]);
   });
 
   it('låter väggen under tröskeln stå kvar, så att dörren blir ett hål i väggen', () => {
     const { parts } = evaluate(designWithExtensions(doorOn('side-right', { stairSteps: 2 })));
     const wall = parts.find((part) => part.id === 'S1/side-right') as Part;
     expect(wall.holes).toHaveLength(1);
-    expect(boundsOf(wall.holes[0] ?? []).minY).toBeCloseTo(2 * THICKNESS_MM);
+    expect(boundsOf(wall.holes[0] ?? []).minY).toBeCloseTo(2 * 2 * THICKNESS_MM);
   });
 
   it('går inte in i en tillbyggnad bredvid dörren', () => {
@@ -69,9 +88,9 @@ describe('trappa under dörren', () => {
   });
 
   it('föreslår ett första fönster som slutar i dörrens överkant ovanför trappan', () => {
-    const design = designWithExtensions(doorOn('gable-front', { height: 62, stairSteps: 2 }));
+    const design = designWithExtensions(doorOn('gable-front', { height: 59, stairSteps: 2 }));
     const window = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.window' });
     expect(window.violations).toEqual([]);
-    expect(Number(window.instance.params.sillHeight) + Number(window.instance.params.height)).toBe(70);
+    expect(Number(window.instance.params.sillHeight) + Number(window.instance.params.height)).toBe(75);
   });
 });

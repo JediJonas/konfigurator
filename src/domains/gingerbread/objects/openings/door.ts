@@ -12,7 +12,7 @@ import { planeMatrix } from '../uprightPart';
 import { DOOR_SHAPES, openingOutline, toWallPlane, wallRectangle } from './openingShape';
 import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
 import { proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
-import { buildStairSteps, MAX_STAIR_STEPS, stairHeight } from '../stairs/stairs';
+import { buildStairParts, MAX_STAIR_STEPS, stairHeight } from '../stairs/stairs';
 
 export const DOOR_TYPE_ID = 'gb.door';
 
@@ -68,7 +68,7 @@ export const doorType: ObjectType<DoorParams> = {
   instanceIdPrefix: 'D',
   attachesTo: [WALL_SURFACE],
   sockets: () => [],
-  parts: (instance, params, context) => [...buildStairSteps(instance.id, stairSizeOf(params, context.thickness)), ...buildDoorLeaves(instance.id, params, context.thickness)],
+  parts: (instance, params, context) => [...buildStairParts(instance.id, stairSizeOf(params, context.thickness)), ...buildDoorLeaves(instance.id, params, context.thickness)],
   modifiers: (_instance, params, context) => buildDoorOpening(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   mountMatrix: () => wallOpeningMountMatrix(),
   socketOutline: (params, context) => wallRectangle(-params.width / 2, 0, params.width / 2, doorHeadHeight(params, context.thickness)),
