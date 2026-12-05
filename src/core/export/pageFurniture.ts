@@ -12,11 +12,13 @@ const RULER_LONG_TICK_MM = 5;
 /** Luft mellan kontrollinjalen och texten bredvid den. */
 const RULER_TEXT_GAP_MM = 10;
 const NOTE_LINE_HEIGHT_MM = 3.5;
+/** Linjalens text står så här långt under linjalen, på samma rad som sidnumret (ägarens önskan). */
+const RULER_LABEL_DROP_MM = 3.5;
 
 /** Kontrollinjal och sidnummer längst ner på sidan (ingen utskriftstext, ägarens val). */
 export function renderFooter(paper: PaperFormat, pageNumber: number, pageCount: number, note?: string): string {
   const baseline = paper.height - PAGE_MARGIN_MM;
-  const rulerY = baseline - 9;
+  const rulerY = baseline - RULER_LABEL_DROP_MM;
   const right = paper.width - PAGE_MARGIN_MM;
   return [
     renderRuler(PAGE_MARGIN_MM, rulerY),
@@ -40,6 +42,6 @@ function renderRuler(x: Mm, y: Mm): string {
     const tick = isEnd ? RULER_LONG_TICK_MM : RULER_TICK_MM;
     ticks.push(line({ x: x + offset, y: y - tick }, { x: x + offset, y }));
   }
-  ticks.push(text({ x: x + RULER_LENGTH_MM / 2, y: y + 3.5 }, coreStrings.rulerLabel, { size: SMALL_TEXT_SIZE_MM, anchor: 'middle' }));
+  ticks.push(text({ x: x + RULER_LENGTH_MM / 2, y: y + RULER_LABEL_DROP_MM }, coreStrings.rulerLabel, { size: SMALL_TEXT_SIZE_MM, anchor: 'middle' }));
   return ticks.join('');
 }

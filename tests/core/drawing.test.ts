@@ -198,6 +198,14 @@ describe('ritningens sidor', () => {
     }
   });
 
+  it('har linjalens text på samma rad som sidnumret, längst ner på sidan', () => {
+    const baseline = PAPER_FORMATS.A4.height - 10;
+    for (const page of pages) {
+      expect(page).toMatch(new RegExp(`y="${baseline}"[^>]*>Kontroll: 10 cm<`));
+      expect(page).toMatch(new RegExp(`y="${baseline}"[^>]*>Sida \\d+ av \\d+<`));
+    }
+  });
+
   it('låter bilden av huset fylla första sidan och ställer dellistan på sidan efter', () => {
     const withImage = buildDrawingPages({
       parts: buildParts(simpleHousePreset.create(), gingerbreadDomain),
