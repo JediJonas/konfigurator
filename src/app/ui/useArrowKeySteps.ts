@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useCameraView } from '../state/cameraView';
 import { useDesignStore } from '../state/designStore';
+import { useSeenHints } from '../state/seenHints';
 import { chooseArrowKeyStep, chooseStepAlongU, readArrowKeyAction } from './arrowKeyShortcut';
 import { isTextEntry } from './historyShortcut';
 import type { SelectionTarget } from './selectionTarget';
+import { hintUsedBy } from './viewportHint';
 
 /** Gränssnitt där piltangenterna redan betyder något: listor, menyer, flikar och reglage. */
 const ARROW_WIDGET_SELECTOR = 'select, input, [role="tablist"], [role="listbox"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="slider"], [role="tree"], [role="grid"]';
@@ -30,6 +32,7 @@ export function useArrowKeySteps(target: SelectionTarget | undefined): void {
       const step = chooseArrowKeyStep(action, current);
       if (!step) return;
       event.preventDefault();
+      useSeenHints.getState().markHintSeen(hintUsedBy(action));
       const { stepAlongSocket, stepParam } = useDesignStore.getState();
       const instanceId = current.entry.instance.id;
       if (step.kind === 'param') {

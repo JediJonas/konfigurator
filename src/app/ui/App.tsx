@@ -8,6 +8,7 @@ import type { DesignEvaluation } from '../../core/rules/evaluateDesign';
 import { evaluateDesign } from '../../core/rules/evaluateDesign';
 import { activeDomain, translate } from '../activeDomain';
 import { useDesignStore } from '../state/designStore';
+import type { HintId } from '../state/seenHints';
 import { useSeenHints } from '../state/seenHints';
 import { useViewSettings } from '../state/viewSettings';
 import { DesignView } from '../three/DesignView';
@@ -30,8 +31,20 @@ import { waitForRedraw } from './waitForRedraw';
 import { QuickActions } from './QuickActions';
 import { useArrowKeySteps } from './useArrowKeySteps';
 import { describeSelectionTarget } from './selectionTarget';
+import { chooseViewportHint } from './viewportHint';
 import { uiStrings } from './strings.sv';
 import { Focus } from 'lucide-react';
+
+const VIEWPORT_HINT_TEXTS: Record<HintId, string> = {
+  view: uiStrings.viewHint,
+  arrowMove: uiStrings.arrowMoveHint,
+  arrowResize: uiStrings.arrowResizeHint,
+};
+
+/** Sant med mus eller styrplatta, där det oftast finns ett tangentbord; på pekskärm visas inga tips om piltangenterna. */
+function hasKeyboard(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
 
 const EMPTY_EVALUATION: DesignEvaluation = { placed: [], parts: [], violations: [] };
 
@@ -47,7 +60,7 @@ export function App() {
   const openInstanceId = useDesignStore((state) => state.openInstanceId);
   const isOpenInstanceHighlighted = useDesignStore((state) => state.isOpenInstanceHighlighted);
   const selectedGroupSocket = useDesignStore((state) => state.selectedGroupSocket);
-  const hasMovedView = useSeenHints((state) => state.seen.view);
+  const seenHints = useSeenHints((state) => state.seen);
   const markHintSeen = useSeenHints((state) => state.markHintSeen);
   const isEdgeBeadShown = useViewSettings((state) => state.isEdgeBeadShown);
   const captureRef = useRef<CaptureOverview>(null);
@@ -118,6 +131,7 @@ export function App() {
   );
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
   useArrowKeySteps(mode === 'build' ? selectionTarget : undefined);
+  const viewportHint = mode === 'build' ? chooseViewportHint(seenHints, selectionTarget, hasKeyboard()) : undefined;
 
   return (
     <div className="app">
@@ -154,7 +168,11 @@ export function App() {
             edgeBead={isEdgeBeadShown ? activeDomain.edgeBead : undefined}
             onUserMoveView={() => markHintSeen('view')}
           />
-          {hasMovedView ? null : <p className="viewport-hint" data-covers-view="bottom">{uiStrings.viewHint}</p>}
+          {viewportHint ? (
+            <p className="viewport-hint" data-covers-view="bottom">
+              {VIEWPORT_HINT_TEXTS[viewportHint]}
+            </p>
+          ) : null}
           <QuickActions target={selectionTarget} />
           {/* 3D-vyn står kvar under sidorna, så att översiktsbilden till PDF:en går att ta. */}
           {drawing ? <DrawingPreview pages={drawing.pages} /> : null}

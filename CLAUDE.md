@@ -232,6 +232,12 @@ Alla texter följer samma standard (ägarens önskan). `tests/domains/messages.t
 - **Hjälptexter** (`hint.*`, fältets `hintKey`, även på väggens fält i `PartParam`): en eller två korta meningar som säger det etiketten inte säger, t.ex. hur måttet mäts, vad 0 betyder eller vad mer som ändras. De svävar under fältet när pekaren eller fokus är där. Etiketten är bara ett namn; förklaringar som "(0 = mitten)" står i hjälptexten. Ett fält som är självklart får ingen hjälptext.
 - **Notiser efter en handling**: vad som hände ("Länken är kopierad."), och när det inte gick, vad man kan göra ("… Markera den i fältet och kopiera den själv.").
 - **Frågor före något som inte går att ångra**: vad som händer, sedan knapparna "Ja, <verb>" och Avbryt.
+- **När en text syns** (ägarens önskan, en regel för varje sort):
+  - **Tips om hur man gör** står nertill i 3D-vyn, ett i taget, och försvinner för gott när man har gjort det en gång (`app/state/seenHints.ts`, `viewportHint.ts`): först "Dra för att vrida …", sedan med mus och tangentbord "Tryck på piltangenterna för att flytta." när något som går att flytta är markerat, och sist "Håll ned Skift …" när något som går att ändra storlek på är markerat. På pekskärm visas inga tips om tangenter.
+  - **Notiser efter en handling** (huset från länken, kopierat, ryms inte vid Klistra in) försvinner efter 8 s (`NOTICE_VISIBLE_MS` i `noticeTiming.ts`, samma för alla).
+  - **Fel som hindrar bygget** står kvar tills de är rättade, och ett fel som inte går att rätta (länken gick inte att öppna) tills man stänger det.
+  - **Hjälptexter för fält och knappar som inte går** syns när pekaren eller fokus är där.
+  - **Beskrivningar av en vy** (Ritning: "Så här blir sidorna …") står alltid kvar.
 
 ## Kodstil
 

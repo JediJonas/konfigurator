@@ -2,6 +2,8 @@
 export const uiStrings = {
   viewLabel: '3D-vy av huset',
   viewHint: 'Dra för att vrida, nyp eller scrolla för att zooma.',
+  arrowMoveHint: 'Tryck på piltangenterna för att flytta.',
+  arrowResizeHint: 'Håll ned Skift och tryck på piltangenterna för att ändra storleken.',
   fitView: 'Centrera',
   undo: 'Ångra',
   redo: 'Gör om',
