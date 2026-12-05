@@ -80,7 +80,7 @@ test('bygger till huset och laddar ner ritningen', async ({ page }) => {
   await page.getByRole('button', { name: 'Lägg till sektion' }).click();
   await expect(page.getByRole('heading', { name: 'Sektion 2' })).toBeVisible();
   // Läget står överst i den nya sektionen, utan egen rubrik.
-  await expect(page.getByLabel('Läge längs väggen (0 = mitten)')).toBeVisible();
+  await expect(page.getByLabel('Läge längs väggen')).toBeVisible();
   // Bara den nya sektionen är öppen, så att panelen inte blir för lång.
   const mainSection = page.getByRole('button', { name: 'Sektion 1', exact: true });
   await expect(mainSection).toHaveAttribute('aria-expanded', 'false');
@@ -94,7 +94,7 @@ test('bygger till huset och laddar ner ritningen', async ({ page }) => {
   // En tillbyggnad har tre väggar.
   await expect(page.getByRole('button', { name: /^Vägg \d$/ })).toHaveCount(3);
 
-  const offset = page.getByLabel('Läge längs väggen (0 = mitten)');
+  const offset = page.getByLabel('Läge längs väggen');
   await offset.fill('200');
   await offset.blur();
   await expect(offset).not.toHaveValue('200');
@@ -130,7 +130,7 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
   await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   // En dörr per vägg: knappen är avstängd och säger varför.
   await expect(page.getByRole('button', { name: 'Lägg till dörr' })).toBeDisabled();
-  const doorTip = page.getByRole('tooltip').filter({ hasText: 'Det får bara finnas en dörr på varje vägg.' });
+  const doorTip = page.getByRole('tooltip').filter({ hasText: 'det får bara finnas en på varje vägg' });
   await expect(doorTip).toBeHidden();
   // Texten visas när man håller pekaren över knappen eller trycker på den (ägarens önskan).
   await page.getByRole('button', { name: 'Lägg till dörr' }).hover();

@@ -133,8 +133,9 @@ export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; kno
   const offsetRange = describeOffsetRange(entry, true, knownRanges[OFFSET_KEY]);
   const { instance, socket, parentId } = entry;
   if (!socket || !parentId) return null;
-  // Fältets min och max visar hur långt det kan flyttas; texten behövs bara när det inte går alls.
-  const hint = knownRanges[OFFSET_KEY] && offsetRange.min === offsetRange.max ? uiStrings.noRoomToMove : undefined;
+  // Fältets min och max visar hur långt det kan flyttas; går det inte alls säger hjälptexten det i stället för vad 0 betyder.
+  const hasNoRoom = knownRanges[OFFSET_KEY] && offsetRange.min === offsetRange.max;
+  const hint = hasNoRoom ? uiStrings.noRoomToMove : (activeDomain.strings[`offsetHint.${socket.kind}`] ?? uiStrings.offsetAlongSocketHint);
   return (
     <NumberInput
       id={offsetId}

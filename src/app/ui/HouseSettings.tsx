@@ -20,7 +20,7 @@ export function HouseSettings({ onStartedOver }: { onStartedOver?: () => void })
   const edgeBeadId = useId();
   return (
     <div className="house-settings">
-      <NumberInput id={thicknessId} label={uiStrings.thickness} field={THICKNESS_FIELD} value={design.material.thickness} onChange={setThickness} />
+      <NumberInput id={thicknessId} label={uiStrings.thickness} field={THICKNESS_FIELD} value={design.material.thickness} onChange={setThickness} hint={uiStrings.thicknessHint} />
       {activeDomain.edgeBead ? (
         <label className="field field-checkbox" htmlFor={edgeBeadId}>
           <input id={edgeBeadId} type="checkbox" checked={isEdgeBeadShown} onChange={(event) => setEdgeBeadShown(event.target.checked)} />
