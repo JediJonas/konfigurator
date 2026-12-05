@@ -1136,8 +1136,11 @@ body {
   cursor: zoom-in;
 }
 
-.drawing-page-button:hover img {
-  box-shadow: 0 0 0 2px var(--color-selection), 0 4px 16px rgb(0 0 0 / 0.1);
+/* Bara med mus: på pekskärm blir hovringen kvar på sidan man rör vid när man scrollar. */
+@media (hover: hover) {
+  .drawing-page-button:hover img {
+    box-shadow: 0 0 0 2px var(--color-selection), 0 4px 16px rgb(0 0 0 / 0.1);
+  }
 }
 
 /* En sida i stort format, med Föregående och Nästa ovanför. */
@@ -1158,10 +1161,12 @@ body {
   outline: none;
 }
 
-/* Ett snabbt tryck eller dubbelklick på pilarna ska inte markera sidan som text eller bild. */
+/* Ett snabbt tryck eller dubbelklick på pilarna ska inte markera sidan som text eller bild.
+   Webbläsaren tar inte sidledes drag, så att ett svep bläddrar; nyp för att zooma går som förut. */
 .page-viewer-stage {
   user-select: none;
   -webkit-user-select: none;
+  touch-action: pan-y pinch-zoom;
 }
 
 .page-viewer[open] {

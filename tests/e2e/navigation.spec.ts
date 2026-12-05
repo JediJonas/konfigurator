@@ -91,6 +91,38 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();
 });
 
+test('bläddrar ritningens sidor med svep i mobilen', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.getByRole('tab', { name: 'Ritning' }).click();
+  await page.getByRole('button', { name: /^Sida 1 av \d+$/ }).click();
+  const stage = page.locator('.page-viewer-stage');
+  await expect(stage).toBeVisible();
+  const box = await stage.boundingBox();
+  const middleY = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+  const swipe = (fromX: number, toX: number, toY = middleY) =>
+    stage.evaluate(
+      (element, { fromX, toX, middleY, toY }) => {
+        const init = { pointerType: 'touch', isPrimary: true, pointerId: 1, bubbles: true };
+        element.dispatchEvent(new PointerEvent('pointerdown', { ...init, clientX: fromX, clientY: middleY }));
+        element.dispatchEvent(new PointerEvent('pointerup', { ...init, clientX: toX, clientY: toY }));
+      },
+      { fromX, toX, middleY, toY },
+    );
+  // Åt vänster: nästa sida. Åt höger: föregående. Ett lodrätt drag bläddrar inte.
+  await swipe(300, 100);
+  await expect(page.getByRole('dialog', { name: /^Sida 2 av \d+$/ })).toBeVisible();
+  await swipe(100, 300);
+  await expect(page.getByRole('dialog', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  await swipe(200, 140, middleY + 200);
+  await expect(page.getByRole('dialog', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  // Före första sidan finns inget att bläddra till.
+  await swipe(100, 300);
+  await expect(page.getByRole('dialog', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  await context.close();
+});
+
 test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centrera, och en meny i mobilen', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
