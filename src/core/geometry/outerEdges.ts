@@ -72,7 +72,7 @@ interface PreparedPart {
  * parallellt blir en, så att en fog mellan två delar bara får en kant. Kanter
  * som möts fogas ihop till obrutna linjer. Kanter som ligger på fatet eller
  * inuti huset (instängda av delarna) räknas inte, och inte heller kanterna
- * på en del som bara har rand på vissa kanter (`edgeBeadEdges`).
+ * på en del som bara har rand på vissa kanter (`edgeBeadEdges`) utom de valda.
  */
 export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions): EdgeLine[] {
   const prepared = parts.map(preparePart);
@@ -87,7 +87,8 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     const beadEdges = owner.part.edgeBeadEdges;
     if (beadEdges?.length === 0) return;
     const isOnFace = owner.part.hasEdgeBeadOnFront === true;
-    const isSeparate = isOnFace || owner.part.hasSeparateEdgeBead === true;
+    // En del med valda kanter hålls också för sig, med randen på en sida, så att randen går rakt ut till delens hörn utan att knytas till andra kanter.
+    const isSeparate = isOnFace || owner.part.hasSeparateEdgeBead === true || beadEdges !== undefined;
     // På framsidan ligger randen innanför konturen och ovanpå ytan, så att den går kant i kant med delen.
     const outline = isOnFace ? growPolygon(owner.part.outline, -options.holeMargin) : owner.part.outline;
     const holes = owner.part.holes.map((hole) => growPolygon(hole, options.holeMargin));

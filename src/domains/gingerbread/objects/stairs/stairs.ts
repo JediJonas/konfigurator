@@ -80,7 +80,7 @@ export function stairSideOutline({ stepCount, thickness }: StairSize): Vec2[] {
 function buildStairSides(instanceId: string, size: StairSize): Part[] {
   const { halfWidth } = describeStairBox(size);
   const outline = stairSideOutline(size);
-  const sideAt = (id: string, outerX: Mm): Part => ({
+  const sideAt = (id: string, outerX: Mm, isOuterAtZero: boolean): Part => ({
     id: `${instanceId}/${id}`,
     sourceInstanceId: instanceId,
     labelKey: 'part.stairSide',
@@ -90,10 +90,11 @@ function buildStairSides(instanceId: string, size: StairSize): Part[] {
     // Lokalt x utåt från väggen och y uppåt.
     transform: planeMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(outerX, 0, 0)),
     buildStep: BUILD_STEP.details,
-    // Kristyren går bara i hörnet mot väggen (ägarens val).
+    // Kristyren går bara i hörnet mot väggen (ägarens val), på sidans utsida.
     edgeBeadEdges: [outline.length - 1],
+    isEdgeBeadOnBack: isOuterAtZero,
   });
-  return [sideAt('stair-side-left', -halfWidth + size.thickness), sideAt('stair-side-right', halfWidth)];
+  return [sideAt('stair-side-left', -halfWidth + size.thickness, false), sideAt('stair-side-right', halfWidth, true)];
 }
 
 /** Lika stora trappsteg ovanpå sidorna, understa längst ut. Varje steg ligger med ovansidan i stegets höjd; tjockleken går nedåt. */
@@ -110,7 +111,8 @@ function buildStairTreads(instanceId: string, size: StairSize): Part[] {
     // Lokalt x längs väggen och y utåt.
     transform: planeMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(-halfWidth, (index + 1) * rise, (size.stepCount - index - 1) * STAIR_TREAD_DEPTH_MM)),
     buildStep: BUILD_STEP.details,
-    // Kristyren går i en rak linje längs stegets framkant (ägarens val).
+    // Kristyren går i en rak linje längs stegets framkant på ovansidan (z = 0), ända ut i hörnen (ägarens val).
     edgeBeadEdges: [TREAD_FRONT_EDGE],
+    isEdgeBeadOnBack: true,
   }));
 }
