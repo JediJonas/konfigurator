@@ -410,6 +410,13 @@ body {
 
 /* Mobil och iPad på höjden: 3D-vyn överst, panelen som ett ark nertill med knapparna nära tummen. */
 @media (max-width: 48rem) {
+  /* Sidans bakgrund syns under arket och bakom Safaris verktygsfält och statusrad, så den har arkets
+     och verktygsfältets färg, i ljust och mörkt läge (ägarens önskan). */
+  :root,
+  body {
+    background: var(--color-surface);
+  }
+
   .workspace {
     display: flex;
     flex-direction: column;
