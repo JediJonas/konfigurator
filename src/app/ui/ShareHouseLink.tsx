@@ -69,7 +69,6 @@ export function SharedLinkResult({ shared }: { shared: SharedLink | undefined })
 
   return (
     <div className="share-house">
-      <p className="field-hint">{uiStrings.shareLinkHint}</p>
       {shared ? (
         <div className="field">
           <label htmlFor={linkId}>{uiStrings.houseLink}</label>

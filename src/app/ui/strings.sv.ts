@@ -89,7 +89,6 @@ export const uiStrings = {
   confirmRemoveHouseLabel: (name: string) => `Ja, ta bort ${name}`,
   shareLink: 'Dela länk',
   moreMenu: 'Mer',
-  shareLinkHint: 'Länken innehåller hela huset. Öppna den på en annan dator, mobil eller iPad, eller skicka den till någon.',
   houseLink: 'Länk till huset',
   copyLink: 'Kopiera länken',
   linkCopied: 'Länken är kopierad.',
