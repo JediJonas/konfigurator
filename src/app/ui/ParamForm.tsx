@@ -103,5 +103,6 @@ function ParamInput({ field, value, onChange }: ParamInputProps) {
       </div>
     );
   }
-  return <NumberInput id={id} label={label} field={field} value={Number(value)} onChange={onChange} />;
+  const hint = field.meta.hintKey ? translate(field.meta.hintKey) : undefined;
+  return <NumberInput id={id} label={label} field={field} value={Number(value)} onChange={onChange} hint={hint} />;
 }

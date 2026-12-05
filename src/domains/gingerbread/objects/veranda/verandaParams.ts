@@ -37,13 +37,13 @@ export const verandaParams = z.object({
   depth: withDefault(shape.depth, 50, { labelKey: 'param.verandaDepth' }),
   wallHeight: withDefault(shape.wallHeight, 60),
   // Räcket står direkt efter måtten och före taket, som hör till en egen grupp.
-  railingHeight: z.number().min(0).max(MAX_RAILING_HEIGHT_MM).default(STANDARD_RAILING_HEIGHT_MM).meta({ labelKey: 'param.railingHeight', unit: 'mm', step: 5 }),
+  railingHeight: z.number().min(0).max(MAX_RAILING_HEIGHT_MM).default(STANDARD_RAILING_HEIGHT_MM).meta({ labelKey: 'param.railingHeight', hintKey: 'hint.railingHeight', unit: 'mm', step: 5 }),
   entranceWidth: z
     .number()
     .min(0)
     .max(shape.width.unwrap().maxValue ?? 400)
     .default(STANDARD_ENTRANCE_WIDTH_MM)
-    .meta({ labelKey: 'param.entranceWidth', unit: 'mm', step: 5 }),
+    .meta({ labelKey: 'param.entranceWidth', hintKey: 'hint.entranceWidth', unit: 'mm', step: 5 }),
   roof: z
     .enum(VERANDA_ROOF_TYPES)
     .default('shed')

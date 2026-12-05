@@ -84,6 +84,8 @@ export interface PartParam {
   key: string;
   /** Nyckel i domänens texter. */
   labelKey: string;
+  /** Hjälptext under fältet, nyckel i domänens texter, t.ex. att längden också ändrar väggen mittemot. */
+  hintKey?: string;
   /** Måttet som Skift + piltangenterna ändrar när delen är vald: bredden (vänster och höger) eller höjden (upp och ner). */
   keyboardDimension?: 'width' | 'height';
 }

@@ -68,8 +68,8 @@ export function findOwnerPartId(entry: PlacedInstance | undefined, socketId: str
  * utan grupp, eftersom delens rubrik redan samlar dem. Gränserna följer med.
  */
 export function listPartFields(fields: readonly ParamField[], socket: Socket): ParamField[] {
-  return (socket.partParams ?? []).flatMap(({ key, labelKey }) => {
+  return (socket.partParams ?? []).flatMap(({ key, labelKey, hintKey }) => {
     const field = fields.find((candidate) => candidate.key === key);
-    return field ? [{ ...field, meta: { ...field.meta, labelKey, groupKey: undefined } }] : [];
+    return field ? [{ ...field, meta: { ...field.meta, labelKey, hintKey, groupKey: undefined } }] : [];
   });
 }

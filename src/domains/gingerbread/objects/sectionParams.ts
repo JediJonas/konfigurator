@@ -77,7 +77,7 @@ export const sectionParams = z.object({
     .min(10)
     .max(150)
     .default(40)
-    .meta({ labelKey: 'param.mansardBreakHeight', unit: 'mm', step: 5, visibleWhen: { roof: ['mansard'] }, ...roofField }),
+    .meta({ labelKey: 'param.mansardBreakHeight', hintKey: 'hint.mansardBreakHeight', unit: 'mm', step: 5, visibleWhen: { roof: ['mansard'] }, ...roofField }),
   spirePitch: z.number().min(45).max(80).default(STANDARD_SPIRE_PITCH_DEGREES).meta({ labelKey: 'param.spirePitch', unit: '°', step: 1, visibleWhen: { roof: SPIRES }, ...roofField }),
   rimHeight: z.number().min(5).max(40).default(15).meta({ labelKey: 'param.rimHeight', unit: 'mm', step: 1, visibleWhen: { roof: ['flat'] }, ...roofField }),
   eaveOverhang: z
@@ -85,7 +85,7 @@ export const sectionParams = z.object({
     .min(0)
     .max(40)
     .default(10)
-    .meta({ labelKey: 'param.eaveOverhang', unit: 'mm', step: 1, ...roofField }),
+    .meta({ labelKey: 'param.eaveOverhang', hintKey: 'hint.eaveOverhang', unit: 'mm', step: 1, ...roofField }),
   gableOverhang: z
     .number()
     .min(0)

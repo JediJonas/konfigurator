@@ -39,7 +39,7 @@ export const doorParams = z.object({
     .default('rect')
     .meta({ labelKey: 'param.openingShape', optionLabelKeys: Object.fromEntries(DOOR_SHAPES.map((shape) => [shape, `shape.${shape}`])) }),
   /** Trappsteg framför dörren (ägarens önskan); dörren lyfts så att tröskeln ligger i översta stegets höjd. */
-  stairSteps: z.number().int().min(0).max(MAX_STAIR_STEPS).default(0).meta({ labelKey: 'param.stairSteps', step: 1 }),
+  stairSteps: z.number().int().min(0).max(MAX_STAIR_STEPS).default(0).meta({ labelKey: 'param.stairSteps', hintKey: 'hint.stairSteps', step: 1 }),
 });
 
 export type DoorParams = z.infer<typeof doorParams>;

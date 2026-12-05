@@ -8,7 +8,7 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   await openWall(page, 'Tak');
   await page.getByRole('button', { name: 'Lägg till takkupa ovanför vägg 2' }).click();
   await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
-  await expect(page.getByLabel('Läge längs taket (0 = mitten)')).toHaveValue('0');
+  await expect(page.getByLabel('Läge längs taket')).toHaveValue('0');
   await expect(page.getByLabel(/^Avstånd från takfoten/)).toBeVisible();
   // Kupan sitter under Tak, inte som en egen sektion på toppnivån.
   await expect(page.locator('[data-group-key="group.roof"]').getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();

@@ -37,13 +37,13 @@ export const balconyParams = z.object({
     .min(MIN_FLOOR_HEIGHT_MM)
     .max(MAX_WALL_HEIGHT_MM)
     .default(80)
-    .meta({ labelKey: 'param.floorHeight', unit: 'mm', step: 5, isInherited: true }),
+    .meta({ labelKey: 'param.floorHeight', hintKey: 'hint.floorHeight', unit: 'mm', step: 5, isInherited: true }),
   railingHeight: z
     .number()
     .min(MIN_RAILING_HEIGHT_MM)
     .max(100)
     .default(STANDARD_RAILING_HEIGHT_MM)
-    .meta({ labelKey: 'param.balconyRailingHeight', unit: 'mm', step: 5, isInherited: true }),
+    .meta({ labelKey: 'param.balconyRailingHeight', hintKey: 'hint.balconyRailingHeight', unit: 'mm', step: 5, isInherited: true }),
 });
 
 export type BalconyParams = z.infer<typeof balconyParams>;

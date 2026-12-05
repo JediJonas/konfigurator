@@ -8,7 +8,7 @@ test('lägger en skorsten på taket och visar den under Tak', async ({ page }) =
   await openWall(page, 'Tak');
   await page.getByRole('button', { name: 'Lägg till skorsten ovanför vägg 2' }).click();
   await expect(page.getByRole('heading', { name: 'Skorsten 1' })).toBeVisible();
-  await expect(page.getByLabel('Läge längs taket (0 = mitten)')).toHaveValue('0');
+  await expect(page.getByLabel('Läge längs taket')).toHaveValue('0');
   await expect(page.getByLabel(/^Avstånd från takfoten/)).toBeVisible();
   await expect(page.getByLabel(/^Djup/)).toBeVisible();
   await expect(page.getByLabel(/^Höjd över taket/)).toBeVisible();
@@ -27,16 +27,16 @@ test('flyttar skorstenen ut till väggen under takfoten och längs väggen', asy
   await page.goto('/');
   await openWall(page, 'Tak');
   await page.getByRole('button', { name: 'Lägg till skorsten ovanför vägg 2' }).click();
-  const eaveDistance = page.getByLabel(/^Avstånd från takfoten \(0 = mot väggen\)/);
+  const eaveDistance = page.getByLabel(/^Avstånd från takfoten/);
   await eaveDistance.fill('0');
   await eaveDistance.blur();
-  await expect(page.getByLabel('Läge längs väggen (0 = mitten)')).toBeVisible();
+  await expect(page.getByLabel('Läge längs väggen')).toBeVisible();
   // Mot väggen får den flyttas till hörnet men inte förbi: väggen är 300 mm och skorstenen 25 mm bred.
   const offset = page.locator('[data-instance-id="S1:SK1"]').getByRole('spinbutton').first();
   await expect(offset).toHaveAttribute('max', '135', { timeout: 15_000 });
   await eaveDistance.fill('60');
   await eaveDistance.blur();
-  await expect(page.getByLabel('Läge längs taket (0 = mitten)')).toBeVisible();
+  await expect(page.getByLabel('Läge längs taket')).toBeVisible();
 });
 
 test('lägger skorstenen på takfallet som är valt under Tak', async ({ page }) => {
@@ -50,7 +50,7 @@ test('lägger skorstenen på takfallet som är valt under Tak', async ({ page })
   await roofFace.selectOption({ label: 'Ovanför Vägg 4' });
   await page.getByRole('button', { name: 'Lägg till skorsten ovanför vägg 4' }).click();
   await expect(page.locator('[data-instance-id="S1:SK1"]')).toBeVisible();
-  await expect(page.getByLabel('Läge längs taket (0 = mitten)')).toBeVisible();
+  await expect(page.getByLabel('Läge längs taket')).toBeVisible();
 });
 
 async function openWall(page: Page, name: string) {
