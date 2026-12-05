@@ -178,6 +178,7 @@ Delar (platta polygoner i mm + placering i 3D)
 - **Fönster** (med eller utan spröjs), **fönsterlucka**, **fönsterbläck**, **dörr**, **trappa**, **farstukvist/veranda** med pelare, **takkupa**, **skorsten**, **balkong**, **LED-hål**, **karamellfönster** (markering).
 
 - **Veranda:** en tillbyggnad med tre öppna sidor och samma tak som en sektion. Sidorna är stolpar med räcke och en bjälke under taket, i ett stycke per sida, med en ingång mitt fram. Den tar inget hål i väggen bakom, så att fönster och dörrar kan sitta där, men inte där sidorna och taket möter väggen. Inget golv.
+- **Balkong:** ett golv och tre hela sidor på väggen, utan stolpar, stöd och tak. Den sitter i väggytan med läge längs väggen och golvets höjd över fatet, och har bredd, djup och sidornas höjd. Den tar inget hål i väggen; ett fönster får sitta mellan sidorna ovanför golvet.
 
 ### Samverkan: vinkelrännor
 - Tak från två sektioner som möts klipps längs skärningslinjen mellan takplanen. Fungerar även när tillbyggnaden har samma vägghöjd som huvudhuset.

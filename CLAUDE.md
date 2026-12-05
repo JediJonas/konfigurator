@@ -121,6 +121,12 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 - `noOverlap` kan pröva mot andra objekttyper (`againstObjectTypes`), så att en veranda och en sektion inte står i varandra. En veranda hör till byggnaden den står mot (`buildings.ts`).
 - Förslaget är tillbyggnadens (60 % av väggen), men 50 mm långt med pulpettak 15° när inget ärvs, och prövar sedan samma storlekar upp till 60 mm högre, så att en ny veranda går över en dörr som redan sitter på väggen i stället för att hamna bredvid den.
 
+## Balkong
+
+- Balkongen (`gb.balcony`, `objects/balcony/`, ägarens önskan) är bara ett golv och tre hela sidor (ägarens val: inga stolpar, inget stöd, inget tak). Den fäster i väggytan (`wall-surface`) som ett fönster och tar inget hål i väggen. Fält: läget längs väggen, Bredd, Djup, Golvets höjd över fatet och Sidornas höjd (ägarens val). Framsidan går hela vägen ut, sidorna står mellan den och väggen och går ner förbi golvets kant, och golvet ligger mellan sidorna (`balconyParts.ts`). Den visas under väggen i panelen, som verandan.
+- Regler: den ryms på väggen (`withinSocketBounds`) och behöver hel vägg där golvet och sidorna står mot den, med 5 mm runt om (`onSolidPart`, `CLEARANCE_MM`). Ett fönster får sitta mellan sidorna ovanför golvet.
+- En ny balkong hamnar mitt under sektionens fönster på väggen (`preferredOffsets`), med golvet 5 mm under fönstret och så bred att fönstret ryms mellan sidorna; annars 60 × 30 mm med golvet 60 % upp på väggen. Ryms den inte prövas andra golvhöjder, närmast först.
+
 ## Plåten
 
 - Varje bit ska rymmas på plåten, 400 × 300 mm (ägarens val, materialets `sheet`), som den ligger eller vriden 90° som i packningen. Ingen kantmarginal räknas än. Regeln `fitsOnSheet` (`core/rules/sheetFit.ts`) mäter delens omslutande rektangel på de färdiga delarna och gäller sektioner, kupor, skorstenar, fönster och dörrar, så att fältens gränser stannar där en bit slutar rymmas, t.ex. husets längd vid 380 mm med 10 mm takutsprång vid gavlarna.
