@@ -53,6 +53,8 @@ const PROPOSAL_SCALES = [1, 0.8, 0.6, 0.45];
 const PROPOSED_WIDTH_PER_HEIGHT = 0.55;
 /** Fönstret som dörren linjerar med heter så i domänen. Dörren kan inte importera fönstret, som importerar dörren. */
 const WINDOW_TYPE_ID = 'gb.window';
+/** Verandan som en ny dörr ställs mitt bakom. */
+const VERANDA_TYPE_ID = 'gb.veranda';
 
 /**
  * Dörr: en öppning från golvet och ett dörrblad med samma form, som står på
@@ -74,6 +76,8 @@ export const doorType: ObjectType<DoorParams> = {
   socketOutline: (params, context) => wallRectangle(-params.width / 2, 0, params.width / 2, doorHeadHeight(params, context.thickness)),
   surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   prefersSizeOverCenter: true,
+  // En ny dörr hamnar mitt bakom en veranda på väggen, rakt bakom ingången (ägarens önskan).
+  preferredOffsets: (_socket, siblings) => siblings.filter((sibling) => sibling.type === VERANDA_TYPE_ID).map((veranda) => veranda.attachment?.u ?? 0),
   paramCandidates: (socket, _context, _inherited, findRelated) => listDoorCandidates(eaveHeightOf(socket), windowHeadOf(findRelated(WINDOW_TYPE_ID))),
 };
 

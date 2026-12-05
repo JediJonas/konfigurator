@@ -96,8 +96,12 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
   };
   const reach = Math.max(...socket.bounds.map((point) => Math.abs(point.x)));
   const offsets = [0, ...listSearchOffsets(reach)];
+  // Lägen som objekttypen föredrar, t.ex. mitt bakom en veranda, prövas i alla storlekar innan mitten och resten.
+  const siblings = parent.instance.children.filter((child) => child.attachment?.socketId === socket.id);
+  const preferred = objectType.preferredOffsets?.(socket, siblings) ?? [];
+  const trials = [...listTrials(preferred, candidates, true), ...listTrials(offsets, candidates, objectType.prefersSizeOverCenter ?? false)];
   let centered: ChildProposal | undefined;
-  for (const [u, params] of listTrials(offsets, candidates, objectType.prefersSizeOverCenter ?? false)) {
+  for (const [u, params] of trials) {
     const proposal = propose(params, u);
     if (proposal.violations.length === 0) return proposal;
     if (u === 0) centered = proposal;

@@ -174,6 +174,12 @@ export interface ObjectType<P = Record<string, unknown>> {
    */
   listOtherPlacements?(socket: Socket, params: Record<string, unknown>): Record<string, unknown>[];
   /**
+   * Lägen längs kopplingspunktens u som ett nytt objekt prövas på först, i alla
+   * storlekar, före mitten, t.ex. en dörr mitt bakom en veranda. `siblings` är
+   * objekten som redan sitter i samma kopplingspunkt.
+   */
+  preferredOffsets?(socket: Socket, siblings: readonly Instance[]): number[];
+  /**
    * Fälten som piltangenterna i 3D-vyn ändrar: `lift` flyttar objektet uppåt i
    * kopplingspunkten (upp och ner), t.ex. fönstrets höjd över golvet, och
    * `width` och `height` är storleken (med Skift). Vänster och höger flyttar

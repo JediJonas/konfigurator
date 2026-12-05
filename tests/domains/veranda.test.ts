@@ -9,6 +9,7 @@ import { simpleHousePreset } from '../../src/domains/gingerbread/presets/simpleH
 import { listBaysBetween, listFrontBays, MAX_BAY_MM, POST_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaFrame';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFixtures';
 import { doorOn, windowOn } from './openingFixtures';
+import { CLEARANCE_MM } from '../../src/domains/gingerbread/objects/clearance';
 import { partById } from './roofFixtures';
 import { STANDARD_ENTRANCE_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaParams';
 import { verandaOn } from './verandaFixtures';
@@ -131,6 +132,15 @@ describe('väggen bakom verandan', () => {
     expect(errorKeys(design, 'F1')).toEqual(['rule.windowOnWall']);
   });
 
+  it('får inget fönster närmare än 5 mm utanför en sida, så att hörnet mot väggen får kristyr', () => {
+    const veranda = verandaOn('side-right', { width: 60 });
+    // Smalt och lågt, så att det ryms på väggen och inte når upp till taket, som går ut förbi sidan.
+    const narrowWindow = { width: 20, sillHeight: 10, height: 20 };
+    const outside = 60 / 2 + narrowWindow.width / 2;
+    expect(errorKeys(designWithExtensions(veranda, windowOn('side-right', narrowWindow, -(outside + 2))), 'F1')).toEqual(['rule.windowOnWall']);
+    expect(errorKeys(designWithExtensions(veranda, windowOn('side-right', narrowWindow, outside + CLEARANCE_MM)), 'F1')).toEqual([]);
+  });
+
   it('ger verandan felet när den läggs över ett fönster som redan sitter där', () => {
     const design = designWithExtensions(windowOn('side-right', {}, 60), verandaOn('side-right'));
     expect(errorKeys(design, 'V1')).toEqual(['rule.verandaOnWall']);
@@ -163,5 +173,29 @@ describe('ny veranda', () => {
     expect(veranda?.id).toBe('S1:V1');
     expect(errorKeys(design, 'S1:V1')).toEqual([]);
     expect(errorKeys(design, 'S1:D1')).toEqual([]);
+  });
+});
+
+describe('ny dörr bakom en veranda', () => {
+  it('hamnar mitt bakom verandan, rakt bakom ingången', () => {
+    let design = simpleHousePreset.create();
+    const house = design.root.children[0];
+    if (!house) throw new Error('Mallen saknar sektion');
+    house.children = [{ ...verandaOn('side-right', { wallHeight: 100 }, 60), id: 'S1:V1' }];
+    design = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.door' });
+    const door = design.root.children[0]?.children.find((child) => child.type === 'gb.door');
+    expect(door?.attachment?.u).toBe(60);
+    expect(errorKeys(design, door?.id ?? '')).toEqual([]);
+  });
+
+  it('blir mindre för att rymmas under en låg veranda i stället för att hamna bredvid den', () => {
+    let design = simpleHousePreset.create();
+    const house = design.root.children[0];
+    if (!house) throw new Error('Mallen saknar sektion');
+    house.children = [{ ...verandaOn('side-right', { wallHeight: 70 }, -60), id: 'S1:V1' }];
+    design = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.door' });
+    const door = design.root.children[0]?.children.find((child) => child.type === 'gb.door');
+    expect(door?.attachment?.u).toBe(-60);
+    expect(errorKeys(design, door?.id ?? '')).toEqual([]);
   });
 });
