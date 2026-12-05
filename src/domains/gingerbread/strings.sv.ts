@@ -73,6 +73,8 @@ export const gingerbreadStrings: Record<string, string> = {
   'part.dormerSide': 'Kupans sidovägg',
   'part.dormerRoof': 'Kupans takhalva',
   'part.dormerShedRoof': 'Kupans tak',
+  'part.dormerRoofLower': 'Kupans nedre takfall',
+  'part.dormerRoofUpper': 'Kupans övre takfall',
   'part.chimneyFront': 'Skorstenens framsida',
   'part.chimneyBack': 'Skorstenens baksida',
   'part.chimneySide': 'Skorstenens sida',

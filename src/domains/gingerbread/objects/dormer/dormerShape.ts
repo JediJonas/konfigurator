@@ -1,7 +1,8 @@
 import type { Matrix4 } from '../../../../core/geometry/matrix';
 import { translationMatrix } from '../../../../core/geometry/matrix';
-import type { Mm, Vec3 } from '../../../../core/geometry/vector';
-import { vec3 } from '../../../../core/geometry/vector';
+import type { Mm, Vec2, Vec3 } from '../../../../core/geometry/vector';
+import { vec2, vec3 } from '../../../../core/geometry/vector';
+import { clipByHalfPlane } from '../../../../core/geometry/halfPlane';
 import type { BuildContext } from '../../../../core/model/objectType';
 import type { RoofContext } from '../roof/roofLayout';
 import type { SectionParams } from '../sectionParams';
@@ -33,7 +34,7 @@ export const DORMER_MARGIN_MM = CLEARANCE_MM;
 const SECTION_DEFAULTS = sectionParams.parse({});
 
 /**
- * Takkupan byggs som en liten tillbyggnad med sadel- eller pulpettak, men står på ett
+ * Takkupan byggs som en liten tillbyggnad med sadel-, pulpet- eller mansardtak, men står på ett
  * takfall i stället för mot en vägg. Kupans egna koordinater: x längs taket
  * (åt höger sett utifrån), y uppåt och z vågrätt utåt, ner mot takfoten.
  * Origo ligger mitt på framväggens utsida, på husets takyta.
@@ -48,21 +49,61 @@ export interface DormerShape {
   /** Från sektionens koordinater till kupans. */
   sectionToDormer: Matrix4;
   roofContext: RoofContext;
-  /** Husets taklutning i radianer. */
+  /** Husets taklutning i radianer, där kupan står. */
   hostPitch: number;
+  /** Husets takyta under kupan, även bortom en brytlinje. */
+  surface: HostSurface;
+}
+
+/**
+ * Husets takyta längs lutningen från framväggens utsida (s = 0). Över en
+ * brytlinje, t.ex. på ett mansardtak, fortsätter den i ett annat takfall med
+ * en annan lutning (`Socket.continuation`). Utan brytlinje är avstånden oändliga.
+ */
+export interface HostSurface {
+  /** Där takfallen möts, längs lutningen. */
+  breakDistance: Mm;
+  /** Lutningen bortom brytlinjen, i radianer. */
+  upperPitch: number;
+  /** Där takfallets egen del slutar under brytlinjen. */
+  lowerEnd: Mm;
+  /** Där nästa takfalls del börjar ovanför brytlinjen, längs takytan. */
+  upperStart: Mm;
+  /** Delen bortom brytlinjen. */
+  upperPartId?: string;
+}
+
+/** Takytan under kupan när kopplingspunkten fortsätter över en brytlinje. */
+function describeHostSurface(params: DormerParams, context: BuildContext, hostPitch: number): HostSurface {
+  const socket = context.socket;
+  const continuation = socket?.continuation;
+  if (!socket || !continuation || continuation.bendRadians <= 0) {
+    return { breakDistance: Number.POSITIVE_INFINITY, upperPitch: hostPitch, lowerEnd: Number.POSITIVE_INFINITY, upperStart: Number.POSITIVE_INFINITY };
+  }
+  const eaveDistance = mountedEaveDistance(params, context);
+  const breakDistance = continuation.v - eaveDistance;
+  return {
+    breakDistance,
+    upperPitch: hostPitch - continuation.bendRadians,
+    lowerEnd: Math.max(...socket.bounds.map((point) => point.y)) - eaveDistance,
+    upperStart: breakDistance + Math.max(0, continuation.startDistance),
+    upperPartId: continuation.ownerPartId,
+  };
 }
 
 export function describeDormer(params: DormerParams, context: BuildContext, reachesIntoHost: boolean): DormerShape {
   const hostPitch = measureHostPitch(context);
+  const surface = describeHostSurface(params, context, hostPitch);
   const thickness = context.thickness;
   const roofContext: RoofContext = { thickness, isExtension: true, reachesIntoHost };
   // Takets plan i kupans koordinater beror inte på djupet, så djupet kan räknas ur ett första utkast.
-  const draft = shapeWithDepth(params, hostPitch, roofContext, PROVISIONAL_DEPTH_MM);
+  const host = { hostPitch, surface };
+  const draft = shapeWithDepth(params, host, roofContext, PROVISIONAL_DEPTH_MM);
   const reach = Math.min(MAX_REACH_MM, meetingDistance(draft, params.width / 2, false));
-  return shapeWithDepth(params, hostPitch, roofContext, reach * Math.cos(hostPitch) + 2 * thickness + DEPTH_MARGIN_MM);
+  return shapeWithDepth(params, host, roofContext, -pointOnHostRoof(draft, 0, reach).z + 2 * thickness + DEPTH_MARGIN_MM);
 }
 
-function shapeWithDepth(params: DormerParams, hostPitch: number, roofContext: RoofContext, depth: Mm): DormerShape {
+function shapeWithDepth(params: DormerParams, host: Pick<DormerShape, 'hostPitch' | 'surface'>, roofContext: RoofContext, depth: Mm): DormerShape {
   const section: SectionParams = {
     ...SECTION_DEFAULTS,
     width: params.width,
@@ -71,10 +112,12 @@ function shapeWithDepth(params: DormerParams, hostPitch: number, roofContext: Ro
     roof: params.roof,
     isRoofTurned: false,
     roofPitch: params.roofPitch,
+    mansardLowerPitch: params.mansardLowerPitch,
+    mansardBreakHeight: params.mansardBreakHeight,
     eaveOverhang: params.eaveOverhang,
     gableOverhang: params.gableOverhang,
   };
-  return { section, sectionToDormer: translationMatrix(vec3(0, -WALL_DROP_MM, -depth / 2)), roofContext, hostPitch };
+  return { section, sectionToDormer: translationMatrix(vec3(0, -WALL_DROP_MM, -depth / 2)), roofContext, ...host };
 }
 
 /** Kupan står upprätt på det lutande takfallet, med origo `eaveDistance` uppför takfallet från takfoten, eller rakt ovanför väggens utsida (`flushDormer.ts`). */
@@ -82,9 +125,13 @@ export function dormerMountMatrix(params: DormerParams, context: BuildContext): 
   return uprightOnRoofMatrix(mountedEaveDistance(params, context), context);
 }
 
-/** En punkt på husets takyta, `alongSlope` uppför den från framväggens utsida. */
+/** En punkt på husets takyta, `alongSlope` uppför den från framväggens utsida, även bortom en brytlinje. */
 export function pointOnHostRoof(shape: DormerShape, x: Mm, alongSlope: Mm): Vec3 {
-  return vec3(x, alongSlope * Math.sin(shape.hostPitch), -alongSlope * Math.cos(shape.hostPitch));
+  const { breakDistance, upperPitch } = shape.surface;
+  if (alongSlope <= breakDistance) return vec3(x, alongSlope * Math.sin(shape.hostPitch), -alongSlope * Math.cos(shape.hostPitch));
+  const beyond = alongSlope - breakDistance;
+  const atBreak = pointOnHostRoof(shape, x, breakDistance);
+  return vec3(x, atBreak.y + beyond * Math.sin(upperPitch), atBreak.z - beyond * Math.cos(upperPitch));
 }
 
 /** Ett takplan i kupans koordinater: y = slopeX · x + slopeZ · z + height. */
@@ -111,13 +158,23 @@ export function dormerRoofPlanes(shape: DormerShape, isTop: boolean): DormerPlan
  * lika brant som husets tak eller brantare möter det aldrig (oändligt långt).
  */
 export function meetingDistance(shape: DormerShape, x: Mm, isTop: boolean): Mm {
-  const [cos, sin] = [Math.cos(shape.hostPitch), Math.sin(shape.hostPitch)];
+  const { breakDistance, upperPitch } = shape.surface;
   // På takytan är punkten (x, s · sin, −s · cos); planet når den där s · sin = slopeX · x − slopeZ · s · cos + höjd.
   const distances = dormerRoofPlanes(shape, isTop).map((plane) => {
-    const closing = sin + plane.slopeZ * cos;
-    return closing > MIN_CLOSING ? (plane.slopeX * x + plane.height) / closing : Number.POSITIVE_INFINITY;
+    const heightAtFront = plane.slopeX * x + plane.height;
+    const closing = closingRate(shape.hostPitch, plane);
+    // Hur högt planet ligger över takytan vid brytlinjen; ligger det över fortsätter det mot nästa takfall.
+    const aboveAtBreak = Number.isFinite(breakDistance) ? heightAtFront - breakDistance * closing : Number.NEGATIVE_INFINITY;
+    if (aboveAtBreak <= 0) return closing > MIN_CLOSING ? heightAtFront / closing : Number.POSITIVE_INFINITY;
+    const upperClosing = closingRate(upperPitch, plane);
+    return upperClosing > MIN_CLOSING ? breakDistance + aboveAtBreak / upperClosing : Number.POSITIVE_INFINITY;
   });
   return Math.min(...distances);
+}
+
+/** Hur mycket takytan med lutningen `pitch` närmar sig planet per mm uppför den. */
+function closingRate(pitch: number, plane: DormerPlane): number {
+  return Math.sin(pitch) + plane.slopeZ * Math.cos(pitch);
 }
 
 /** Som `meetingDistance`, men aldrig längre än `MAX_REACH_MM`, så att ytorna går att rita. */
@@ -125,22 +182,29 @@ function reachAt(shape: DormerShape, x: Mm, isTop: boolean): Mm {
   return Math.min(MAX_REACH_MM, meetingDistance(shape, x, isTop));
 }
 
+/** Så många steg över kupans bredd mäts kupans tak mot husets tak, så att även ett mansardtaks brytpunkter kommer med. */
+const ACROSS_SAMPLE_STEPS = 8;
+
+/** Lägen över bredden från höger (`half`) till vänster (−`half`). */
+function sampleAcross(half: Mm): Mm[] {
+  return Array.from({ length: ACROSS_SAMPLE_STEPS + 1 }, (_, index) => half - (2 * half * index) / ACROSS_SAMPLE_STEPS);
+}
+
+/**
+ * Ett område på husets takyta som (x, s): x längs taket och s uppför takytan
+ * från framväggens utsida, även bortom en brytlinje. `placeOnHostRoof` lägger det i takfallens plan.
+ */
+export type RoofRegion = Vec2[];
+
 /**
  * Det kupan tar av husets takfall, på takytan: framväggen, sidorna upp till
- * där taket möter husets tak och spetsen där nocken gör det. Med `margin` blir
+ * där taket möter husets tak och bakkanten där kupans tak gör det. Med `margin` blir
  * ytan så mycket större åt alla håll.
  */
-export function dormerFootprintOnRoof(params: DormerParams, shape: DormerShape, margin: Mm, frontMargin: Mm = margin): Vec3[] {
-  const half = params.width / 2 + margin;
-  const side = Math.max(reachAt(shape, params.width / 2, true), reachAt(shape, -params.width / 2, true)) + margin;
-  const ridge = reachAt(shape, 0, true) + margin;
-  return [
-    pointOnHostRoof(shape, -half, -frontMargin),
-    pointOnHostRoof(shape, half, -frontMargin),
-    pointOnHostRoof(shape, half, side),
-    pointOnHostRoof(shape, 0, ridge),
-    pointOnHostRoof(shape, -half, side),
-  ];
+export function dormerFootprintOnRoof(params: DormerParams, shape: DormerShape, margin: Mm, frontMargin: Mm = margin): RoofRegion {
+  const half = params.width / 2;
+  const back = sampleAcross(half).map((x) => vec2(x + Math.sign(x) * (Math.abs(x) === half ? margin : 0), reachAt(shape, x, true) + margin));
+  return [vec2(-half - margin, -frontMargin), vec2(half + margin, -frontMargin), ...back];
 }
 
 /**
@@ -148,19 +212,13 @@ export function dormerFootprintOnRoof(params: DormerParams, shape: DormerShape, 
  * `DORMER_HOLE_INSET_MM` mindre, så att kupan har en kant att stå på. Tomt
  * när kupan är för liten för ett hål.
  */
-export function dormerHoleOnRoof(params: DormerParams, shape: DormerShape): Vec3[] {
+export function dormerHoleOnRoof(params: DormerParams, shape: DormerShape): RoofRegion {
   const thickness = shape.roofContext.thickness;
   const half = params.width / 2 - thickness - DORMER_HOLE_INSET_MM;
   const front = thickness / Math.cos(shape.hostPitch) + DORMER_HOLE_INSET_MM;
   const backAt = (x: Mm) => reachAt(shape, x, false) - DORMER_HOLE_INSET_MM;
   if (half <= 0 || backAt(half) <= front) return [];
-  return [
-    pointOnHostRoof(shape, -half, front),
-    pointOnHostRoof(shape, half, front),
-    pointOnHostRoof(shape, half, backAt(half)),
-    pointOnHostRoof(shape, 0, backAt(0)),
-    pointOnHostRoof(shape, -half, backAt(-half)),
-  ];
+  return [vec2(-half, front), vec2(half, front), ...sampleAcross(half).map((x) => vec2(x, backAt(x)))];
 }
 
 /**
@@ -168,19 +226,36 @@ export function dormerHoleOnRoof(params: DormerParams, shape: DormerShape): Vec3
  * kupans bredd från takfoten in till framväggens insida, där framväggen går
  * ner genom takfallet till väggen, och sedan hålet under kupan.
  */
-export function dormerNotchOnRoof(params: DormerParams, shape: DormerShape): Vec3[] {
+export function dormerNotchOnRoof(params: DormerParams, shape: DormerShape): RoofRegion {
   const half = params.width / 2;
   const behindFront = shape.roofContext.thickness / Math.cos(shape.hostPitch);
   // Hålets punkter efter de två främre: bakkanten från höger till vänster.
   const [, frontRight, ...back] = dormerHoleOnRoof(params, shape);
-  const hole = frontRight ? [pointOnHostRoof(shape, frontRight.x, behindFront), ...back, pointOnHostRoof(shape, -frontRight.x, behindFront)] : [];
-  return [
-    pointOnHostRoof(shape, -half, -MAX_REACH_MM),
-    pointOnHostRoof(shape, half, -MAX_REACH_MM),
-    pointOnHostRoof(shape, half, behindFront),
-    ...hole,
-    pointOnHostRoof(shape, -half, behindFront),
-  ];
+  const hole = frontRight ? [vec2(frontRight.x, behindFront), ...back, vec2(-frontRight.x, behindFront)] : [];
+  return [vec2(-half, -MAX_REACH_MM), vec2(half, -MAX_REACH_MM), vec2(half, behindFront), ...hole, vec2(-half, behindFront)];
+}
+
+/** Ett område på takfallet under kupan och på takfallet bortom brytlinjen, i kupans koordinater. Tomt där det inte når. */
+export interface PlacedRoofRegion {
+  lower: Vec3[];
+  upper: Vec3[];
+}
+
+/**
+ * Lägger ett område på takytan i takfallens plan. Ett hål delas vid
+ * brytlinjen; en yta som ska ligga på hel del (`isOnParts`) räknas bara där
+ * takfallen har delar, så att skåran mellan dem vid brytlinjen inte räknas.
+ */
+export function placeOnHostRoof(shape: DormerShape, region: RoofRegion, isOnParts: boolean): PlacedRoofRegion {
+  const { breakDistance, lowerEnd, upperStart } = shape.surface;
+  const toRoof = (points: Vec2[]) => (points.length >= 3 ? points.map((point) => pointOnHostRoof(shape, point.x, point.y)) : []);
+  if (!Number.isFinite(breakDistance)) return { lower: toRoof(region), upper: [] };
+  const lowerLimit = isOnParts ? lowerEnd : breakDistance;
+  const upperLimit = isOnParts ? upperStart : breakDistance;
+  return {
+    lower: toRoof(clipByHalfPlane(region, { normal: vec2(0, 1), offset: lowerLimit })),
+    upper: toRoof(clipByHalfPlane(region, { normal: vec2(0, -1), offset: -upperLimit })),
+  };
 }
 
 /** Ett halvrum `normal · p ≤ offset` i kupans koordinater. */
@@ -195,7 +270,7 @@ export interface DormerHalfSpace {
  */
 export function dormerBody(params: DormerParams, shape: DormerShape): DormerHalfSpace[] {
   const thickness = shape.roofContext.thickness;
-  // Sadeltaket har takfotens utsprång på sidorna och pulpettaket fram; det största räcker för båda.
+  // Sadel- och mansardtaket har takfotens utsprång på sidorna och pulpettaket fram; det största räcker för alla.
   const overhang = Math.max(params.eaveOverhang, params.gableOverhang) + thickness;
   const half = params.width / 2 + overhang;
   const front = overhang;

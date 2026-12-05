@@ -55,6 +55,25 @@ export interface Socket {
    * ovanför väggens utsida. Ett objekt kan ställa sig i liv med den delen där.
    */
   supportEdgeV?: Mm;
+  /**
+   * Där punktens yta fortsätter på en annan del med en knyck, t.ex. ett
+   * takfall som går över i ett flackare ovanför en brytlinje. Ett objekt
+   * får då gå över knycken och påverka båda delarna.
+   */
+  continuation?: SurfaceContinuation;
+}
+
+/**
+ * Ytan fortsätter förbi linjen v = `v` (vinkelrät mot u) i en annan dels plan,
+ * vriden `bendRadians` runt linjen, bort från normalen när talet är positivt.
+ */
+export interface SurfaceContinuation {
+  ownerPartId: string;
+  /** Knyckens läge längs v, där de två delarnas ovansidor möts. */
+  v: Mm;
+  bendRadians: number;
+  /** Hur långt bortom knycken, längs den fortsatta ytan, den andra delen börjar. Ytan mellan räknas som hel. */
+  startDistance: Mm;
 }
 
 /**

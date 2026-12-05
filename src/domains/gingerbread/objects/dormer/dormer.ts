@@ -14,7 +14,7 @@ import type { DormerParams } from './dormerParams';
 import { dormerParams, MIN_DORMER_WALL_HEIGHT_MM, MIN_DORMER_WIDTH_MM } from './dormerParams';
 import { DORMER_FRONT_ID, buildDormerSockets } from './dormerSockets';
 import { WINDOW_TYPE_ID } from '../openings/window';
-import { describeDormer, DORMER_MARGIN_MM, dormerFootprintOnRoof, dormerHoleOnRoof, dormerMountMatrix, dormerNotchOnRoof } from './dormerShape';
+import { describeDormer, DORMER_MARGIN_MM, dormerFootprintOnRoof, dormerHoleOnRoof, dormerMountMatrix, dormerNotchOnRoof, placeOnHostRoof } from './dormerShape';
 import { describeWallBelow, isFlushWithWall } from './flushDormer';
 
 export const DORMER_TYPE_ID = 'gb.dormer';
@@ -27,6 +27,10 @@ const PART_LABEL_KEYS: Record<string, string> = {
   'roof-right': 'part.dormerRoof',
   'roof-left': 'part.dormerRoof',
   roof: 'part.dormerShedRoof',
+  'roof-lower-right': 'part.dormerRoofLower',
+  'roof-lower-left': 'part.dormerRoofLower',
+  'roof-upper-right': 'part.dormerRoofUpper',
+  'roof-upper-left': 'part.dormerRoofUpper',
 };
 
 /** Förslagens storlekar i förhållande till den största, från störst till minst. */
@@ -37,11 +41,11 @@ const MAX_PROPOSED_WIDTH_MM = 80;
 const PROPOSED_HEIGHT_PER_WIDTH = 0.5;
 /** Framväggen föreslås så långt upp på takfallet, i förhållande till takfallets längd, och minst `DORMER_MARGIN_MM`. */
 const PROPOSED_EAVE_DISTANCE_SHARE = 0.15;
-/** Fälten som ärvs även när förra kupans storlek inte ryms: taktypen, lutningen och utsprången. */
-const ROOF_KEYS = ['roof', 'roofPitch', 'eaveOverhang', 'gableOverhang'] as const;
+/** Fälten som ärvs även när förra kupans storlek inte ryms: taktypen, lutningarna, mansardtakets brytpunkt och utsprången. */
+const ROOF_KEYS = ['roof', 'roofPitch', 'mansardLowerPitch', 'mansardBreakHeight', 'eaveOverhang', 'gableOverhang'] as const;
 
 /**
- * Takkupa (SPEC.md avsnitt 8): en liten sektion med sadel- eller pulpettak som står på ett
+ * Takkupa (SPEC.md avsnitt 8): en liten sektion med sadel-, pulpet- eller mansardtak som står på ett
  * takfall. Framväggen och sidorna står upprätt och kapas mot husets takyta,
  * kupans tak läggs ovanpå husets tak i vinkelrännor (`interactions/dormers.ts`)
  * och husets takfall får ett hål innanför kupans väggar.
@@ -85,8 +89,14 @@ function buildDormerHole(params: DormerParams, context: BuildContext): Modifier[
   const targetPartId = context.socket?.ownerPartId;
   if (!targetPartId) return [];
   const shape = describeDormer(params, context, false);
-  const region = isFlushWithWall(params, context) ? dormerNotchOnRoof(params, shape) : dormerHoleOnRoof(params, shape);
-  return region.length > 0 ? [{ kind: 'removeRegion', targetPartId, region }] : [];
+  const isFlush = isFlushWithWall(params, context);
+  const placed = placeOnHostRoof(shape, isFlush ? dormerNotchOnRoof(params, shape) : dormerHoleOnRoof(params, shape), false);
+  // Går kupan över brytlinjen får takfallet ovanför också sin del av hålet. Står den
+  // dessutom i liv med väggen går urtaget tvärs över takfallet under, som då blir två bitar.
+  return [
+    { targetPartId, region: placed.lower, mayDivide: isFlush },
+    { targetPartId: shape.surface.upperPartId, region: placed.upper, mayDivide: false },
+  ].flatMap(({ targetPartId: target, region, mayDivide }): Modifier[] => (target && region.length > 0 ? [{ kind: 'removeRegion', targetPartId: target, region, mayDivide }] : []));
 }
 
 /**
@@ -98,10 +108,12 @@ function describeDormerSurface(params: DormerParams, context: BuildContext): Sur
   if (!targetPartId) return [];
   const shape = describeDormer(params, context, false);
   const frontMargin = isFlushWithWall(params, context) ? 0 : DORMER_MARGIN_MM;
-  return [
-    { targetPartId, solidRegion: dormerFootprintOnRoof(params, shape, DORMER_MARGIN_MM, frontMargin), coveredRegion: dormerFootprintOnRoof(params, shape, 0) },
-    ...describeWallBelow(params, context, shape),
-  ];
+  const solid = placeOnHostRoof(shape, dormerFootprintOnRoof(params, shape, DORMER_MARGIN_MM, frontMargin), true);
+  const covered = placeOnHostRoof(shape, dormerFootprintOnRoof(params, shape, 0), true);
+  const upperPartId = shape.surface.upperPartId;
+  // Går kupan över brytlinjen behöver den helt tak även på takfallet ovanför.
+  const upper: SurfaceArea[] = upperPartId && solid.upper.length > 0 ? [{ targetPartId: upperPartId, solidRegion: solid.upper, coveredRegion: covered.upper }] : [];
+  return [{ targetPartId, solidRegion: solid.lower, coveredRegion: covered.lower }, ...upper, ...describeWallBelow(params, context, shape)];
 }
 
 /**
