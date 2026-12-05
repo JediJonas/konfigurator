@@ -13,14 +13,13 @@ const RULER_LONG_TICK_MM = 5;
 const RULER_TEXT_GAP_MM = 10;
 const NOTE_LINE_HEIGHT_MM = 3.5;
 
-/** Kontrollinjal, utskriftstext och sidnummer längst ner på sidan. */
+/** Kontrollinjal och sidnummer längst ner på sidan (ingen utskriftstext, ägarens val). */
 export function renderFooter(paper: PaperFormat, pageNumber: number, pageCount: number, note?: string): string {
   const baseline = paper.height - PAGE_MARGIN_MM;
   const rulerY = baseline - 9;
   const right = paper.width - PAGE_MARGIN_MM;
   return [
     renderRuler(PAGE_MARGIN_MM, rulerY),
-    text({ x: PAGE_MARGIN_MM, y: baseline }, coreStrings.printAtActualSize, { size: SMALL_TEXT_SIZE_MM, isBold: true }),
     text({ x: right, y: baseline }, coreStrings.pageOf(pageNumber, pageCount), { size: SMALL_TEXT_SIZE_MM, anchor: 'end' }),
     note ? renderNote(note, { x: right, y: rulerY }, right - PAGE_MARGIN_MM - RULER_LENGTH_MM - RULER_TEXT_GAP_MM) : '',
   ].join('');

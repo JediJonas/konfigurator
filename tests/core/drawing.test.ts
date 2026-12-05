@@ -191,9 +191,9 @@ describe('ritningens sidor', () => {
     expect(pages[0]).toContain('Delar');
   });
 
-  it('har en 10 cm kontrollinjal och utskriftstexten på varje sida', () => {
+  it('har en 10 cm kontrollinjal men ingen utskriftstext på varje sida', () => {
     for (const page of pages) {
-      expect(page).toContain('Skriv ut i faktisk storlek / 100 %');
+      expect(page).not.toContain('faktisk storlek');
       expect(page).toContain(`x2="${10 + RULER_LENGTH_MM}"`);
     }
   });

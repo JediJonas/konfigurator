@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { uiStrings } from './strings.sv';
+import { readPageStep } from './pageSwipe';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface DrawingPageViewerProps {
@@ -13,7 +14,8 @@ interface DrawingPageViewerProps {
 /**
  * En sida av ritningen i stort format i en modal (ägarens önskan), så att man
  * ser den tydligare. Föregående och Nästa, eller piltangenterna, stegar
- * mellan sidorna; Esc, Stäng eller ett tryck utanför sidan stänger.
+ * mellan sidorna, och i mobilen ett svep åt vänster eller höger (ägarens
+ * önskan). Esc, Stäng eller ett tryck utanför sidan stänger.
  */
 export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: DrawingPageViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -21,6 +23,7 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
   const hasNext = pageIndex < pages.length - 1;
   const label = uiStrings.pageLabel(pageIndex + 1, pages.length);
   const page = pages[pageIndex] ?? '';
+  const swipeStart = useRef<SwipeStart | undefined>(undefined);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -35,6 +38,24 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
     else if (event.key === 'ArrowRight' && hasNext) onShowPage(pageIndex + 1);
     else return;
     event.preventDefault();
+  }
+
+  function showStep(step: number) {
+    const next = pageIndex + step;
+    if (step !== 0 && next >= 0 && next < pages.length) onShowPage(next);
+  }
+
+  // Bara ett finger: ett andra finger (nyp för att zooma) gör att draget inte räknas.
+  function handlePointerDown(event: PointerEvent) {
+    if (event.pointerType === 'mouse') return;
+    swipeStart.current = event.isPrimary ? { x: event.clientX, y: event.clientY, time: event.timeStamp } : undefined;
+  }
+
+  function handlePointerUp(event: PointerEvent) {
+    const start = swipeStart.current;
+    swipeStart.current = undefined;
+    if (!start || !event.isPrimary) return;
+    showStep(readPageStep({ deltaX: event.clientX - start.x, deltaY: event.clientY - start.y, durationMs: event.timeStamp - start.time }));
   }
 
   return (
@@ -59,7 +80,14 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
         </button>
       </div>
       {/* Föregående och Nästa på var sida om sidan (ägarens val). */}
-      <div className="page-viewer-stage">
+      <div
+        className="page-viewer-stage"
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => {
+          swipeStart.current = undefined;
+        }}
+      >
         <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.previousPage} title={uiStrings.previousPage} onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
           <ChevronLeft aria-hidden="true" size={24} />
         </button>
@@ -72,6 +100,12 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
       </div>
     </dialog>
   );
+}
+
+interface SwipeStart {
+  x: number;
+  y: number;
+  time: number;
 }
 
 /**
