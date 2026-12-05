@@ -147,11 +147,18 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await expect(menu.getByRole('heading', { name: 'Mina hus' })).toBeVisible();
   await expect(menu.getByRole('heading', { name: 'Inställningar' })).toBeVisible();
   await expect(menu.getByLabel(/^Tjocklek/)).toBeVisible();
-  // Menyn stängs när man börjar om eller öppnar ett sparat hus, så att huset syns (ägarens önskan).
+  // Menyn stängs när man sparar, börjar om eller öppnar ett sparat hus, så att huset syns (ägarens önskan).
   const menuToggle = phoneToolbar.getByRole('button', { name: 'Mer', exact: true });
   await menu.getByLabel('Namn', { exact: true }).fill('Mobilhuset');
   await menu.getByRole('button', { name: 'Spara', exact: true }).click();
-  await expect(menu.getByText('Sparat som Mobilhuset.')).toBeVisible();
+  await expect(menu).toHaveCount(0);
+  await expect(menuToggle).toBeFocused();
+  // Även när man ersätter ett hus med samma namn.
+  await menuToggle.click();
+  await menu.getByRole('button', { name: 'Spara', exact: true }).click();
+  await menu.getByRole('button', { name: 'Ja, ersätt Mobilhuset' }).click();
+  await expect(menu).toHaveCount(0);
+  await menuToggle.click();
   await menu.getByRole('button', { name: 'Börja om' }).click();
   await menu.getByRole('button', { name: 'Ja, börja om' }).click();
   await expect(menu).toHaveCount(0);
