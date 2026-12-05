@@ -86,11 +86,14 @@ interface PreparedPart {
 export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions): EdgeLine[] {
   const prepared = parts.map(preparePart);
   // Dörrblad och luckor sitter fritt utanför väggen och stänger inget; räknades de kunde ett uppslaget blad, som strålen snuddar, dölja kanten runt sin egen öppning.
-  const enclosureParts = prepareEnclosureParts(parts.filter((part) => !isFlap(part)));
+  // Delar man ser igenom, t.ex. verandans sidor, stänger inte heller något, så att fönstren bakom dem får kristyr.
+  const enclosureParts = prepareEnclosureParts(parts.filter((part) => !isFlap(part) && part.isSeeThrough !== true));
   const segments: Segment3[] = [];
   // Delar med rand på framsidan hålls för sig: deras rand ska stanna på delen och inte slås ihop med eller knytas till andra kanter.
   const faceSegments: Segment3[] = [];
   const separateSegments: Segment3[] = [];
+  // Delarnas egna linjer slås inte ihop med varandra, så att t.ex. en smal stolpe behåller ett streck i varje kant.
+  const lineSegments: Segment3[] = [];
   prepared.forEach((owner, ownerIndex) => {
     // En del med valda kanter får rand bara där; utan några döljer den ändå andra delars kanter.
     const beadEdges = owner.part.edgeBeadEdges;
@@ -103,31 +106,41 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     // Urtag som går ner till marken, t.ex. en ingång eller dörr från golvet, får randen ute på ytan som ett hål, så att överkanten ligger i samma höjd som hålens bredvid.
     const isOnGround = (point: Vec2) => transformPoint(owner.part.transform, { x: point.x, y: point.y, z: 0 }).y <= GROUND_LEVEL_MM;
     const notches = isSeparate ? undefined : findGroundNotches(owner.part.outline, isOnGround);
+    // Delar med egna linjer (`edgeBeadLines`) får randen längs dem i stället för runt hålen och urtagen från marken.
+    const lines = owner.part.edgeBeadLines;
     const rings: BeadRing[] = [
       { points: outline, isHole: false, isEdgeSkipped: (index) => (beadEdges ? !beadEdges.includes(index) : (notches?.edgeIndexes.has(index) ?? false)) },
-      ...owner.part.holes.map((hole): BeadRing => ({ points: growPolygon(hole, options.holeMargin), isHole: true, isEdgeSkipped: () => beadEdges !== undefined })),
+      ...(lines ? [] : owner.part.holes).map((hole): BeadRing => ({ points: growPolygon(hole, options.holeMargin), isHole: true, isEdgeSkipped: () => beadEdges !== undefined })),
       // Slingans sista kant går längs marken och hör inte till konturen.
-      ...(notches?.loops ?? []).map((loop): BeadRing => ({ points: growPolygon(loop, options.holeMargin), isHole: true, isEdgeSkipped: (index) => index === loop.length - 1 })),
+      ...(lines ? [] : (notches?.loops ?? [])).map((loop): BeadRing => ({ points: growPolygon(loop, options.holeMargin), isHole: true, isEdgeSkipped: (index) => index === loop.length - 1 })),
     ];
     // Ett dörrblad får sin rand på den sida som vetter utåt bara (framsidan, eller baksidan om bladet är spegelvänt), så att de två sidornas kanter inte ger två sträckor intill varandra.
     const zs = isOnFace ? [owner.part.thickness + options.holeMargin] : isSeparate ? [owner.part.isEdgeBeadOnBack === true ? 0 : owner.part.thickness] : owner.outerZs;
+    const ringTarget = isOnFace ? faceSegments : isSeparate ? separateSegments : segments;
+    const addEdge = ({ from, to }: { from: Vec2; to: Vec2 }, z: Mm, edgeOutward: Vec3, target: Segment3[] = ringTarget) => {
+      const ownerNormal = findOuterNormal(owner, z);
+      const isCovered = (at: Vec3) => at.y <= GROUND_LEVEL_MM || isHidden(at, prepared, ownerIndex) || isEnclosed(findBeadPosition(at, prepared, ownerIndex, { ownerNormal, edgeOutward, radius: options.holeMargin }), enclosureParts);
+      const start = transformPoint(owner.part.transform, { x: from.x, y: from.y, z });
+      const end = transformPoint(owner.part.transform, { x: to.x, y: to.y, z });
+      for (const visible of listVisibleSegments(start, end, isCovered)) {
+        if (isOnFace) target.push(visible);
+        else target.push(...shiftIntoCorners(visible, ownerNormal, (point) => findInwardCornerNormal(point, prepared, ownerIndex), { radius: options.holeMargin, edgeOutward }));
+      }
+    };
     for (const { points: ring, isHole, isEdgeSkipped } of rings) {
       for (const z of zs) {
         ring.forEach((point, index) => {
           if (isEdgeSkipped(index)) return;
           const next = ring[(index + 1) % ring.length] ?? point;
-          const edgeOutward = findEdgeOutward(owner, ring, { start: point, end: next }, isHole);
-          const ownerNormal = findOuterNormal(owner, z);
-          const isCovered = (at: Vec3) => at.y <= GROUND_LEVEL_MM || isHidden(at, prepared, ownerIndex) || isEnclosed(findBeadPosition(at, prepared, ownerIndex, { ownerNormal, edgeOutward, radius: options.holeMargin }), enclosureParts);
-          const start = transformPoint(owner.part.transform, { x: point.x, y: point.y, z });
-          const end = transformPoint(owner.part.transform, { x: next.x, y: next.y, z });
-          for (const visible of listVisibleSegments(start, end, isCovered)) {
-            if (isOnFace) faceSegments.push(visible);
-            else if (isSeparate) separateSegments.push(...shiftIntoCorners(visible, ownerNormal, (point) => findInwardCornerNormal(point, prepared, ownerIndex), { radius: options.holeMargin, edgeOutward }));
-            else segments.push(...shiftIntoCorners(visible, ownerNormal, (point) => findInwardCornerNormal(point, prepared, ownerIndex), { radius: options.holeMargin, edgeOutward }));
-          }
+          addEdge({ from: point, to: next }, z, findEdgeOutward(owner, ring, { start: point, end: next }, isHole));
         });
       }
+    }
+    for (const line of lines ?? []) {
+      const shift = { x: line.toward.x * options.holeMargin, y: line.toward.y * options.holeMargin };
+      // Materialets kant ligger på andra sidan linjen från ytan den flyttas in på.
+      const edgeOutward = rotateDirection(owner.part.transform, { x: -line.toward.x, y: -line.toward.y, z: 0 });
+      for (const z of zs) addEdge({ from: { x: line.start.x + shift.x, y: line.start.y + shift.y }, to: { x: line.end.x + shift.x, y: line.end.y + shift.y } }, z, edgeOutward, line.isJoinedToOutline === true ? ringTarget : lineSegments);
     }
   });
   const edges = joinEdgeLines(
@@ -145,7 +158,8 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     options.holeMargin * 2 + COVER_MARGIN_MM,
     options.holeMargin * 2 * TOUCH_SHARE,
   );
-  const lines = [...edges, ...separateEdges, ...faceEdges];
+  const ownLines = joinEdgeLines(lineSegments.map((segment) => [segment.start, segment.end]), 0);
+  const lines = [...edges, ...separateEdges, ...faceEdges, ...ownLines];
   return options.cornerRadius ? lines.map((line) => roundLineCorners(line, options.cornerRadius as Mm)) : lines;
 }
 

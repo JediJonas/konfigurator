@@ -2,7 +2,8 @@ import { subtractRegions } from '../../../../core/geometry/clipping';
 import { transformPoint } from '../../../../core/geometry/matrix';
 import type { Polygon } from '../../../../core/geometry/polygon';
 import { signedArea } from '../../../../core/geometry/polygon';
-import type { Mm, Vec2 } from '../../../../core/geometry/vector';
+import type { EdgeBeadLine } from '../../../../core/model/part';
+import type { Mm } from '../../../../core/geometry/vector';
 import { vec2, vec3 } from '../../../../core/geometry/vector';
 import type { WallSide } from '../sectionWalls';
 import { listWallSides } from '../sectionWalls';
@@ -82,22 +83,68 @@ export function cutVerandaOpenings(walls: readonly PartDraft[], params: VerandaP
   return walls.map((wall) => {
     const side = sides.find((candidate) => candidate.id === wall.id);
     if (!side || !isRailingBelowBeam(params)) return { ...wall, holes: [] };
-    const regions = listOpeningRegions(wall, side, params);
+    const openings = listOpenings(wall, side, params);
+    const regions = openings.map(({ left, right, bottom, top }) => [vec2(left, bottom), vec2(right, bottom), vec2(right, top), vec2(left, top)]);
+    const edgeBeadLines = listBeadLines(openings, measureSideSpan(wall, side), params);
     const [largest] = subtractRegions({ outline: wall.outline, holes: [] }, regions).sort((a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)));
-    return largest ? { ...wall, outline: largest.outline, holes: largest.holes } : { ...wall, holes: [] };
+    return largest ? { ...wall, outline: largest.outline, holes: largest.holes, edgeBeadLines, isSeeThrough: true } : { ...wall, holes: [] };
   });
 }
 
-function listOpeningRegions(wall: PartDraft, side: WallSide, params: VerandaParams): Vec2[][] {
-  const length = Math.hypot(side.outerEnd.x - side.outerStart.x, side.outerEnd.y - side.outerStart.y);
+/** En öppning mellan två stolpar, i delens plan. */
+interface Opening {
+  left: Mm;
+  right: Mm;
+  bottom: Mm;
+  top: Mm;
+  /** Sant när öppningen har räcke under sig. */
+  hasRailing: boolean;
+}
+
+function listOpenings(wall: PartDraft, side: WallSide, params: VerandaParams): Opening[] {
+  const length = measureSideLength(side);
   const bays = side.id === 'gable-front' ? listFrontBays(length, params.entranceWidth) : listBaysBetween(0, length);
   const toLocalX = locateAlongWall(wall, side, length);
   const top = params.wallHeight - BEAM_HEIGHT_MM;
   return bays.map((bay) => {
-    const bottom = bay.isEntrance || params.railingHeight === 0 ? -OPENING_OVERCUT_MM : params.railingHeight;
+    const hasRailing = !bay.isEntrance && params.railingHeight > 0;
     const [left, right] = [toLocalX(bay.start), toLocalX(bay.end)].sort((a, b) => a - b) as [Mm, Mm];
-    return [vec2(left, bottom), vec2(right, bottom), vec2(right, top), vec2(left, top)];
+    return { left, right, bottom: hasRailing ? params.railingHeight : -OPENING_OVERCUT_MM, top, hasRailing };
   });
+}
+
+/**
+ * Kristyren på en sida (ägarens önskan): taket ska se ut att vila på
+ * stolparna och räcket sitta mellan dem. Ett streck i öppningarnas överkant
+ * går över hela sidans bredd, ut till hörnen, och bryter stolparna. Varje
+ * stolpe får ett streck i varje kant mot en öppning, från golvet upp till
+ * det, och varje öppning med räcke ett streck i räckets överkant mellan
+ * stolparnas streck. Hörnets ytterkant har konturens streck, som de två
+ * sidorna delar.
+ */
+function listBeadLines(openings: readonly Opening[], [sideStart, sideEnd]: readonly [Mm, Mm], params: VerandaParams): EdgeBeadLine[] {
+  const [first] = openings;
+  if (!first) return [];
+  const beamLine = { start: vec2(sideStart, first.top), end: vec2(sideEnd, first.top), toward: vec2(0, 1), isJoinedToOutline: true };
+  return [
+    beamLine,
+    ...openings.flatMap(({ left, right, top, hasRailing }) => [
+      { start: vec2(left, 0), end: vec2(left, top), toward: vec2(-1, 0) },
+      { start: vec2(right, 0), end: vec2(right, top), toward: vec2(1, 0) },
+      ...(hasRailing ? [{ start: vec2(left, params.railingHeight), end: vec2(right, params.railingHeight), toward: vec2(0, -1) }] : []),
+    ]),
+  ];
+}
+
+/** Sidans ytterkant i delens x, från hörn till hörn, i stigande ordning. */
+function measureSideSpan(wall: PartDraft, side: WallSide): [Mm, Mm] {
+  const length = measureSideLength(side);
+  const toLocalX = locateAlongWall(wall, side, length);
+  return [toLocalX(0), toLocalX(length)].sort((a, b) => a - b) as [Mm, Mm];
+}
+
+function measureSideLength(side: WallSide): Mm {
+  return Math.hypot(side.outerEnd.x - side.outerStart.x, side.outerEnd.y - side.outerStart.y);
 }
 
 /**
