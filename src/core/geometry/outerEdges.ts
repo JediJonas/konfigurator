@@ -72,7 +72,7 @@ interface PreparedPart {
  * parallellt blir en, så att en fog mellan två delar bara får en kant. Kanter
  * som möts fogas ihop till obrutna linjer. Kanter som ligger på fatet eller
  * inuti huset (instängda av delarna) räknas inte, och inte heller kanterna
- * på delar med `hasNoEdgeBead`.
+ * på en del som bara har rand på vissa kanter (`edgeBeadEdges`).
  */
 export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions): EdgeLine[] {
   const prepared = parts.map(preparePart);
@@ -83,8 +83,9 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
   const faceSegments: Segment3[] = [];
   const separateSegments: Segment3[] = [];
   prepared.forEach((owner, ownerIndex) => {
-    // En del utan egen rand döljer ändå andra delars kanter.
-    if (owner.part.hasNoEdgeBead === true) return;
+    // En del med valda kanter får rand bara där; utan några döljer den ändå andra delars kanter.
+    const beadEdges = owner.part.edgeBeadEdges;
+    if (beadEdges?.length === 0) return;
     const isOnFace = owner.part.hasEdgeBeadOnFront === true;
     const isSeparate = isOnFace || owner.part.hasSeparateEdgeBead === true;
     // På framsidan ligger randen innanför konturen och ovanpå ytan, så att den går kant i kant med delen.
@@ -95,6 +96,7 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     for (const [ringIndex, ring] of [outline, ...holes].entries()) {
       for (const z of zs) {
         ring.forEach((point, index) => {
+          if (beadEdges && (ringIndex > 0 || !beadEdges.includes(index))) return;
           const next = ring[(index + 1) % ring.length] ?? point;
           const edgeOutward = findEdgeOutward(owner, ring, { start: point, end: next }, ringIndex > 0);
           const ownerNormal = findOuterNormal(owner, z);

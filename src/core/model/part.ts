@@ -45,10 +45,11 @@ export interface Part {
    */
   hasSeparateEdgeBead?: boolean;
   /**
-   * Sant när delen inte får någon rand på sina egna kanter, t.ex. ett
-   * trappsteg där bara trappans sidor får rand. Den döljer ändå andra delars kanter.
+   * Konturens kanter som får rand, numrerade efter punkten de börjar i. Saknas
+   * får alla kanter och hål rand; en tom lista ger ingen rand. Delen döljer
+   * ändå andra delars kanter. T.ex. ett trappsteg som bara har rand framtill.
    */
-  hasNoEdgeBead?: boolean;
+  edgeBeadEdges?: readonly number[];
   /** Sant när den separata randen ligger på baksidan (z = 0) i stället för framsidan, t.ex. på ett dörrblad som är spegelvänt. */
   isEdgeBeadOnBack?: boolean;
   /**

@@ -49,15 +49,23 @@ function verticalPlacesNear(lines: EdgeLine[], near: Vec3, toleranceMm = 1): str
 }
 
 describe('ytterkanter', () => {
-  it('ger ingen rand på en del med hasNoEdgeBead, men delen döljer ändå andra delars kanter', () => {
-    const lone = { ...plate('A', rectangle(0, 10, 100, 50)), hasNoEdgeBead: true };
+  it('ger ingen rand på en del med en tom edgeBeadEdges, men delen döljer ändå andra delars kanter', () => {
+    const lone = { ...plate('A', rectangle(0, 10, 100, 50)), edgeBeadEdges: [] };
     expect(edges([lone])).toEqual([]);
     // B ligger på A:s överkant och går ut över den, så att överkanten är dold även om B själv saknar rand.
     const wallA = plate('A', rectangle(0, 10, 100, 50), { hasInsideAtZero: false });
-    const coverOnTop = { ...plate('B', rectangle(-10, -10, 120, 24), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, -1, 0), vec3(0, 60 + THICKNESS_MM, 0)), hasInsideAtZero: false }), hasNoEdgeBead: true };
+    const coverOnTop = { ...plate('B', rectangle(-10, -10, 120, 24), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, -1, 0), vec3(0, 60 + THICKNESS_MM, 0)), hasInsideAtZero: false }), edgeBeadEdges: [] };
     const isTopEdge = ({ start, end }: Segment) => Math.abs(start.y - 60) < 0.5 && Math.abs(end.y - 60) < 0.5 && Math.abs(start.x - end.x) > 50;
     expect(segmentsOf(edges([wallA])).some(isTopEdge)).toBe(true);
     expect(segmentsOf(edges([wallA, coverOnTop])).some(isTopEdge)).toBe(false);
+  });
+
+  it('ger rand bara på de valda kanterna', () => {
+    // Kanten med nummer 2 går från (100, 60) till (0, 60), överkanten.
+    const lines = edges([{ ...plate('A', rectangle(0, 10, 100, 50), { hasInsideAtZero: false }), edgeBeadEdges: [2] }]);
+    const segments = segmentsOf(lines);
+    expect(segments.length).toBeGreaterThan(0);
+    expect(segments.every(({ start, end }) => Math.abs(start.y - 60) < 0.5 && Math.abs(end.y - 60) < 0.5)).toBe(true);
   });
 
   it('ger ett hörn där två väggar möts bara en kant, på den genomgående väggens ytterhörn', () => {
