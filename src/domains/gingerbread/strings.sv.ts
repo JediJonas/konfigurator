@@ -38,6 +38,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'group.dormerRoof': 'Kupans tak',
   'group.verandaRoof': 'Tak',
   'param.railingHeight': 'Räckets höjd (0 = inget räcke)',
+  'param.entranceWidth': 'Ingångens bredd (0 = ingen ingång)',
   'shape.rect': 'Fyrkantigt',
   'shape.arch': 'Rundbåge',
   'shape.circle': 'Runt',

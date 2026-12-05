@@ -15,8 +15,6 @@ export const POST_WIDTH_MM = 10;
 export const MAX_BAY_MM = 80;
 /** Bjälken under taket, som håller ihop stolparna upptill. */
 export const BEAM_HEIGHT_MM = 10;
-/** Ingången mitt på framsidan, där räcket är öppet ner till golvet. */
-export const ENTRANCE_WIDTH_MM = 30;
 /** Kortare fält än så blir inget fält; då går ingången ända ut till hörnstolparna. */
 const MIN_BAY_MM = 10;
 /** En öppning lägre än så görs inte, så att räcket och bjälken inte möts i en tunn remsa. */
@@ -57,10 +55,12 @@ export function listBaysBetween(start: Mm, end: Mm): Bay[] {
 
 /**
  * Framsidans fält: ingången i mitten mellan två stolpar och fält på var sida
- * om den. Är framsidan för smal för det blir hela framsidan ingång mellan hörnstolparna.
+ * om den. Är framsidan för smal för det blir hela framsidan ingång mellan
+ * hörnstolparna. Utan ingång (bredden 0) har framsidan räcke hela vägen, som sidorna.
  */
-export function listFrontBays(length: Mm): Bay[] {
-  const sideLength = (length - ENTRANCE_WIDTH_MM) / 2;
+export function listFrontBays(length: Mm, entranceWidth: Mm): Bay[] {
+  if (entranceWidth <= 0) return listBaysBetween(0, length);
+  const sideLength = (length - entranceWidth) / 2;
   const left = listBaysBetween(0, sideLength);
   const right = listBaysBetween(length - sideLength, length);
   if (left.length === 0 || right.length === 0) {
@@ -90,7 +90,7 @@ export function cutVerandaOpenings(walls: readonly PartDraft[], params: VerandaP
 
 function listOpeningRegions(wall: PartDraft, side: WallSide, params: VerandaParams): Vec2[][] {
   const length = Math.hypot(side.outerEnd.x - side.outerStart.x, side.outerEnd.y - side.outerStart.y);
-  const bays = side.id === 'gable-front' ? listFrontBays(length) : listBaysBetween(0, length);
+  const bays = side.id === 'gable-front' ? listFrontBays(length, params.entranceWidth) : listBaysBetween(0, length);
   const toLocalX = locateAlongWall(wall, side, length);
   const top = params.wallHeight - BEAM_HEIGHT_MM;
   return bays.map((bay) => {

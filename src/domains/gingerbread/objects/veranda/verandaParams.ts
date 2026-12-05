@@ -14,6 +14,8 @@ const ROOFS_WITH_GABLE_OVERHANG = ['gable', 'shed', 'mansard'];
 /** Räcket mellan stolparna (ägarens val: ett fält). 0 betyder inget räcke, bara stolpar. */
 export const STANDARD_RAILING_HEIGHT_MM = 25;
 const MAX_RAILING_HEIGHT_MM = 100;
+/** Ingången mitt på framsidan, där räcket är öppet ner till golvet (ägarens val: ett fält). 0 betyder ingen ingång. */
+export const STANDARD_ENTRANCE_WIDTH_MM = 30;
 /** Verandans takutsprång från början; mindre än husets, eftersom verandan är liten. */
 const STANDARD_VERANDA_OVERHANG_MM = 5;
 
@@ -35,6 +37,12 @@ export const verandaParams = z.object({
   wallHeight: withDefault(shape.wallHeight, 60),
   // Räcket står direkt efter måtten och före taket, som hör till en egen grupp.
   railingHeight: z.number().min(0).max(MAX_RAILING_HEIGHT_MM).default(STANDARD_RAILING_HEIGHT_MM).meta({ labelKey: 'param.railingHeight', unit: 'mm', step: 5 }),
+  entranceWidth: z
+    .number()
+    .min(0)
+    .max(shape.width.unwrap().maxValue ?? 400)
+    .default(STANDARD_ENTRANCE_WIDTH_MM)
+    .meta({ labelKey: 'param.entranceWidth', unit: 'mm', step: 5 }),
   roof: z
     .enum(VERANDA_ROOF_TYPES)
     .default('shed')

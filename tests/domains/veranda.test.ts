@@ -6,10 +6,11 @@ import { addProposedChild } from '../../src/core/rules/addProposedChild';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { simpleHousePreset } from '../../src/domains/gingerbread/presets/simpleHouse';
-import { ENTRANCE_WIDTH_MM, listBaysBetween, listFrontBays, MAX_BAY_MM, POST_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaFrame';
+import { listBaysBetween, listFrontBays, MAX_BAY_MM, POST_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaFrame';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFixtures';
 import { doorOn, windowOn } from './openingFixtures';
 import { partById } from './roofFixtures';
+import { STANDARD_ENTRANCE_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaParams';
 import { verandaOn } from './verandaFixtures';
 
 const keyAsLabel = (key: string) => key;
@@ -63,7 +64,20 @@ describe('veranda', () => {
     const bottom = front.outline.filter((point) => Math.abs(point.y) < 1e-6).map((point) => point.x);
     expect(bottom).toHaveLength(4);
     const sorted = [...bottom].sort((a, b) => a - b);
-    expect((sorted[2] ?? 0) - (sorted[1] ?? 0)).toBeCloseTo(ENTRANCE_WIDTH_MM);
+    expect((sorted[2] ?? 0) - (sorted[1] ?? 0)).toBeCloseTo(STANDARD_ENTRANCE_WIDTH_MM);
+  });
+
+  it('har en bredare ingång när fältet säger det', () => {
+    const wide = buildParts(designWithExtensions(verandaOn('side-right', { entranceWidth: 50 })), gingerbreadDomain);
+    const bottom = partById(wide, 'V1/gable-front').outline.filter((point) => Math.abs(point.y) < 1e-6).map((point) => point.x).sort((a, b) => a - b);
+    expect((bottom[2] ?? 0) - (bottom[1] ?? 0)).toBeCloseTo(50);
+  });
+
+  it('har räcke hela vägen fram när ingångens bredd är 0', () => {
+    const closed = buildParts(designWithExtensions(verandaOn('side-right', { entranceWidth: 0 })), gingerbreadDomain);
+    const front = partById(closed, 'V1/gable-front');
+    expect(front.outline).toHaveLength(4);
+    expect(front.holes.length).toBeGreaterThan(0);
   });
 
   it('har bara stolpar och bjälke när räckets höjd är 0', () => {
@@ -135,7 +149,7 @@ describe('stolparna', () => {
   });
 
   it('gör hela framsidan till ingång när den är för smal för fält bredvid ingången', () => {
-    expect(listFrontBays(60)).toEqual([{ start: POST_WIDTH_MM, end: 60 - POST_WIDTH_MM, isEntrance: true }]);
+    expect(listFrontBays(60, STANDARD_ENTRANCE_WIDTH_MM)).toEqual([{ start: POST_WIDTH_MM, end: 60 - POST_WIDTH_MM, isEntrance: true }]);
   });
 });
 
