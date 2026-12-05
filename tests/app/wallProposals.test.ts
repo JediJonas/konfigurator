@@ -5,7 +5,7 @@ import { designWithExtensions } from '../domains/extensionFixtures';
 import { doorOn } from '../domains/openingFixtures';
 
 describe('knapparna under en vägg, räknade vid sidan av', () => {
-  it('ger sektion, fönster, dörr och veranda på en tom vägg, men ingen skorsten', () => {
+  it('ger sektion, fönster, dörr, veranda och balkong på en tom vägg, men ingen skorsten', () => {
     const result = computeWallProposals({ id: 7, design: designWithExtensions(), parentId: 'S1', socketId: 'gable-front' }, gingerbreadDomain, (key) => key);
     expect(result).toMatchObject({ requestId: 7, wallKey: 'S1|gable-front' });
     expect(result.states.map((state) => [state.objectTypeId, state.canAdd])).toEqual([
@@ -13,6 +13,7 @@ describe('knapparna under en vägg, räknade vid sidan av', () => {
       ['gb.window', true],
       ['gb.door', true],
       ['gb.veranda', true],
+      ['gb.balcony', true],
     ]);
   });
 
