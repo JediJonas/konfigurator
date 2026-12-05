@@ -191,10 +191,10 @@ describe('ritningens sidor', () => {
     expect(pages[0]).toContain('Delar');
   });
 
-  it('har en 10 cm kontrollinjal på varje sida utom den första, och ingen utskriftstext', () => {
+  it('har en 10 cm kontrollinjal och sidnummer på varje sida utom den första, och ingen utskriftstext', () => {
     for (const page of pages) expect(page).not.toContain('faktisk storlek');
     expect(pages[0]).not.toContain('Kontroll: 10 cm');
-    expect(pages[0]).toMatch(/Sida 1 av \d+/);
+    expect(pages[0]).not.toMatch(/Sida \d+ av \d+/);
     for (const page of pages.slice(1)) expect(page).toContain(`x2="${10 + RULER_LENGTH_MM}"`);
   });
 

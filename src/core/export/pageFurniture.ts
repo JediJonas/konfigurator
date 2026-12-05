@@ -17,14 +17,15 @@ const RULER_LABEL_DROP_MM = 3.5;
 
 /**
  * Kontrollinjal och sidnummer längst ner på sidan (ingen utskriftstext, ägarens
- * val). Första sidan har ingen linjal (ägarens önskan); den har inga delar att mäta.
+ * val). Första sidan, framsidan, har ingen sidfot (ägarens önskan).
  */
 export function renderFooter(paper: PaperFormat, pageNumber: number, pageCount: number, note?: string): string {
+  if (pageNumber === 1) return '';
   const baseline = paper.height - PAGE_MARGIN_MM;
   const rulerY = baseline - RULER_LABEL_DROP_MM;
   const right = paper.width - PAGE_MARGIN_MM;
   return [
-    pageNumber === 1 ? '' : renderRuler(PAGE_MARGIN_MM, rulerY),
+    renderRuler(PAGE_MARGIN_MM, rulerY),
     text({ x: right, y: baseline }, coreStrings.pageOf(pageNumber, pageCount), { size: SMALL_TEXT_SIZE_MM, anchor: 'end' }),
     note ? renderNote(note, { x: right, y: rulerY }, right - PAGE_MARGIN_MM - RULER_LENGTH_MM - RULER_TEXT_GAP_MM) : '',
   ].join('');
