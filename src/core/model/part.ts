@@ -9,6 +9,14 @@ export interface Mark {
   label?: string;
 }
 
+/** En rak linje för randen på delens yta, i delens plan (mm). */
+export interface EdgeBeadLine {
+  start: Vec2;
+  end: Vec2;
+  /** Enhetsriktning i delens plan som linjen flyttas åt, in på ytan. */
+  toward: Vec2;
+}
+
 /**
  * En platt bit. Konturen ligger i delens eget plan (mm) och extruderas
  * längs lokal z från 0 till `thickness`. `transform` placerar den i världen.
@@ -52,6 +60,18 @@ export interface Part {
    * till delens hörn. T.ex. ett trappsteg som bara har rand framtill.
    */
   edgeBeadEdges?: readonly number[];
+  /**
+   * Linjer i delens plan som randen läggs längs i stället för runt hålen, t.ex.
+   * stolpar och räcke på en veranda. Varje linje flyttas en strängradie åt
+   * `toward`, in på delens yta, som randen runt ett hål. Konturens rand är som förut.
+   */
+  edgeBeadLines?: readonly EdgeBeadLine[];
+  /**
+   * Sant när man ser igenom delen, så att den inte stänger något och kanter
+   * bakom den får kristyr, t.ex. en verandas sidor med öppningar mellan
+   * stolparna och fönstren på väggen bakom dem.
+   */
+  isSeeThrough?: boolean;
   /** Sant när den separata randen ligger på baksidan (z = 0) i stället för framsidan, t.ex. på ett dörrblad som är spegelvänt. */
   isEdgeBeadOnBack?: boolean;
   /**
