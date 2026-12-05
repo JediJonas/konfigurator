@@ -207,7 +207,7 @@ Delar (platta polygoner i mm + placering i 3D)
 - SVG i skala 1:1 genereras från delar, sedan PDF med jsPDF och svg2pdf.
 - Delar som är större än en sida delas över flera sidor med skarvmärken och en överlappning på 10 mm.
 - Varje del: nummer, namn, "skär N st", eventuellt "spegelvänd", markeringar.
-- Varje sida: en 10 cm-kontrollinjal. Texten "Skriv ut i faktisk storlek / 100 %" i sidfoten är borttagen (ägarens val).
+- Varje sida utom den första (framsidan): en 10 cm-kontrollinjal och sidnummer längst ner. Texten "Skriv ut i faktisk storlek / 100 %" i sidfoten är borttagen (ägarens val).
 - Första sidan: översiktsbild, dellista, packningsplan, uppskattningar, varningar och byggordning.
 - Pappersformat: A4 som standard, A3 som val.
 - Exportformaten är utbytbara moduler, så att SVG eller DXF för laserskärning kan läggas till för andra domäner.
