@@ -91,7 +91,7 @@ function buildStairSides(instanceId: string, size: StairSize): Part[] {
   return [sideAt('stair-side-left', -halfWidth + size.thickness), sideAt('stair-side-right', halfWidth)];
 }
 
-/** Lika stora trappsteg ovanpå sidorna, understa längst ut. Varje steg ligger med ovansidan i stegets höjd; tjockleken går nedåt. */
+/** Lika stora trappsteg ovanpå sidorna, understa längst ut, utan kristyr. Varje steg ligger med ovansidan i stegets höjd; tjockleken går nedåt. */
 function buildStairTreads(instanceId: string, size: StairSize): Part[] {
   const { halfWidth } = describeStairBox(size);
   const rise = stairRise(size.thickness);
@@ -105,5 +105,7 @@ function buildStairTreads(instanceId: string, size: StairSize): Part[] {
     // Lokalt x längs väggen och y utåt.
     transform: planeMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(-halfWidth, (index + 1) * rise, (size.stepCount - index - 1) * STAIR_TREAD_DEPTH_MM)),
     buildStep: BUILD_STEP.details,
+    // Bara trappans sidor får kristyr (ägarens val).
+    hasNoEdgeBead: true,
   }));
 }

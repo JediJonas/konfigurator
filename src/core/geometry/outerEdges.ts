@@ -71,7 +71,8 @@ interface PreparedPart {
  * fram till delen som döljer resten. Kanter som sammanfaller eller ligger tätt
  * parallellt blir en, så att en fog mellan två delar bara får en kant. Kanter
  * som möts fogas ihop till obrutna linjer. Kanter som ligger på fatet eller
- * inuti huset (instängda av delarna) räknas inte.
+ * inuti huset (instängda av delarna) räknas inte, och inte heller kanterna
+ * på delar med `hasNoEdgeBead`.
  */
 export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions): EdgeLine[] {
   const prepared = parts.map(preparePart);
@@ -82,6 +83,8 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
   const faceSegments: Segment3[] = [];
   const separateSegments: Segment3[] = [];
   prepared.forEach((owner, ownerIndex) => {
+    // En del utan egen rand döljer ändå andra delars kanter.
+    if (owner.part.hasNoEdgeBead === true) return;
     const isOnFace = owner.part.hasEdgeBeadOnFront === true;
     const isSeparate = isOnFace || owner.part.hasSeparateEdgeBead === true;
     // På framsidan ligger randen innanför konturen och ovanpå ytan, så att den går kant i kant med delen.

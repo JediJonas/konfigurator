@@ -44,6 +44,11 @@ export interface Part {
    * ligger kvar där delens kant är. Gäller t.ex. ett dörrblad.
    */
   hasSeparateEdgeBead?: boolean;
+  /**
+   * Sant när delen inte får någon rand på sina egna kanter, t.ex. ett
+   * trappsteg där bara trappans sidor får rand. Den döljer ändå andra delars kanter.
+   */
+  hasNoEdgeBead?: boolean;
   /** Sant när den separata randen ligger på baksidan (z = 0) i stället för framsidan, t.ex. på ett dörrblad som är spegelvänt. */
   isEdgeBeadOnBack?: boolean;
   /**
