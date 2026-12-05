@@ -12,7 +12,7 @@ type ToolbarPopover = 'houses' | 'share' | 'settings' | 'menu';
 /**
  * Mina hus, Dela länk och Inställningar uppe till höger i verktygsfältet
  * (ägarens val). I mobilen ligger de i menyn (⋯). Rutorna stängs med Esc eller ett tryck utanför dem.
- * Menyn i mobilen stängs också när ett sparat hus öppnas eller man börjar om (ägarens önskan),
+ * Menyn i mobilen stängs också när huset sparas, ett sparat hus öppnas eller man börjar om (ägarens önskan),
  * så att huset syns; rutorna på dator står kvar öppna.
  */
 export function ToolbarActions() {
@@ -78,7 +78,7 @@ export function ToolbarActions() {
           </button>
           <SharedLinkResult shared={current} />
           <h2 className="toolbar-popover-heading">{uiStrings.savedHouses}</h2>
-          <SavedHouses onOpened={closeMenu} />
+          <SavedHouses onOpened={closeMenu} onSaved={closeMenu} />
           <h2 className="toolbar-popover-heading">{uiStrings.settings}</h2>
           <HouseSettings onStartedOver={closeMenu} />
         </section>

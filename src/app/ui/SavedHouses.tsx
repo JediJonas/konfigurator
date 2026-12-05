@@ -12,9 +12,9 @@ import { useSavedHouses } from './useSavedHouses';
  * Mina hus: spara det öppna huset under ett namn, och öppna, byt namn på och
  * ta bort sparade hus. Husen sparas i webbläsaren. Visas i en ruta under
  * knappen Mina hus i verktygsfältet, eller i menyn i mobilen. `onOpened`
- * anropas när ett sparat hus har öppnats.
+ * anropas när ett sparat hus har öppnats och `onSaved` när huset har sparats.
  */
-export function SavedHouses({ onOpened }: { onOpened?: () => void }) {
+export function SavedHouses({ onOpened, onSaved }: { onOpened?: () => void; onSaved?: () => void }) {
   const { store, houses, reload } = useSavedHouses();
   const openDesign = useDesignStore((state) => state.openDesign);
   const [status, setStatus] = useState<string>();
@@ -57,7 +57,10 @@ export function SavedHouses({ onOpened }: { onOpened?: () => void }) {
     <div className="saved-houses-content">
       {store ? (
         <>
-          <SaveHouseForm store={store} houses={houses} onSaved={() => void reload()} />
+          <SaveHouseForm store={store} houses={houses} onSaved={() => {
+              void reload();
+              onSaved?.();
+            }} />
           {houses.length > 0 ? (
             <ul className="saved-houses" aria-label={uiStrings.savedHouseList}>
               {houses.map((house) => (
