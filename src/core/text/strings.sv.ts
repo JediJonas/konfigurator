@@ -14,9 +14,9 @@ export const coreStrings = {
   partListHeaders: ['Nr', 'Del', 'Antal', 'Mått'] as const,
   buildOrderTitle: 'Byggordning',
   totalParts: (count: number) => `Totalt ${count} delar att skära ut.`,
-  openingSplitsPart: 'Öppningen skulle dela väggen i flera bitar.',
-  noSizeFits: 'Kopplingspunkten är för liten för objektet.',
-  cannotAttachHere: 'Objektet kan inte sitta i den här kopplingspunkten.',
+  openingSplitsPart: 'Öppningen skulle dela väggen i flera bitar. Flytta den eller gör den mindre.',
+  noSizeFits: 'Det finns ingen plats här, inte ens för den minsta storleken. Välj en annan plats eller gör ytan större.',
+  cannotAttachHere: 'Det kan inte sitta här. Ta bort det och lägg till ett nytt på en annan plats.',
   materialLine: (material: string, thickness: number) => `Material: ${material}, ${formatMm(thickness)} mm tjockt`,
 } as const;
 

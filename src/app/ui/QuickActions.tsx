@@ -9,12 +9,10 @@ import { ConfirmAction } from './ConfirmAction';
 import { isTextEntry } from './historyShortcut';
 import { nameInstance } from './instanceNames';
 import { AddIcon, CopyIcon, PasteIcon, RemoveIcon } from './quickActionIcons';
+import { NOTICE_VISIBLE_MS } from './noticeTiming';
 import { readQuickActionShortcut } from './quickActionShortcut';
 import type { SelectionTarget } from './selectionTarget';
 import { uiStrings } from './strings.sv';
-
-/** Hur länge meddelandet om en kopia eller en inklistring som inte rymdes står kvar. */
-const STATUS_DURATION_MS = 4000;
 
 /**
  * Snabbval nertill i 3D-vyn för det som är valt (ägarens önskan): på en vägg
@@ -31,7 +29,7 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   const [status, setStatus] = useState<{ text: string }>();
   useEffect(() => {
     if (!status) return;
-    const timer = window.setTimeout(() => setStatus(undefined), STATUS_DURATION_MS);
+    const timer = window.setTimeout(() => setStatus(undefined), NOTICE_VISIBLE_MS);
     return () => window.clearTimeout(timer);
   }, [status]);
   const showStatus = (text: string) => setStatus({ text });

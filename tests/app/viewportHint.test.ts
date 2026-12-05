@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import type { HintId } from '../../src/app/state/seenHints';
+import { chooseViewportHint, hintUsedBy } from '../../src/app/ui/viewportHint';
+import { placeInstances } from '../../src/core/pipeline/placeInstances';
+import { gingerbreadDomain } from '../../src/domains/gingerbread';
+import { designWithExtensions } from '../domains/extensionFixtures';
+import { windowOn } from '../domains/openingFixtures';
+
+const placed = placeInstances(designWithExtensions(windowOn('side-right')), gingerbreadDomain);
+const section = placed.find((entry) => entry.instance.id === 'S1');
+const window = placed.find((entry) => entry.instance.id === 'F1');
+if (!section || !window) throw new Error('Saknar S1 eller F1');
+const windowTarget = { kind: 'object' as const, entry: window };
+const sectionTarget = { kind: 'section' as const, entry: section, isRemovable: false };
+
+const seenOnly = (...hints: HintId[]): Record<HintId, boolean> => ({
+  view: hints.includes('view'),
+  arrowMove: hints.includes('arrowMove'),
+  arrowResize: hints.includes('arrowResize'),
+});
+
+describe('tipset nertill i 3D-vyn', () => {
+  it('visar först hur man vrider och zoomar, även när något är markerat', () => {
+    expect(chooseViewportHint(seenOnly(), windowTarget, true)).toBe('view');
+    expect(chooseViewportHint(seenOnly(), undefined, false)).toBe('view');
+  });
+
+  it('visar sedan piltangenterna för det som går att flytta, och sist Skift + pil', () => {
+    expect(chooseViewportHint(seenOnly('view'), windowTarget, true)).toBe('arrowMove');
+    expect(chooseViewportHint(seenOnly('view', 'arrowMove'), windowTarget, true)).toBe('arrowResize');
+    expect(chooseViewportHint(seenOnly('view', 'arrowMove', 'arrowResize'), windowTarget, true)).toBeUndefined();
+  });
+
+  it('visar Skift + pil direkt för det som bara kan ändra storlek, t.ex. sektionen på fatet', () => {
+    expect(chooseViewportHint(seenOnly('view'), sectionTarget, true)).toBe('arrowResize');
+  });
+
+  it('visar inga tips om piltangenterna utan tangentbord eller utan något markerat', () => {
+    expect(chooseViewportHint(seenOnly('view'), windowTarget, false)).toBeUndefined();
+    expect(chooseViewportHint(seenOnly('view'), undefined, true)).toBeUndefined();
+  });
+
+  it('räknar ett steg med Skift som storlek och annars som flytt', () => {
+    expect(hintUsedBy({ kind: 'resize', dimension: 'width', direction: 1 })).toBe('arrowResize');
+    expect(hintUsedBy({ kind: 'move-up', direction: 1 })).toBe('arrowMove');
+  });
+});

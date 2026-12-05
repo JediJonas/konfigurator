@@ -12,7 +12,7 @@ test('lägger en veranda framför dörren och visar den under väggen', async ({
   await page.getByRole('button', { name: 'Lägg till veranda' }).click();
   await expect(page.getByRole('heading', { name: 'Veranda 1' })).toBeVisible();
   // Verandan går över dörren, mitt på väggen, och huset går att bygga.
-  await expect(page.getByLabel('Läge längs väggen (0 = mitten)')).toHaveValue('0');
+  await expect(page.getByLabel('Läge längs väggen')).toHaveValue('0');
   await expect(page.getByLabel(/^Räckets höjd/)).toHaveValue('25');
   await expect(page.getByLabel(/^Ingångens bredd/)).toHaveValue('30');
   await expect(page.getByRole('alert')).toHaveCount(0);

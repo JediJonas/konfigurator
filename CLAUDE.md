@@ -221,6 +221,25 @@ Se `docs/SPEC.md` avsnitt 14. Kort:
 - **Ikonerna** kommer från Lucide (`lucide-react`, ägarens val), inte egna SVG:er, med samma storlekar som förut. Licensen (ISC, MIT för ikonerna från Feather) ligger i `public/licenses/lucide.txt` och följer med webbplatsen; uppdateras paketet kopieras dess `LICENSE` dit igen.
 - **En knapp som inte går att använda** (+ Sektion, + Fönster, + Dörr …) har `aria-disabled` och visar varför i en liten ruta när man håller pekaren över den, fokuserar den eller trycker på den, inte som text under knapparna (ägarens önskan, `AddToWall.tsx`).
 
+## Texter i gränssnittet (felmeddelanden och hjälptexter)
+
+Alla texter följer samma standard (ägarens önskan). `tests/domains/messages.test.ts` kontrollerar det som går att mäta.
+
+- **Felmeddelanden** (`rule.*`, `cannotAdd.*`, kärnans fel): visas som "Fönster 1: …", så de börjar med objektet i bestämd form. Högst tre meningar och 45 ord, i den här ordningen:
+  1. Vad som är fel, i presens: "Fönstret står för nära väggens kant …".
+  2. Vid behov kravet, med mått: "Det behövs 5 mm hel vägg runt det."
+  3. Vad man kan göra, med verb i imperativ och det enklaste först: "Flytta det eller gör det mindre."
+- Mått står i mm, även plåten (400 × 300 mm). Inga semikolon eller parenteser, och inga ord från koden (kopplingspunkt, objekt, del); använd gränssnittets ord (vägg, takfall, takfot, nock, fatet).
+- **Hjälptexter** (`hint.*`, fältets `hintKey`, även på väggens fält i `PartParam`): en eller två korta meningar som säger det etiketten inte säger, t.ex. hur måttet mäts, vad 0 betyder eller vad mer som ändras. De svävar under fältet när pekaren eller fokus är där. Etiketten är bara ett namn; förklaringar som "(0 = mitten)" står i hjälptexten. Ett fält som är självklart får ingen hjälptext.
+- **Notiser efter en handling**: vad som hände ("Länken är kopierad."), och när det inte gick, vad man kan göra ("… Markera den i fältet och kopiera den själv.").
+- **Frågor före något som inte går att ångra**: vad som händer, sedan knapparna "Ja, <verb>" och Avbryt.
+- **När en text syns** (ägarens önskan, en regel för varje sort):
+  - **Tips om hur man gör** står nertill i 3D-vyn, ett i taget, och försvinner för gott när man har gjort det en gång (`app/state/seenHints.ts`, `viewportHint.ts`): först "Dra för att vrida …", sedan med mus och tangentbord "Tryck på piltangenterna för att flytta." när något som går att flytta är markerat, och sist "Håll ned Skift …" när något som går att ändra storlek på är markerat. På pekskärm visas inga tips om tangenter.
+  - **Notiser efter en handling** (huset från länken, kopierat, ryms inte vid Klistra in) försvinner efter 8 s (`NOTICE_VISIBLE_MS` i `noticeTiming.ts`, samma för alla).
+  - **Fel som hindrar bygget** står kvar tills de är rättade, och ett fel som inte går att rätta (länken gick inte att öppna) tills man stänger det.
+  - **Hjälptexter för fält och knappar som inte går** syns när pekaren eller fokus är där.
+  - **Beskrivningar av en vy** (Ritning: "Så här blir sidorna …") står alltid kvar.
+
 ## Kodstil
 
 - Namn säger vad saken är eller gör; funktioner börjar med ett verb, sanningsvärden med `is`, `has` eller `can`.

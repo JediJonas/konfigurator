@@ -1,7 +1,13 @@
 import { create } from 'zustand';
 
-/** Hjälptexter som döljs när man har gjort det de beskriver en gång. */
-export type HintId = 'view';
+/**
+ * Tips som döljs när man har gjort det de beskriver en gång: att vrida och zooma
+ * 3D-vyn, att flytta det markerade med piltangenterna och att ändra storleken
+ * med Skift + pil.
+ */
+export type HintId = 'view' | 'arrowMove' | 'arrowResize';
+
+const HINT_IDS: readonly HintId[] = ['view', 'arrowMove', 'arrowResize'];
 
 const HINT_STORAGE_PREFIX = 'konfigurator.hintSeen.';
 
@@ -42,7 +48,7 @@ interface SeenHintsState {
 export const useSeenHints = create<SeenHintsState>((set, get) => {
   const storage = findBrowserStorage();
   return {
-    seen: { view: hasSeenHint(storage, 'view') },
+    seen: Object.fromEntries(HINT_IDS.map((hint) => [hint, hasSeenHint(storage, hint)])) as Record<HintId, boolean>,
     markHintSeen: (hint) => {
       if (get().seen[hint]) return;
       rememberSeenHint(storage, hint);

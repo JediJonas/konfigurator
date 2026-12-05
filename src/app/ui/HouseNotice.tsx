@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useHouseNotice } from '../state/houseNotice';
+import { NOTICE_VISIBLE_MS } from './noticeTiming';
 import { uiStrings } from './strings.sv';
 import { X } from 'lucide-react';
 
-/** Hur länge notisen om ett öppnat hus står kvar när man inte rör den. */
-export const NOTICE_VISIBLE_MS = 8000;
 
 /**
  * Notisen om huset från en länk, ovanpå 3D-vyn (ägarens val). Att huset öppnades

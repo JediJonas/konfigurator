@@ -6,6 +6,11 @@ import { z } from 'zod';
  */
 export interface ParamMeta {
   labelKey: string;
+  /**
+   * Hjälptext som svävar under fältet när pekaren eller fokus är på det, nyckel i domänens texter.
+   * Den säger det etiketten inte säger, t.ex. hur måttet mäts eller vad 0 betyder.
+   */
+  hintKey?: string;
   unit?: string;
   step?: number;
   /** Texter för valen i en lista, nyckel i domänens texter per värde. */

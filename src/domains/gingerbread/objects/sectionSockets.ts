@@ -44,10 +44,10 @@ const OPENING_WORK_AREA_MM = 2000;
  * väggar delar längd. Vägghöjden står på varje vägg och ändrar alla väggar i
  * sektionen (ägarens val), så att sektionen inte har något eget fält.
  */
-const WALL_HEIGHT_PARAM: PartParam & { key: keyof SectionParams } = { key: 'wallHeight', labelKey: 'param.wallHeight', keyboardDimension: 'height' };
+const WALL_HEIGHT_PARAM: PartParam & { key: keyof SectionParams } = { key: 'wallHeight', labelKey: 'param.wallHeight', hintKey: 'hint.wallHeight', keyboardDimension: 'height' };
 const WALL_PARAMS: Record<WallSide['pair'], (PartParam & { key: keyof SectionParams })[]> = {
-  side: [{ key: 'depth', labelKey: 'wall.length', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
-  gable: [{ key: 'width', labelKey: 'wall.length', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
+  side: [{ key: 'depth', labelKey: 'wall.length', hintKey: 'hint.wallLength', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
+  gable: [{ key: 'width', labelKey: 'wall.length', hintKey: 'hint.wallLength', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
 };
 
 /** "socket.wall1" för den första väggen runt huset bland de väggar sektionen har. En tillbyggnad saknar bakre gavel. */
