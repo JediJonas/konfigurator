@@ -9,6 +9,7 @@ import { simpleHousePreset } from '../../src/domains/gingerbread/presets/simpleH
 import { listBaysBetween, listFrontBays, MAX_BAY_MM, POST_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaFrame';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFixtures';
 import { doorOn, windowOn } from './openingFixtures';
+import { CLEARANCE_MM } from '../../src/domains/gingerbread/objects/clearance';
 import { partById } from './roofFixtures';
 import { STANDARD_ENTRANCE_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaParams';
 import { verandaOn } from './verandaFixtures';
@@ -129,6 +130,15 @@ describe('väggen bakom verandan', () => {
   it('får inget fönster där en sida står mot väggen', () => {
     const design = designWithExtensions(verandaOn('side-right'), windowOn('side-right', {}, 60));
     expect(errorKeys(design, 'F1')).toEqual(['rule.windowOnWall']);
+  });
+
+  it('får inget fönster närmare än 5 mm utanför en sida, så att hörnet mot väggen får kristyr', () => {
+    const veranda = verandaOn('side-right', { width: 60 });
+    // Smalt och lågt, så att det ryms på väggen och inte når upp till taket, som går ut förbi sidan.
+    const narrowWindow = { width: 20, sillHeight: 10, height: 20 };
+    const outside = 60 / 2 + narrowWindow.width / 2;
+    expect(errorKeys(designWithExtensions(veranda, windowOn('side-right', narrowWindow, -(outside + 2))), 'F1')).toEqual(['rule.windowOnWall']);
+    expect(errorKeys(designWithExtensions(veranda, windowOn('side-right', narrowWindow, outside + CLEARANCE_MM)), 'F1')).toEqual([]);
   });
 
   it('ger verandan felet när den läggs över ett fönster som redan sitter där', () => {

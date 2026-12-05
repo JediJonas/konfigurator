@@ -1,6 +1,7 @@
 import type { Part } from '../model/part';
 import { isEnclosed, measureWorldBox, prepareEnclosureParts } from './enclosure';
 import { growPolygon } from './growPolygon';
+import { findGroundNotches } from './groundNotches';
 import { distanceToBoundary, isPointInPolygon } from './hull';
 import { dropCoveredLines } from './dropCoveredLines';
 import { joinEdgeLines } from './joinEdgeLines';
@@ -54,6 +55,14 @@ export interface OuterEdgeOptions {
 /** En sammanhängande ytterkant i världen, som punkter i ordning. */
 export type EdgeLine = Vec3[];
 
+/** En slinga av kanter att lägga rand längs: konturen, ett hål eller ett urtag från marken. */
+interface BeadRing {
+  points: Polygon;
+  /** Sant för hål och urtag, där delens material ligger utanför slingan. */
+  isHole: boolean;
+  isEdgeSkipped: (index: number) => boolean;
+}
+
 interface PreparedPart {
   part: Part;
   toLocal: Matrix4;
@@ -91,15 +100,23 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     const isSeparate = isOnFace || owner.part.hasSeparateEdgeBead === true || beadEdges !== undefined;
     // På framsidan ligger randen innanför konturen och ovanpå ytan, så att den går kant i kant med delen.
     const outline = isOnFace ? growPolygon(owner.part.outline, -options.holeMargin) : owner.part.outline;
-    const holes = owner.part.holes.map((hole) => growPolygon(hole, options.holeMargin));
+    // Urtag som går ner till marken, t.ex. en ingång eller dörr från golvet, får randen ute på ytan som ett hål, så att överkanten ligger i samma höjd som hålens bredvid.
+    const isOnGround = (point: Vec2) => transformPoint(owner.part.transform, { x: point.x, y: point.y, z: 0 }).y <= GROUND_LEVEL_MM;
+    const notches = isSeparate ? undefined : findGroundNotches(owner.part.outline, isOnGround);
+    const rings: BeadRing[] = [
+      { points: outline, isHole: false, isEdgeSkipped: (index) => (beadEdges ? !beadEdges.includes(index) : (notches?.edgeIndexes.has(index) ?? false)) },
+      ...owner.part.holes.map((hole): BeadRing => ({ points: growPolygon(hole, options.holeMargin), isHole: true, isEdgeSkipped: () => beadEdges !== undefined })),
+      // Slingans sista kant går längs marken och hör inte till konturen.
+      ...(notches?.loops ?? []).map((loop): BeadRing => ({ points: growPolygon(loop, options.holeMargin), isHole: true, isEdgeSkipped: (index) => index === loop.length - 1 })),
+    ];
     // Ett dörrblad får sin rand på den sida som vetter utåt bara (framsidan, eller baksidan om bladet är spegelvänt), så att de två sidornas kanter inte ger två sträckor intill varandra.
     const zs = isOnFace ? [owner.part.thickness + options.holeMargin] : isSeparate ? [owner.part.isEdgeBeadOnBack === true ? 0 : owner.part.thickness] : owner.outerZs;
-    for (const [ringIndex, ring] of [outline, ...holes].entries()) {
+    for (const { points: ring, isHole, isEdgeSkipped } of rings) {
       for (const z of zs) {
         ring.forEach((point, index) => {
-          if (beadEdges && (ringIndex > 0 || !beadEdges.includes(index))) return;
+          if (isEdgeSkipped(index)) return;
           const next = ring[(index + 1) % ring.length] ?? point;
-          const edgeOutward = findEdgeOutward(owner, ring, { start: point, end: next }, ringIndex > 0);
+          const edgeOutward = findEdgeOutward(owner, ring, { start: point, end: next }, isHole);
           const ownerNormal = findOuterNormal(owner, z);
           const isCovered = (at: Vec3) => at.y <= GROUND_LEVEL_MM || isHidden(at, prepared, ownerIndex) || isEnclosed(findBeadPosition(at, prepared, ownerIndex, { ownerNormal, edgeOutward, radius: options.holeMargin }), enclosureParts);
           const start = transformPoint(owner.part.transform, { x: point.x, y: point.y, z });

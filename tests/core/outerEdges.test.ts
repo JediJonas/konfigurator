@@ -226,6 +226,17 @@ describe('del med hasSeparateEdgeBead', () => {
     expect(Math.max(...leafPoints.map((point) => point.x))).toBeCloseTo(51, 6);
   });
 
+  it('lägger randen runt ett urtag från marken ute på ytan som runt ett hål, så att överkanterna ligger lika högt', () => {
+    // En ingång från golvet (x 40–60) och ett hål bredvid (x 70–90), båda upp till y = 50.
+    const outline = [vec2(0, 0), vec2(40, 0), vec2(40, 50), vec2(60, 50), vec2(60, 0), vec2(100, 0), vec2(100, 80), vec2(0, 80)];
+    const lines = edges([plate('wall', outline, { holes: [rectangle(70, 20, 20, 30)] })]);
+    const tops = segmentsOf(lines).filter(({ start, end }) => Math.abs(start.y - end.y) < 1e-6 && start.y > 40 && start.y < 60 && Math.abs(start.z - THICKNESS_MM) < 1e-6);
+    expect(tops.map(({ start }) => start.y)).toEqual([50 + HOLE_MARGIN_MM, 50 + HOLE_MARGIN_MM].map((y) => expect.closeTo(y, 6)));
+    // Ingångens sidor ligger också ute på ytan, och kanten längs marken får ingen rand.
+    const sides = segmentsOf(lines).filter(({ start, end }) => Math.abs(start.x - end.x) < 1e-6 && start.x > 30 && start.x < 65 && Math.abs(start.z - THICKNESS_MM) < 1e-6);
+    expect(sides.map(({ start }) => start.x).sort((a, b) => a - b)).toEqual([40 - HOLE_MARGIN_MM, 60 + HOLE_MARGIN_MM].map((x) => expect.closeTo(x, 6)));
+  });
+
   it('låter inte ett uppslaget dörrblad dölja kanten över dörren', () => {
     // Väggen med en dörröppning från golvet (x 40–60, upp till y = 50), väggar vid sidorna och ett tak över, så att strålarna längs väggen stängs.
     const outline = [vec2(0, 0), vec2(40, 0), vec2(40, 50), vec2(60, 50), vec2(60, 0), vec2(100, 0), vec2(100, 80), vec2(0, 80)];
@@ -238,7 +249,7 @@ describe('del med hasSeparateEdgeBead', () => {
     const diagonal = Math.SQRT1_2;
     const leafTransform = basisMatrix(vec3(diagonal, 0, diagonal), vec3(0, 1, 0), vec3(-diagonal, 0, diagonal), vec3(40, 0, THICKNESS_MM));
     const leaf = { ...plate('leaf', rectangle(0, 0, 20, 50), { hasInsideAtZero: false, transform: leafTransform }), hasSeparateEdgeBead: true };
-    const top = segmentsOf(edges([wall, left, right, roof, leaf])).filter(({ start, end }) => [start, end].every((point) => Math.abs(point.y - 50) < 0.5 && Math.abs(point.z - THICKNESS_MM) < 0.5 && point.x > 39 && point.x < 61));
+    const top = segmentsOf(edges([wall, left, right, roof, leaf])).filter(({ start, end }) => [start, end].every((point) => Math.abs(point.y - (50 + HOLE_MARGIN_MM)) < 0.5 && Math.abs(point.z - THICKNESS_MM) < 0.5 && point.x > 39 - HOLE_MARGIN_MM && point.x < 61 + HOLE_MARGIN_MM));
     const length = top.reduce((sum, { start, end }) => sum + Math.abs(end.x - start.x), 0);
     expect(length).toBeGreaterThan(19);
   });
