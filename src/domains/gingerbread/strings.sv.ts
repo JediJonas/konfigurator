@@ -43,6 +43,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'param.entranceWidth': 'Ingångens bredd (0 = ingen ingång)',
   'param.balconyWidth': 'Bredd',
   'param.balconyDepth': 'Djup',
+  'param.verandaDepth': 'Djup',
   'param.floorHeight': 'Höjd över golvet',
   'param.balconyRailingHeight': 'Räckets höjd',
   'shape.rect': 'Fyrkantigt',

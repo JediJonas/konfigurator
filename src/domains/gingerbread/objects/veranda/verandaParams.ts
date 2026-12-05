@@ -33,7 +33,8 @@ function withDefault(field: z.ZodDefault<z.ZodNumber>, value: number, extra: Rec
  */
 export const verandaParams = z.object({
   width: withDefault(shape.width, 100),
-  depth: withDefault(shape.depth, 50),
+  // Djup ut från väggen, som balkongens (ägarens val); sektionens fält heter Längd.
+  depth: withDefault(shape.depth, 50, { labelKey: 'param.verandaDepth' }),
   wallHeight: withDefault(shape.wallHeight, 60),
   // Räcket står direkt efter måtten och före taket, som hör till en egen grupp.
   railingHeight: z.number().min(0).max(MAX_RAILING_HEIGHT_MM).default(STANDARD_RAILING_HEIGHT_MM).meta({ labelKey: 'param.railingHeight', unit: 'mm', step: 5 }),
