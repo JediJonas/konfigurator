@@ -62,7 +62,7 @@ function findFailingInstances(rule: Rule, entries: PlacedInstance[], design: Des
     case 'withinSocketBounds':
       return entries.filter((entry) => entry.socket && !isWithinSocket(entry, entry.socket)).map((entry) => entry.instance.id);
     case 'noOverlap':
-      return findOverlapping(entries);
+      return findOverlapping(entries, design.placed.filter((entry) => entry.instance.type === rule.objectType || rule.againstObjectTypes?.includes(entry.instance.type)));
     case 'paramLimit':
       return entries.filter((entry) => exceedsLimit(rule, entry)).map((entry) => entry.instance.id);
     case 'allowedParamValues':
@@ -129,17 +129,21 @@ export function footprintInWorld(entry: PlacedInstance): Polygon | undefined {
   });
 }
 
-/** Det senare av två överlappande objekt får felet, eftersom det är det som lades till sist. */
-function findOverlapping(entries: PlacedInstance[]): string[] {
-  const footprints = entries.map(footprintInWorld);
+/**
+ * Det senare av två överlappande objekt får felet, eftersom det är det som
+ * lades till sist. `compared` är regelns objekt och de den prövas mot, i flödets ordning.
+ */
+function findOverlapping(entries: readonly PlacedInstance[], compared: readonly PlacedInstance[]): string[] {
+  const footprints = compared.map(footprintInWorld);
   return entries
-    .filter((_, index) => {
+    .filter((entry) => {
+      const index = compared.indexOf(entry);
       const own = footprints[index];
       return (
         own !== undefined &&
         footprints.slice(0, index).some((other, otherIndex) => {
           // En tillbyggnad möter sin värd med flit; där gäller kopplingspunktens yta i stället.
-          const isJoinedToOther = entries[otherIndex]?.instance.id === entries[index]?.parentId;
+          const isJoinedToOther = compared[otherIndex]?.instance.id === entry.parentId;
           return other !== undefined && !isJoinedToOther && overlapArea(own, other) > OVERLAP_TOLERANCE_MM2;
         })
       );

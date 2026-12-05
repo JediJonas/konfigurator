@@ -1,0 +1,85 @@
+import type { Instance } from '../../../../core/model/design';
+import type { BuildContext, ObjectType, Socket } from '../../../../core/model/objectType';
+import type { Part } from '../../../../core/model/part';
+import { BUILD_STEP } from '../../buildOrder';
+import { WALL_SURFACE } from '../../socketKinds';
+import { listExtensionCandidates } from '../extensionProposal';
+import { buildRoofParts } from '../roof/roofParts';
+import { roofContext } from '../sectionGeometry';
+import type { SectionParams } from '../sectionParams';
+import { SHED_ROOF_PITCH_DEGREES } from '../sectionParams';
+import { listWallIdsAboveHost, sectionBodyFootprint, sectionSocketOutline, sectionSocketTopOutline, wallMountMatrix } from '../sectionSockets';
+import { buildWallParts } from '../sectionWalls';
+import { cutVerandaOpenings, isRailingBelowBeam } from './verandaFrame';
+import type { VerandaParams } from './verandaParams';
+import { VERANDA_ROOF_GROUP_KEY, verandaParams } from './verandaParams';
+import { describeVerandaSurface } from './verandaSurface';
+
+export const VERANDA_TYPE_ID = 'gb.veranda';
+
+/** Verandans sidor heter efter vad de är, inte efter sektionens väggar. */
+const PART_LABEL_KEYS: Record<string, string> = {
+  'gable-front': 'part.verandaFront',
+  'side-right': 'part.verandaSide',
+  'side-left': 'part.verandaSide',
+};
+
+/** En ny veranda är grundare än en tillbyggnad och har pulpettak som ett skjul mot huset, när inget ärvs. */
+const VERANDA_PROPOSAL_DEFAULTS = { depth: 50, roof: 'shed', roofPitch: SHED_ROOF_PITCH_DEGREES, eaveOverhang: 5, gableOverhang: 5 } as const;
+/** Ryms ingen veranda bakom det som sitter på väggen prövas den så här mycket högre, i så här många steg. */
+const RAISE_STEP_MM = 10;
+const RAISE_STEPS = 6;
+
+/**
+ * Veranda (ägarens önskan, SPEC.md avsnitt 8): en tillbyggnad med tre öppna
+ * sidor och samma tak som en sektion. Den står på fatet mot en vägg, med
+ * vinkelränna mot husets tak som en tillbyggnad, men tar inget hål i väggen,
+ * så att man kan sätta fönster och dörrar på väggen bakom den. Sidorna är
+ * stolpar med ett räcke emellan och en bjälke under taket (`verandaFrame.ts`).
+ * Man kan inte bygga på den: den har inga kopplingspunkter, och visas under väggen i panelen.
+ */
+export const verandaType: ObjectType<VerandaParams> = {
+  id: VERANDA_TYPE_ID,
+  labelKey: 'object.veranda',
+  params: verandaParams,
+  keyboardParams: { width: 'width', height: 'wallHeight' },
+  instanceIdPrefix: 'V',
+  attachesTo: [WALL_SURFACE],
+  sockets: () => [],
+  parts: (instance, params, context) => buildVerandaParts(instance, params, context),
+  mountMatrix: (params, context) => wallMountMatrix(params, context),
+  footprint: (params, context) => sectionBodyFootprint(params, context),
+  socketOutline: (params, context) => sectionSocketOutline(params, context),
+  socketTopOutline: (params, context) => sectionSocketTopOutline(params, context),
+  surfaceAreas: (params, context) => describeVerandaSurface(params, context),
+  isParamsValid: (params) => isRailingBelowBeam(params),
+  paramCandidates: (socket, context, inherited) => listVerandaCandidates(socket, context, inherited),
+};
+
+/**
+ * Förslagen för en tillbyggnad, och sedan samma storlekar högre, så att en ny
+ * veranda kan gå över en dörr eller ett fönster som redan sitter på väggen
+ * (ägarens önskan) i stället för att hamna bredvid. Regeln om väggen bakom väljer bland dem.
+ */
+function listVerandaCandidates(socket: Socket, context: BuildContext, inherited: Partial<SectionParams>): Record<string, unknown>[] {
+  const base = listExtensionCandidates(socket, context, inherited, VERANDA_PROPOSAL_DEFAULTS);
+  const raised = base.flatMap((candidate) =>
+    Array.from({ length: RAISE_STEPS }, (_, index) => ({ ...candidate, wallHeight: Number(candidate.wallHeight) + (index + 1) * RAISE_STEP_MM })),
+  );
+  return [...base, ...raised];
+}
+
+/** Sidorna och taket, som en tillbyggnads, och byggs efter husets tak. */
+function buildVerandaParts(instance: Instance, params: VerandaParams, context: BuildContext): Part[] {
+  const walls = cutVerandaOpenings(buildWallParts(params, roofContext(context, true), true, listWallIdsAboveHost(params, context)), params);
+  const roof = buildRoofParts(params, roofContext(context, true)).map((draft) => ({ ...draft, holes: [], paramGroupKey: VERANDA_ROOF_GROUP_KEY }));
+  return [...walls, ...roof].map((draft) => ({
+    ...draft,
+    id: `${instance.id}/${draft.id}`,
+    sourceInstanceId: instance.id,
+    labelKey: PART_LABEL_KEYS[draft.id] ?? draft.labelKey,
+    thickness: context.thickness,
+    buildStep: BUILD_STEP.details,
+    hasInsideAtZero: true,
+  }));
+}

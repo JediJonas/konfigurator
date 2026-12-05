@@ -27,9 +27,10 @@ export interface WithinSocketBoundsRule extends RuleBase {
   kind: 'withinSocketBounds';
 }
 
-/** Objekt av typen får inte ta samma plats på marken. */
+/** Objekt av typen får inte ta samma plats på marken, inte heller som objekt av typerna i `againstObjectTypes`. */
 export interface NoOverlapRule extends RuleBase {
   kind: 'noOverlap';
+  againstObjectTypes?: readonly string[];
 }
 
 /** Ett parametervärde över gränsen. Mest för varningar, eftersom schemat redan stoppar omöjliga värden. */

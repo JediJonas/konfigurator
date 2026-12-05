@@ -5,6 +5,7 @@ import { DORMER_TYPE_ID } from './objects/dormer/dormer';
 import { CHIMNEY_TYPE_ID } from './objects/chimney/chimney';
 import { WINDOW_TYPE_ID } from './objects/openings/window';
 import { SECTION_TYPE_ID } from './objects/section';
+import { VERANDA_TYPE_ID } from './objects/veranda/veranda';
 import { GINGERBREAD_DOUGH } from './materials';
 import { DORMER_WALL, GROUND, ROOF_SURFACE, WALL_BESIDE, WALL_SURFACE } from './socketKinds';
 
@@ -16,7 +17,13 @@ export const gingerbreadRules: Rule[] = [
   { kind: 'allowedRotations', level: 'error', objectType: SECTION_TYPE_ID, socketKind: WALL_BESIDE, degrees: [0], messageKey: 'rule.neighborUpright' },
   { kind: 'withinSocketBounds', level: 'error', objectType: SECTION_TYPE_ID, messageKey: 'rule.extensionFitsWall' },
   { kind: 'allowedParamValues', level: 'error', objectType: SECTION_TYPE_ID, socketKind: WALL_SURFACE, param: 'roof', values: EXTENSION_ROOF_TYPES, messageKey: 'rule.noSpireOnExtension' },
-  { kind: 'noOverlap', level: 'error', objectType: SECTION_TYPE_ID, messageKey: 'rule.sectionsOverlap' },
+  { kind: 'noOverlap', level: 'error', objectType: SECTION_TYPE_ID, againstObjectTypes: [VERANDA_TYPE_ID], messageKey: 'rule.sectionsOverlap' },
+  // Verandan står mot väggen som en tillbyggnad, men tar inget hål i den; fönster och dörrar får sitta mellan sidorna och under taket.
+  { kind: 'allowedRotations', level: 'error', objectType: VERANDA_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.verandaUpright' },
+  { kind: 'withinSocketBounds', level: 'error', objectType: VERANDA_TYPE_ID, messageKey: 'rule.verandaFitsWall' },
+  { kind: 'noOverlap', level: 'error', objectType: VERANDA_TYPE_ID, againstObjectTypes: [SECTION_TYPE_ID], messageKey: 'rule.verandaOverlaps' },
+  { kind: 'onSolidPart', level: 'error', objectType: VERANDA_TYPE_ID, messageKey: 'rule.verandaOnWall' },
+  { kind: 'validParams', level: 'error', objectType: VERANDA_TYPE_ID, messageKey: 'rule.verandaRailingTooHigh' },
   { kind: 'allowedRotations', level: 'error', objectType: WINDOW_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.openingUpright' },
   { kind: 'allowedRotations', level: 'error', objectType: WINDOW_TYPE_ID, socketKind: DORMER_WALL, degrees: [0], messageKey: 'rule.openingUpright' },
   { kind: 'allowedRotations', level: 'error', objectType: DOOR_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.openingUpright' },
@@ -34,6 +41,7 @@ export const gingerbreadRules: Rule[] = [
   { kind: 'allowedParamValues', level: 'error', objectType: CHIMNEY_TYPE_ID, socketKind: WALL_SURFACE, param: 'eaveDistance', values: ['0'], messageKey: 'rule.chimneyOnWallAtEave' },
   // Ägarens val: varje bit ska rymmas på plåten, så att den går att baka i ett stycke.
   ...sheetRule(SECTION_TYPE_ID, 'rule.sectionFitsSheet'),
+  ...sheetRule(VERANDA_TYPE_ID, 'rule.verandaFitsSheet'),
   ...sheetRule(DORMER_TYPE_ID, 'rule.dormerFitsSheet'),
   ...sheetRule(CHIMNEY_TYPE_ID, 'rule.chimneyFitsSheet'),
   ...sheetRule(WINDOW_TYPE_ID, 'rule.openingFitsSheet'),

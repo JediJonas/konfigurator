@@ -41,8 +41,9 @@ const ROOF_PITCH_FIELD_STEP_DEGREES = sectionParams.shape.roofPitch.meta()?.step
  * att väggarna ryms under värdens väggöverkant och taket under värdens tak.
  * Ryms ingen storlek med förälderns lutning blir lutningen den brantaste som ryms.
  * En tornspira ärvs inte, eftersom den bara kan stå på fatet; då blir det sadeltak.
+ * `defaults` ersätter tillbyggnadens djup och tak när inget ärvs, t.ex. för en veranda.
  */
-export function listExtensionCandidates(socket: Socket, context: BuildContext, inherited: Partial<SectionParams> = {}): Record<string, unknown>[] {
+export function listExtensionCandidates(socket: Socket, context: BuildContext, inherited: Partial<SectionParams> = {}, defaults: Partial<SectionParams> = {}): Record<string, unknown>[] {
   const xs = socket.bounds.map((point) => point.x);
   const wallLength = Math.max(...xs) - Math.min(...xs);
   const widths = listWidthsDown(wallLength * EXTENSION_WALL_SHARE);
@@ -58,7 +59,7 @@ export function listExtensionCandidates(socket: Socket, context: BuildContext, i
   const propose = (isPitchFitted: boolean) =>
     fittingWidths.flatMap((width) => {
       // Taket ärvs från föräldern, så att den högsta vägghöjden räknas med samma tak som tillbyggnaden får.
-      const inheritedParams = { ...extensionParams(width, 0), ...inherited, ...roof, wallHeight: 0 };
+      const inheritedParams = { ...extensionParams(width, 0), ...defaults, ...inherited, ...roof, wallHeight: 0 };
       const params = isPitchFitted ? fitRoofPitch(socket, inheritedParams, context) : inheritedParams;
       const wallHeight = roundDown(Math.min(preferredHeight, findHighestWall(socket, params, context)), WALL_HEIGHT_FIELD_STEP_MM);
       return wallHeight >= SECTION_MIN_WALL_HEIGHT_MM ? [{ ...params, wallHeight }] : [];

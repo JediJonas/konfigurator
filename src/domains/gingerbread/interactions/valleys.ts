@@ -10,6 +10,7 @@ import { regionOnPart, regionThroughPart, removeRegionsFromPart, removeRegionsKe
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
+import { VERANDA_TYPE_ID } from '../objects/veranda/veranda';
 import { WALL_SURFACE } from '../socketKinds';
 
 /** En del räknas som upprätt (vägg eller takkant) när normalen nästan saknar höjd. */
@@ -99,9 +100,12 @@ export const valleyResolver: InteractionResolver = {
     }, [...parts]),
 };
 
-/** Värden när objektet är en tillbyggnad på en annan sektions vägg. */
+/** Tillbyggnader och verandor, som båda får vinkelränna mot värdens tak. */
+const EXTENSION_TYPE_IDS: readonly string[] = [SECTION_TYPE_ID, VERANDA_TYPE_ID];
+
+/** Värden när objektet är en tillbyggnad eller en veranda på en annan sektions vägg. */
 function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): PlacedInstance | undefined {
-  if (entry.instance.type !== SECTION_TYPE_ID || entry.socket?.kind !== WALL_SURFACE) return undefined;
+  if (!EXTENSION_TYPE_IDS.includes(entry.instance.type) || entry.socket?.kind !== WALL_SURFACE) return undefined;
   const host = placed.find((candidate) => candidate.instance.id === entry.parentId);
   return host?.instance.type === SECTION_TYPE_ID ? host : undefined;
 }

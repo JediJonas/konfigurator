@@ -7,6 +7,7 @@ import { PART_PIECE_SEPARATOR } from '../../../core/model/part';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import { SECTION_TYPE_ID } from '../objects/section';
+import { VERANDA_TYPE_ID } from '../objects/veranda/veranda';
 import { isExtension, roofContext } from '../objects/sectionGeometry';
 import type { SectionParams } from '../objects/sectionParams';
 import type { WallId } from '../objects/sectionWalls';
@@ -33,7 +34,8 @@ const UP = vec3(0, 1, 0);
 const WALL_IDS: readonly string[] = ['side-right', 'side-left', 'gable-front', 'gable-back'];
 
 export function listSectionsInBuildings(placed: readonly PlacedInstance[]): SectionInBuilding[] {
-  const sections = placed.filter((entry) => entry.instance.type === SECTION_TYPE_ID);
+  // En veranda hör till byggnaden den står mot, som en tillbyggnad.
+  const sections = placed.filter((entry) => entry.instance.type === SECTION_TYPE_ID || entry.instance.type === VERANDA_TYPE_ID);
   const byId = new Map(sections.map((entry) => [entry.instance.id, entry]));
   const findBuilding = (entry: PlacedInstance): string => {
     const parent = entry.parentId ? byId.get(entry.parentId) : undefined;
