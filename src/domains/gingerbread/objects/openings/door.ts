@@ -12,6 +12,7 @@ import { planeMatrix } from '../uprightPart';
 import { DOOR_SHAPES, openingOutline, toWallPlane, wallRectangle } from './openingShape';
 import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
 import { proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
+import { buildStairParts, MAX_STAIR_STEPS, stairHeight } from '../stairs/stairs';
 
 export const DOOR_TYPE_ID = 'gb.door';
 
@@ -37,6 +38,8 @@ export const doorParams = z.object({
     .enum(DOOR_SHAPES)
     .default('rect')
     .meta({ labelKey: 'param.openingShape', optionLabelKeys: Object.fromEntries(DOOR_SHAPES.map((shape) => [shape, `shape.${shape}`])) }),
+  /** Trappsteg framför dörren (ägarens önskan); dörren lyfts så att tröskeln ligger i översta stegets höjd. */
+  stairSteps: z.number().int().min(0).max(MAX_STAIR_STEPS).default(0).meta({ labelKey: 'param.stairSteps', step: 1 }),
 });
 
 export type DoorParams = z.infer<typeof doorParams>;
@@ -65,36 +68,56 @@ export const doorType: ObjectType<DoorParams> = {
   instanceIdPrefix: 'D',
   attachesTo: [WALL_SURFACE],
   sockets: () => [],
-  parts: (instance, params, context) => buildDoorLeaves(instance.id, params, context.thickness),
-  modifiers: (_instance, params, context) => buildDoorOpening(params, targetWallId(context)),
+  parts: (instance, params, context) => [...buildStairParts(instance.id, stairSizeOf(params, context.thickness)), ...buildDoorLeaves(instance.id, params, context.thickness)],
+  modifiers: (_instance, params, context) => buildDoorOpening(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   mountMatrix: () => wallOpeningMountMatrix(),
-  socketOutline: (params) => wallRectangle(-params.width / 2, 0, params.width / 2, params.height),
-  surfaceAreas: (params, context) => describeDoorSurface(params, targetWallId(context)),
+  socketOutline: (params, context) => wallRectangle(-params.width / 2, 0, params.width / 2, doorHeadHeight(params, context.thickness)),
+  surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   prefersSizeOverCenter: true,
   paramCandidates: (socket, _context, _inherited, findRelated) => listDoorCandidates(eaveHeightOf(socket), windowHeadOf(findRelated(WINDOW_TYPE_ID))),
 };
 
-function buildDoorOpening(params: DoorParams, targetPartId: string | undefined): Modifier[] {
+/** Tröskelns höjd över golvet: översta trappstegets ovansida, eller golvet utan trappa. */
+function thresholdHeight(params: DoorParams, thickness: Mm): Mm {
+  return stairHeight(params.stairSteps, thickness);
+}
+
+/** Dörrens överkant över golvet, med trappan under den. */
+export function doorHeadHeight(params: Pick<DoorParams, 'height' | 'stairSteps'>, thickness: Mm): Mm {
+  return stairHeight(params.stairSteps ?? 0, thickness) + params.height;
+}
+
+function stairSizeOf(params: DoorParams, thickness: Mm) {
+  return { openingWidth: params.width, stepCount: params.stairSteps, thickness };
+}
+
+/**
+ * Öppningen går från golvet, eller från tröskeln när dörren har trappa. Väggen
+ * under tröskeln blir kvar och trappan står framför den.
+ */
+function buildDoorOpening(params: DoorParams, threshold: Mm, targetPartId: string | undefined): Modifier[] {
   if (!targetPartId) return [];
-  const outline = openingOutline({ shape: params.shape, width: params.width, height: params.height + DOOR_OVERCUT_MM, bottom: -DOOR_OVERCUT_MM });
+  const bottom = threshold > 0 ? threshold : -DOOR_OVERCUT_MM;
+  const outline = openingOutline({ shape: params.shape, width: params.width, height: threshold + params.height - bottom, bottom });
   return [{ kind: 'removeRegion', targetPartId, region: toWallPlane(outline) }];
 }
 
 /** Kanten runt dörren ska vara hel vägg; nertill går den till golvet. */
-function describeDoorSurface(params: DoorParams, targetPartId: string | undefined): SurfaceArea[] {
+function describeDoorSurface(params: DoorParams, threshold: Mm, targetPartId: string | undefined): SurfaceArea[] {
   if (!targetPartId) return [];
   const half = params.width / 2;
+  const top = threshold + params.height;
   return [
     {
       targetPartId,
-      solidRegion: wallRectangle(-half - OPENING_MARGIN_MM, 0, half + OPENING_MARGIN_MM, params.height + OPENING_MARGIN_MM),
-      coveredRegion: wallRectangle(-half, 0, half, params.height),
+      solidRegion: wallRectangle(-half - OPENING_MARGIN_MM, 0, half + OPENING_MARGIN_MM, top + OPENING_MARGIN_MM),
+      coveredRegion: wallRectangle(-half, threshold, half, top),
     },
   ];
 }
 
 function buildDoorLeaves(instanceId: string, params: DoorParams, thickness: Mm): Part[] {
-  const opening = openingOutline({ shape: params.shape, width: params.width, height: params.height, bottom: 0 });
+  const opening = openingOutline({ shape: params.shape, width: params.width, height: params.height, bottom: thresholdHeight(params, thickness) });
   const edge = params.width / 2;
   const leafOf = (id: string, outline: Vec2[], hinge: HingeSide): Part =>
     buildDoorLeaf(instanceId, { id, outline: leafFromHinge(outline, hinge, edge), hinge, hingeX: hinge === 'left' ? -edge : edge, angle: OPEN_ANGLE_DEGREES }, thickness);
@@ -175,7 +198,7 @@ function listDoorCandidates(eaveHeight: Mm, windowHead: Mm | undefined): Record<
   return PROPOSAL_SCALES.map((scale) => {
     const height = roundToStep(largestHeight * scale, MIN_DOOR_HEIGHT_MM);
     const width = roundToStep(height * PROPOSED_WIDTH_PER_HEIGHT, MIN_DOOR_WIDTH_MM);
-    return { kind: 'single', width, height, shape: 'rect' };
+    return { kind: 'single', width, height, shape: 'rect', stairSteps: 0 };
   });
 }
 

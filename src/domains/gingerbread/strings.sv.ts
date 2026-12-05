@@ -30,6 +30,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'param.hasShutters': 'Fönsterluckor',
   'param.isInverted': 'Invertera',
   'param.doorKind': 'Typ',
+  'param.stairSteps': 'Trappsteg',
   'param.eaveDistance': 'Avstånd från takfoten',
   'param.chimneyEaveDistance': 'Avstånd från takfoten (0 = mot väggen)',
   'param.chimneyDepth': 'Djup',
@@ -69,6 +70,8 @@ export const gingerbreadStrings: Record<string, string> = {
   'part.spireFace': 'Spirfall',
   'part.shutter': 'Fönsterlucka',
   'part.doorLeaf': 'Dörrblad',
+  'part.stairTread': 'Trappsteg',
+  'part.stairSide': 'Trappans sida',
   'part.dormerFront': 'Kupans framvägg',
   'part.dormerSide': 'Kupans sidovägg',
   'part.dormerRoof': 'Kupans takhalva',
@@ -125,6 +128,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'rule.doorOnWall':
     'Dörren behöver 5 mm hel vägg på sidorna och ovanför. Flytta den, gör den mindre eller håll den borta från kanter, andra öppningar och väggar där andra sektioner möts.',
   'rule.oneDoorPerWall': 'Det får bara finnas en dörr på varje vägg.',
+  'rule.stairsMeetOther': 'Trappan går in i något annat som står på fatet, t.ex. en sektion eller en skorsten. Flytta dörren eller ta bort ett trappsteg.',
   'rule.dormerUpright': 'En takkupa står rakt på takfallet och kan inte vridas.',
   'rule.dormerOnRoof':
     'Takkupan behöver 5 mm helt tak runt sig och måste ligga under nocken. Med avståndet 0 från takfoten står den i liv med väggen och måste rymmas på väggen. Flytta den, gör den mindre eller håll den borta från takets kanter, nocken och andra kupor.',

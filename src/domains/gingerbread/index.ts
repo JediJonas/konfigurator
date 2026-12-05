@@ -12,6 +12,7 @@ import { neighborResolver } from './interactions/neighbors';
 import { valleyResolver } from './interactions/valleys';
 import { dormerResolver } from './interactions/dormers';
 import { chimneyResolver } from './interactions/chimneys';
+import { stairResolver } from './interactions/stairs';
 import { buttJoint } from './joints';
 import { gingerbreadRules } from './rules';
 import { gingerbreadStrings } from './strings.sv';
@@ -22,7 +23,7 @@ export const gingerbreadDomain: Domain = {
   version: GINGERBREAD_DOMAIN_VERSION,
   objectTypes: [plateType, sectionType, windowType, doorType, dormerType, chimneyType],
   rules: gingerbreadRules,
-  interactions: [valleyResolver, dormerResolver, chimneyResolver, neighborResolver],
+  interactions: [valleyResolver, dormerResolver, chimneyResolver, neighborResolver, stairResolver],
   materials: [GINGERBREAD_DOUGH],
   jointStyles: [buttJoint],
   presets: [simpleHousePreset],

@@ -10,7 +10,7 @@ import type { OpeningShape, OpeningSize } from './openingShape';
 import { arePanesBigEnough, listPanes, MULLION_STYLES, openingOutline, WINDOW_SHAPES, shutterOutlines, toWallPlane, wallRectangle } from './openingShape';
 import { convexHull, growConvexHull } from '../../../../core/geometry/hull';
 import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
-import { DOOR_TYPE_ID } from './door';
+import { DOOR_TYPE_ID, doorHeadHeight } from './door';
 import { MAX_WALL_HEIGHT_MM } from '../sectionParams';
 import { MIN_SILL_HEIGHT_MM, MIN_WINDOW_SIZE_MM, proposeWindowSize, windowOpeningHeight } from './openingProposal';
 
@@ -71,8 +71,8 @@ export const windowType: ObjectType<WindowParams> = {
   surfaceAreas: (params, context) => describeWindowSurface(params, targetWallId(context), OPENING_MARGIN_MM),
   prefersSizeOverCenter: true,
   isParamsValid: (params) => arePanesBigEnough(windowSizeOf(params), params.mullions),
-  paramCandidates: (socket, _context, inherited, findRelated) =>
-    listCandidatesAtHeights(listWindowCandidates(eaveHeightOf(socket), inherited, doorHeadFor(socket, findRelated)), wallTopOf(socket), OPENING_MARGIN_MM),
+  paramCandidates: (socket, context, inherited, findRelated) =>
+    listCandidatesAtHeights(listWindowCandidates(eaveHeightOf(socket), inherited, doorHeadFor(socket, findRelated, context.thickness)), wallTopOf(socket), OPENING_MARGIN_MM),
   listOtherPlacements: (socket, params) => listSillHeights(params, wallTopOf(socket), OPENING_MARGIN_MM).slice(1),
 };
 
@@ -127,14 +127,16 @@ function buildShutters(instanceId: string, params: WindowParams, thickness: Mm):
 }
 
 /**
- * Dörrens överkant när fönstret ska linjera med en dörr: när sektionen (eller
+ * Dörrens överkant, med trappan under den, när fönstret ska linjera med en dörr: när sektionen (eller
  * närmaste förälder uppåt) har en dörr. Fönster i en takkupa rättar sig inte
  * efter husets dörrar, eftersom kupans framvägg sitter högt upp på taket.
  */
-function doorHeadFor(socket: Socket, findRelated: RelatedParamsLookup): Mm | undefined {
+function doorHeadFor(socket: Socket, findRelated: RelatedParamsLookup, thickness: Mm): Mm | undefined {
   if (socket.kind === DORMER_WALL) return undefined;
-  const height = findRelated(DOOR_TYPE_ID)?.height;
-  return typeof height === 'number' ? height : undefined;
+  const door = findRelated(DOOR_TYPE_ID);
+  if (typeof door?.height !== 'number') return undefined;
+  const stairSteps = typeof door.stairSteps === 'number' ? door.stairSteps : 0;
+  return doorHeadHeight({ height: door.height, stairSteps }, thickness);
 }
 
 /**

@@ -44,6 +44,14 @@ export interface Part {
    * ligger kvar där delens kant är. Gäller t.ex. ett dörrblad.
    */
   hasSeparateEdgeBead?: boolean;
+  /**
+   * Konturens kanter som får rand, numrerade efter punkten de börjar i. Saknas
+   * får alla kanter och hål rand; en tom lista ger ingen rand. Delen döljer
+   * ändå andra delars kanter. Randen hålls för sig som med `hasSeparateEdgeBead`,
+   * på framsidan eller baksidan (`isEdgeBeadOnBack`), så att den går rakt ut
+   * till delens hörn. T.ex. ett trappsteg som bara har rand framtill.
+   */
+  edgeBeadEdges?: readonly number[];
   /** Sant när den separata randen ligger på baksidan (z = 0) i stället för framsidan, t.ex. på ett dörrblad som är spegelvänt. */
   isEdgeBeadOnBack?: boolean;
   /**
