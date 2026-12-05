@@ -85,7 +85,7 @@ export function cutVerandaOpenings(walls: readonly PartDraft[], params: VerandaP
     if (!side || !isRailingBelowBeam(params)) return { ...wall, holes: [] };
     const openings = listOpenings(wall, side, params);
     const regions = openings.map(({ left, right, bottom, top }) => [vec2(left, bottom), vec2(right, bottom), vec2(right, top), vec2(left, top)]);
-    const edgeBeadLines = listBeadLines(wall.outline, openings, params);
+    const edgeBeadLines = listBeadLines(openings, measureSideSpan(wall, side), params);
     const [largest] = subtractRegions({ outline: wall.outline, holes: [] }, regions).sort((a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)));
     return largest ? { ...wall, outline: largest.outline, holes: largest.holes, edgeBeadLines, isSeeThrough: true } : { ...wall, holes: [] };
   });
@@ -102,7 +102,7 @@ interface Opening {
 }
 
 function listOpenings(wall: PartDraft, side: WallSide, params: VerandaParams): Opening[] {
-  const length = Math.hypot(side.outerEnd.x - side.outerStart.x, side.outerEnd.y - side.outerStart.y);
+  const length = measureSideLength(side);
   const bays = side.id === 'gable-front' ? listFrontBays(length, params.entranceWidth) : listBaysBetween(0, length);
   const toLocalX = locateAlongWall(wall, side, length);
   const top = params.wallHeight - BEAM_HEIGHT_MM;
@@ -115,29 +115,36 @@ function listOpenings(wall: PartDraft, side: WallSide, params: VerandaParams): O
 
 /**
  * Kristyren på en sida (ägarens önskan): taket ska se ut att vila på
- * stolparna och räcket sitta mellan dem. Varje stolpe får ett streck i
- * varje kant mot en öppning, från golvet upp till taket, och varje öppning
- * ett streck i överkant och, med räcke, ett i räckets överkant, båda mellan
+ * stolparna och räcket sitta mellan dem. Ett streck i öppningarnas överkant
+ * går över hela sidans bredd, ut till hörnen, och bryter stolparna. Varje
+ * stolpe får ett streck i varje kant mot en öppning, från golvet upp till
+ * det, och varje öppning med räcke ett streck i räckets överkant mellan
  * stolparnas streck. Hörnets ytterkant har konturens streck, som de två
  * sidorna delar.
  */
-function listBeadLines(outline: Polygon, openings: readonly Opening[], params: VerandaParams): EdgeBeadLine[] {
-  return openings.flatMap(({ left, right, top, hasRailing }) => [
-    { start: vec2(left, 0), end: vec2(left, measureTopAt(outline, left, params.wallHeight)), toward: vec2(-1, 0) },
-    { start: vec2(right, 0), end: vec2(right, measureTopAt(outline, right, params.wallHeight)), toward: vec2(1, 0) },
-    { start: vec2(left, top), end: vec2(right, top), toward: vec2(0, 1) },
-    ...(hasRailing ? [{ start: vec2(left, params.railingHeight), end: vec2(right, params.railingHeight), toward: vec2(0, -1) }] : []),
-  ]);
+function listBeadLines(openings: readonly Opening[], [sideStart, sideEnd]: readonly [Mm, Mm], params: VerandaParams): EdgeBeadLine[] {
+  const [first] = openings;
+  if (!first) return [];
+  const beamLine = { start: vec2(sideStart, first.top), end: vec2(sideEnd, first.top), toward: vec2(0, 1), isJoinedToOutline: true };
+  return [
+    beamLine,
+    ...openings.flatMap(({ left, right, top, hasRailing }) => [
+      { start: vec2(left, 0), end: vec2(left, top), toward: vec2(-1, 0) },
+      { start: vec2(right, 0), end: vec2(right, top), toward: vec2(1, 0) },
+      ...(hasRailing ? [{ start: vec2(left, params.railingHeight), end: vec2(right, params.railingHeight), toward: vec2(0, -1) }] : []),
+    ]),
+  ];
 }
 
-/** Konturens högsta punkt rakt ovanför x, alltså takets undersida där sidan följer den. */
-function measureTopAt(outline: Polygon, x: Mm, fallback: Mm): Mm {
-  const heights = outline.flatMap((point, index) => {
-    const next = outline[(index + 1) % outline.length] ?? point;
-    if ((point.x - x) * (next.x - x) > 0 || point.x === next.x) return [];
-    return [point.y + ((x - point.x) / (next.x - point.x)) * (next.y - point.y)];
-  });
-  return heights.length > 0 ? Math.max(...heights) : fallback;
+/** Sidans ytterkant i delens x, från hörn till hörn, i stigande ordning. */
+function measureSideSpan(wall: PartDraft, side: WallSide): [Mm, Mm] {
+  const length = measureSideLength(side);
+  const toLocalX = locateAlongWall(wall, side, length);
+  return [toLocalX(0), toLocalX(length)].sort((a, b) => a - b) as [Mm, Mm];
+}
+
+function measureSideLength(side: WallSide): Mm {
+  return Math.hypot(side.outerEnd.x - side.outerStart.x, side.outerEnd.y - side.outerStart.y);
 }
 
 /**

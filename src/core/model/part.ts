@@ -15,6 +15,11 @@ export interface EdgeBeadLine {
   end: Vec2;
   /** Enhetsriktning i delens plan som linjen flyttas åt, in på ytan. */
   toward: Vec2;
+  /**
+   * Sant när linjen fogas ihop med konturens kanter, t.ex. ett streck som går
+   * ut till hörnet och ska mötas av hörnets streck. Andra linjer hålls för sig.
+   */
+  isJoinedToOutline?: boolean;
 }
 
 /**

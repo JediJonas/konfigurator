@@ -140,7 +140,7 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
       const shift = { x: line.toward.x * options.holeMargin, y: line.toward.y * options.holeMargin };
       // Materialets kant ligger på andra sidan linjen från ytan den flyttas in på.
       const edgeOutward = rotateDirection(owner.part.transform, { x: -line.toward.x, y: -line.toward.y, z: 0 });
-      for (const z of zs) addEdge({ from: { x: line.start.x + shift.x, y: line.start.y + shift.y }, to: { x: line.end.x + shift.x, y: line.end.y + shift.y } }, z, edgeOutward, lineSegments);
+      for (const z of zs) addEdge({ from: { x: line.start.x + shift.x, y: line.start.y + shift.y }, to: { x: line.end.x + shift.x, y: line.end.y + shift.y } }, z, edgeOutward, line.isJoinedToOutline === true ? ringTarget : lineSegments);
     }
   });
   const edges = joinEdgeLines(
