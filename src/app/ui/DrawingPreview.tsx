@@ -14,10 +14,13 @@ export function DrawingPreview({ pages }: { pages: readonly string[] }) {
 
   return (
     <div className="drawing-preview">
-      <h2 className="drawing-preview-title">{uiStrings.drawingTitle}</h2>
-      <p className="field-hint">
-        {uiStrings.drawingHint} {uiStrings.openPageHint}
-      </p>
+      {/* Rubriken och hjälptexten visas inte i mobilen, där sidorna får hela ytan (ägarens önskan). */}
+      <div className="drawing-preview-intro">
+        <h2 className="drawing-preview-title">{uiStrings.drawingTitle}</h2>
+        <p className="field-hint">
+          {uiStrings.drawingHint} {uiStrings.openPageHint}
+        </p>
+      </div>
       <ol className="drawing-pages">
         {pages.map((svg, index) => (
           <li key={index} className="drawing-page">

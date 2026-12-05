@@ -96,6 +96,8 @@ test('bläddrar ritningens sidor med svep i mobilen', async ({ browser }) => {
   const page = await context.newPage();
   await page.goto('/');
   await page.getByRole('tab', { name: 'Ritning' }).click();
+  // Ingen rubrik eller hjälptext ovanför sidorna i mobilen.
+  await expect(page.getByRole('heading', { name: 'Ritning i skala 1:1' })).toBeHidden();
   await page.getByRole('button', { name: /^Sida 1 av \d+$/ }).click();
   const stage = page.locator('.page-viewer-stage');
   await expect(stage).toBeVisible();

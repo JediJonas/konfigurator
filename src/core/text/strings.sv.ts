@@ -1,6 +1,5 @@
 /** Kärnans egna texter. Domänens texter ligger i domänpaketet. */
 export const coreStrings = {
-  printAtActualSize: 'Skriv ut i faktisk storlek / 100 %',
   rulerLabel: 'Kontroll: 10 cm',
   pageOf: (page: number, total: number) => `Sida ${page} av ${total}`,
   cutCount: (count: number, mirroredCount = 0) => `skär ${count} st` + (mirroredCount > 0 ? `, varav ${mirroredCount} spegelvänd${mirroredCount > 1 ? 'a' : ''}` : ''),
