@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { signedArea } from '../../src/core/geometry/polygon';
+import type { Design } from '../../src/core/model/design';
+import { buildParts } from '../../src/core/pipeline/buildParts';
+import { addProposedChild } from '../../src/core/rules/addProposedChild';
+import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
+import { gingerbreadDomain } from '../../src/domains/gingerbread';
+import { simpleHousePreset } from '../../src/domains/gingerbread/presets/simpleHouse';
+import { ENTRANCE_WIDTH_MM, listBaysBetween, listFrontBays, MAX_BAY_MM, POST_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaFrame';
+import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFixtures';
+import { doorOn, windowOn } from './openingFixtures';
+import { partById } from './roofFixtures';
+import { verandaOn } from './verandaFixtures';
+
+const keyAsLabel = (key: string) => key;
+
+function errorKeys(design: Design, instanceId: string): string[] {
+  return evaluateDesign(design, gingerbreadDomain, keyAsLabel)
+    .violations.filter((violation) => violation.level === 'error' && violation.instanceId === instanceId)
+    .map((violation) => violation.message);
+}
+
+function area(outline: readonly { x: number; y: number }[]): number {
+  return Math.abs(signedArea(outline));
+}
+
+describe('veranda', () => {
+  const design = designWithExtensions(verandaOn('side-right'));
+  const parts = buildParts(design, gingerbreadDomain);
+  const own = parts.filter((part) => part.sourceInstanceId === 'V1');
+
+  it('har tre sidor och tak men ingen vägg mot huset, och byggs efter husets tak', () => {
+    expect(own.map((part) => [part.id, part.labelKey])).toEqual([
+      ['V1/side-right', 'part.verandaSide'],
+      ['V1/side-left', 'part.verandaSide'],
+      ['V1/gable-front', 'part.verandaFront'],
+      ['V1/roof', 'part.roofSlope'],
+    ]);
+    const roofStep = partById(parts, 'S1/roof-right').buildStep;
+    expect(own.every((part) => part.buildStep > roofStep)).toBe(true);
+  });
+
+  it('tar inget hål i väggen bakom sig', () => {
+    const without = buildParts(designWithExtensions(), gingerbreadDomain);
+    const wall = partById(parts, 'S1/side-right');
+    expect(wall.holes).toEqual([]);
+    expect(area(wall.outline)).toBeCloseTo(area(partById(without, 'S1/side-right').outline), 6);
+  });
+
+  it('har öppningar mellan stolparna ovanför räcket på sidorna', () => {
+    for (const id of ['V1/side-right', 'V1/side-left']) {
+      const side = partById(parts, id);
+      expect(side.holes).toHaveLength(1);
+      const ys = side.holes[0]?.map((point) => point.y) ?? [];
+      expect(Math.min(...ys)).toBeCloseTo(25);
+    }
+  });
+
+  it('har en ingång i mitten av framsidan, öppen ner till golvet', () => {
+    const front = partById(parts, 'V1/gable-front');
+    // Två fält med räcke blir hål, och ingången blir ett urtag i nederkanten.
+    expect(front.holes).toHaveLength(2);
+    const bottom = front.outline.filter((point) => Math.abs(point.y) < 1e-6).map((point) => point.x);
+    expect(bottom).toHaveLength(4);
+    const sorted = [...bottom].sort((a, b) => a - b);
+    expect((sorted[2] ?? 0) - (sorted[1] ?? 0)).toBeCloseTo(ENTRANCE_WIDTH_MM);
+  });
+
+  it('har bara stolpar och bjälke när räckets höjd är 0', () => {
+    const open = buildParts(designWithExtensions(verandaOn('side-right', { railingHeight: 0 })), gingerbreadDomain);
+    for (const id of ['V1/side-right', 'V1/side-left', 'V1/gable-front']) {
+      expect(partById(open, id).holes).toEqual([]);
+      expect(partById(open, id).outline.length).toBeGreaterThan(4);
+    }
+  });
+
+  it('har inga fel som den står', () => {
+    expect(errorKeys(design, 'V1')).toEqual([]);
+  });
+
+  it('får sadeltak med vinkelränna mot husets tak, utan fel', () => {
+    const gable = designWithExtensions(verandaOn('side-right', { roof: 'gable', roofPitch: 45 }));
+    expect(errorKeys(gable, 'V1')).toEqual([]);
+    const roofs = buildParts(gable, gingerbreadDomain).filter((part) => part.sourceInstanceId === 'V1' && part.id.includes('roof'));
+    expect(roofs.map((part) => part.id)).toEqual(['V1/roof-right', 'V1/roof-left']);
+  });
+
+  it('är fel när räcket inte ryms under bjälken', () => {
+    expect(errorKeys(designWithExtensions(verandaOn('side-right', { wallHeight: 40, railingHeight: 25 })), 'V1')).toEqual(['rule.verandaRailingTooHigh']);
+  });
+
+  it('får inte gå in i en tillbyggnad', () => {
+    const both = designWithExtensions(extension('side-right', EXTENSION_PARAMS, 40), verandaOn('side-right', {}, -30));
+    expect(errorKeys(both, 'V1')).toContain('rule.verandaOverlaps');
+  });
+});
+
+describe('väggen bakom verandan', () => {
+  it('får ha en dörr och ett fönster mellan sidorna och under taket', () => {
+    const design = designWithExtensions(verandaOn('side-right', { width: 160, wallHeight: 90 }), doorOn('side-right', { height: 70 }), windowOn('side-right', { sillHeight: 30 }, 50));
+    expect(errorKeys(design, 'D1')).toEqual([]);
+    expect(errorKeys(design, 'F1')).toEqual([]);
+  });
+
+  it('får ha ett fönster ovanför verandans tak', () => {
+    const design = designWithExtensions(verandaOn('side-right', { wallHeight: 45, railingHeight: 15 }), windowOn('side-right', { sillHeight: 75, height: 20 }));
+    expect(errorKeys(design, 'F1')).toEqual([]);
+  });
+
+  it('får inget fönster där taket möter väggen', () => {
+    const design = designWithExtensions(verandaOn('side-right', { wallHeight: 45, railingHeight: 15 }), windowOn('side-right', { sillHeight: 30, height: 30 }));
+    expect(errorKeys(design, 'F1')).toEqual(['rule.windowOnWall']);
+  });
+
+  it('får inget fönster där en sida står mot väggen', () => {
+    const design = designWithExtensions(verandaOn('side-right'), windowOn('side-right', {}, 60));
+    expect(errorKeys(design, 'F1')).toEqual(['rule.windowOnWall']);
+  });
+
+  it('ger verandan felet när den läggs över ett fönster som redan sitter där', () => {
+    const design = designWithExtensions(windowOn('side-right', {}, 60), verandaOn('side-right'));
+    expect(errorKeys(design, 'V1')).toEqual(['rule.verandaOnWall']);
+    expect(errorKeys(design, 'F1')).toEqual([]);
+  });
+});
+
+describe('stolparna', () => {
+  it('står med lika långa fält, inget längre än det längsta', () => {
+    const bays = listBaysBetween(0, 300);
+    const lengths = bays.map((bay) => bay.end - bay.start);
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(MAX_BAY_MM);
+    expect(Math.max(...lengths) - Math.min(...lengths)).toBeCloseTo(0);
+    expect(bays[0]?.start).toBeCloseTo(POST_WIDTH_MM);
+    expect(bays.at(-1)?.end).toBeCloseTo(300 - POST_WIDTH_MM);
+  });
+
+  it('gör hela framsidan till ingång när den är för smal för fält bredvid ingången', () => {
+    expect(listFrontBays(60)).toEqual([{ start: POST_WIDTH_MM, end: 60 - POST_WIDTH_MM, isEntrance: true }]);
+  });
+});
+
+describe('ny veranda', () => {
+  it('föreslås mitt på väggen och högre, så att den går över en dörr som redan sitter där', () => {
+    let design = simpleHousePreset.create();
+    design = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.door' });
+    design = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.veranda' });
+    const veranda = design.root.children[0]?.children.find((child) => child.type === 'gb.veranda');
+    expect(veranda?.attachment?.u).toBe(0);
+    expect(veranda?.id).toBe('S1:V1');
+    expect(errorKeys(design, 'S1:V1')).toEqual([]);
+    expect(errorKeys(design, 'S1:D1')).toEqual([]);
+  });
+});
