@@ -50,6 +50,12 @@ test('öppnar ett hus från en delad länk på en annan enhet', async ({ browser
   await expect(page.getByText('Länken är kopierad.')).toBeVisible();
   const link = await page.getByLabel('Länk till huset').inputValue();
   expect(link).toContain('#hus=1.');
+  // Ett tryck i fältet markerar hela länken, och Kopiera kopierar den igen.
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await page.getByLabel('Länk till huset').click();
+  expect(await page.getByLabel('Länk till huset').evaluate((input: HTMLInputElement) => input.selectionEnd! - input.selectionStart!)).toBe(link.length);
+  await page.getByRole('button', { name: 'Kopiera länken' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
   // En annan enhet har ett eget sparat hus, som Ångra tar tillbaka.
   const other = await browser.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true });
   const phone = await other.newPage();

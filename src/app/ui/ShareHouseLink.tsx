@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import type { SyntheticEvent } from 'react';
 import { activeDomain } from '../activeDomain';
 import { captureCameraView } from '../state/cameraView';
 import { useDesignStore } from '../state/designStore';
@@ -45,23 +46,51 @@ export function useShareHouseLink() {
   return { current, share };
 }
 
-/** Länken i ett fält, om webbläsaren inte låter appen kopiera, och om den kopierades. */
+/**
+ * Länken i ett fält med en knapp Kopiera bredvid, och om den kopierades. Ett
+ * tryck i fältet markerar hela länken; i Safari på iPhone räcker inte
+ * `select()` när fältet får fokus, eftersom trycket släpps efteråt och tar bort
+ * markeringen, så den görs om när trycket är klart (ägarens önskan: det var
+ * svårt att markera länken i mobilen).
+ */
 export function SharedLinkResult({ shared }: { shared: SharedLink | undefined }) {
   const linkId = useId();
+  const [copied, setCopied] = useState<{ link: string; status: string }>();
+  const status = copied && copied.link === shared?.link ? copied.status : shared?.status;
+
+  async function copyLink(link: string) {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied({ link, status: uiStrings.linkCopied });
+    } catch {
+      setCopied({ link, status: uiStrings.linkCopyFailed });
+    }
+  }
+
   return (
     <div className="share-house">
       <p className="field-hint">{uiStrings.shareLinkHint}</p>
       {shared ? (
         <div className="field">
           <label htmlFor={linkId}>{uiStrings.houseLink}</label>
-          <input id={linkId} type="text" value={shared.link} readOnly onFocus={(event) => event.target.select()} />
+          <div className="save-house-row">
+            <input id={linkId} type="text" value={shared.link} readOnly onFocus={selectAll} onClick={selectAll} />
+            <button type="button" className="secondary-button" aria-label={uiStrings.copyLink} onClick={() => void copyLink(shared.link)}>
+              {uiStrings.copy}
+            </button>
+          </div>
         </div>
       ) : null}
       <p className="field-hint" role="status">
-        {shared?.status}
+        {status}
       </p>
     </div>
   );
+}
+
+function selectAll(event: SyntheticEvent<HTMLInputElement>) {
+  const input = event.currentTarget;
+  input.setSelectionRange(0, input.value.length);
 }
 
 /** Pekskärm som huvudsakligt sätt att peka, som i mobilen och på iPad. */
