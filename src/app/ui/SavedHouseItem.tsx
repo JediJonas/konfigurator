@@ -12,7 +12,7 @@ interface SavedHouseItemProps {
   onRemove: () => void;
 }
 
-const CHANGED_AT_FORMAT = new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const SAVED_AT_FORMAT = new Intl.DateTimeFormat('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Ett sparat hus i listan, med Öppna, Byt namn och Ta bort. */
 export function SavedHouseItem({ house, onRename, onOpen, onRemove }: SavedHouseItemProps) {
@@ -32,7 +32,9 @@ export function SavedHouseItem({ house, onRename, onOpen, onRemove }: SavedHouse
     <li className="saved-house">
       <div className="saved-house-heading">
         <span className="saved-house-name">{house.name}</span>
-        <span className="field-hint">{uiStrings.changedAt(CHANGED_AT_FORMAT.format(new Date(house.updatedAt)))}</span>
+        <time className="saved-house-date" dateTime={house.updatedAt}>
+          {SAVED_AT_FORMAT.format(new Date(house.updatedAt))}
+        </time>
       </div>
       {draftName === undefined ? (
         <div className="saved-house-actions">

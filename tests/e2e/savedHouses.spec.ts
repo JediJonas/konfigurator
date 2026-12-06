@@ -17,6 +17,13 @@ test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await expect(page.locator('.toolbar-title')).toHaveText('Pepparkakshus· Kyrkan');
   await openSavedHouses(page);
   await expect(page.getByRole('list', { name: 'Sparade hus' }).getByText('Kyrkan', { exact: true })).toBeVisible();
+  // Datumet står uppe till höger bredvid namnet, utan ordet "Ändrat" (ägarens önskan).
+  const savedName = await page.getByRole('list', { name: 'Sparade hus' }).getByText('Kyrkan', { exact: true }).boundingBox();
+  const savedDate = page.getByRole('list', { name: 'Sparade hus' }).locator('time');
+  await expect(savedDate).not.toContainText('Ändrat');
+  const dateBox = await savedDate.boundingBox();
+  expect(dateBox!.x).toBeGreaterThan(savedName!.x + savedName!.width);
+  expect(Math.abs(dateBox!.y - savedName!.y)).toBeLessThan(savedName!.height);
   // Börja om och öppna det sparade huset igen. Rutan Inställningar stängs efter Ja, börja om.
   const settingsButton = page.getByRole('button', { name: 'Inställningar', exact: true });
   await settingsButton.click();

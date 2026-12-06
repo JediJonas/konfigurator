@@ -1,6 +1,7 @@
 /** Gränssnittets egna texter. Objekt, parametrar och delar får sina texter från domänpaketet. */
 export const uiStrings = {
   viewLabel: '3D-vy av huset',
+  christmasGreeting: 'God Jul',
   viewHint: 'Dra för att vrida, nyp eller scrolla för att zooma.',
   arrowMoveHint: 'Tryck på piltangenterna för att flytta.',
   arrowResizeHint: 'Håll ned Shift och tryck på piltangenterna för att ändra storleken.',
@@ -79,7 +80,6 @@ export const uiStrings = {
   saveFailed: 'Det gick inte att spara. Webbläsaren kanske inte tillåter lagring, t.ex. i privat läge.',
   noSavedHouses: 'Inga sparade hus än. Ge huset ett namn och tryck på Spara.',
   savedHouseList: 'Sparade hus',
-  changedAt: (time: string) => `Ändrat ${time}`,
   openHouse: 'Öppna',
   openHouseLabel: (name: string) => `Öppna ${name}`,
   houseOpened: (name: string) => `${name} är öppnat. Ångra tar tillbaka huset du hade.`,

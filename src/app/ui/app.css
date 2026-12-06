@@ -154,6 +154,66 @@ body {
   pointer-events: none;
 }
 
+/*
+ * Julhälsningen över huset (ägarens önskan): julröd skrivstil med vit kant, utan
+ * förskjuten skugga (den gjorde texten dubbel och suddig). Den skrivs fram från
+ * vänster, står kvar och tonas ut, sammanlagt cirka 5 s. Klippet går en bit
+ * utanför texten, så att skimret runt bokstäverna inte får raka kanter.
+ */
+.christmas-greeting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.christmas-greeting-text {
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(4.5rem, 13vmin, 9rem);
+  line-height: 1.2;
+  padding: 0 0.25em;
+  white-space: nowrap;
+  color: #c0142c;
+  -webkit-text-stroke: 0.06em #fffdf8;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.02em 0.06em rgb(60 20 10 / 0.35));
+  transform: rotate(-9deg);
+  animation:
+    christmas-greeting-write 1.2s ease-out both,
+    christmas-greeting-out 0.8s ease-in 4.2s both;
+}
+
+@keyframes christmas-greeting-write {
+  from {
+    clip-path: inset(-0.5em 100% -0.5em -0.5em);
+  }
+  to {
+    clip-path: inset(-0.5em);
+  }
+}
+
+@keyframes christmas-greeting-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-greeting-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-greeting-text {
+    animation:
+      christmas-greeting-in 0.8s ease-out both,
+      christmas-greeting-out 0.8s ease-in 4.2s both;
+  }
+}
+
 /* Ligger i 3D-vyns hörn, inte bland huvudknapparna nertill. */
 .view-actions {
   position: absolute;
@@ -969,8 +1029,17 @@ body {
 }
 
 .saved-house-heading {
-  display: grid;
-  gap: 0.125rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.saved-house-date {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  white-space: nowrap;
 }
 
 .saved-house-name {
