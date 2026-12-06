@@ -1170,15 +1170,6 @@ body {
   touch-action: pan-y;
 }
 
-.drawing-preview-intro {
-  margin-bottom: 1.25rem;
-}
-
-.drawing-preview-title {
-  margin: 0 0 0.25rem;
-  font-size: 1.25rem;
-}
-
 .drawing-pages {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
@@ -1218,9 +1209,9 @@ body {
   }
 }
 
-/* En sida i stort format, med Föregående och Nästa ovanför. */
+/* En sida i full bredd som rullas i höjdled (ägarens önskan), med Föregående och Nästa på var sida om den. */
 .page-viewer {
-  width: min(64rem, calc(100vw - 2rem));
+  width: calc(100vw - 2rem);
   max-width: none;
   height: calc(100dvh - 2rem);
   max-height: none;
@@ -1281,16 +1272,17 @@ body {
 }
 
 .page-viewer-frame {
-  height: 100%;
-  display: grid;
-  place-items: center;
-  container-type: size;
+  align-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0.25rem;
 }
 
-/* Så stor som rutan tillåter, med sidans egna proportioner. */
+/* Hela rutans bredd, med sidans egna proportioner; det som inte ryms på höjden rullas fram. */
 .page-viewer-image {
   display: block;
-  width: min(100cqw, 100cqh * var(--page-ratio));
+  width: 100%;
   height: auto;
   background: #ffffff;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 16px rgb(0 0 0 / 0.08);
@@ -1330,6 +1322,11 @@ body {
     position: relative;
     grid-template-columns: minmax(0, 1fr);
     padding: 0.5rem;
+  }
+
+  /* Sidans nederkant går att rulla fram ovanför pilarna. */
+  .page-viewer-frame {
+    padding-bottom: calc(var(--tap-size) + 1.5rem);
   }
 
   .page-viewer-step {
@@ -1408,10 +1405,6 @@ body {
 
   .drawing-preview {
     padding: 1rem;
-  }
-
-  .drawing-preview-intro {
-    display: none;
   }
 }
 
