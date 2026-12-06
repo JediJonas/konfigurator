@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { uiStrings } from './strings.sv';
 import { readPageStep } from './pageSwipe';
+import { readScrollStep } from './pageScroll';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface DrawingPageViewerProps {
@@ -12,13 +13,15 @@ interface DrawingPageViewerProps {
 }
 
 /**
- * En sida av ritningen i stort format i en modal (ägarens önskan), så att man
- * ser den tydligare. Föregående och Nästa, eller piltangenterna, stegar
+ * En sida av ritningen i en modal (ägarens önskan), så att man ser den
+ * tydligare. Sidan fyller modalens bredd och rullas i höjdled (ägarens
+ * önskan), med fingret, mushjulet eller upp- och nedpilarna. Föregående och Nästa, eller piltangenterna, stegar
  * mellan sidorna, och i mobilen ett svep åt vänster eller höger (ägarens
  * önskan). Esc, Stäng eller ett tryck utanför sidan stänger.
  */
 export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: DrawingPageViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const hasPrevious = pageIndex > 0;
   const hasNext = pageIndex < pages.length - 1;
   const label = uiStrings.pageLabel(pageIndex + 1, pages.length);
@@ -33,11 +36,26 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
     dialog.focus();
   }, []);
 
+  // En ny sida visas från överkanten.
+  useEffect(() => {
+    frameRef.current?.scrollTo({ top: 0 });
+  }, [pageIndex]);
+
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key === 'ArrowLeft' && hasPrevious) onShowPage(pageIndex - 1);
     else if (event.key === 'ArrowRight' && hasNext) onShowPage(pageIndex + 1);
-    else return;
+    else if (!scrollFrame(event.key)) return;
     event.preventDefault();
+  }
+
+  /** Rullar sidan för upp- och nedpilarna, Page Up, Page Down, Home och End, eftersom fokus står på modalen och inte på rutan som rullar. */
+  function scrollFrame(key: string): boolean {
+    const frame = frameRef.current;
+    const step = frame ? readScrollStep(key, frame.clientHeight) : undefined;
+    if (!frame || step === undefined) return false;
+    const bottom = frame.scrollHeight - frame.clientHeight;
+    frame.scrollTo({ top: Math.min(bottom, Math.max(0, frame.scrollTop + step)) });
+    return true;
   }
 
   function showStep(step: number) {
@@ -91,8 +109,9 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
         <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.previousPage} title={uiStrings.previousPage} onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
           <ChevronLeft aria-hidden="true" size={24} />
         </button>
-        <div className="page-viewer-frame">
-          <img className="page-viewer-image" draggable={false} src={toSvgDataUrl(page)} alt={label} style={{ '--page-ratio': readAspectRatio(page) } as CSSProperties} />
+        {/* Rutan som rullar går att nå med tangentbordet (WCAG), fast fokus annars står på modalen. */}
+        <div ref={frameRef} className="page-viewer-frame" tabIndex={0}>
+          <img className="page-viewer-image" draggable={false} src={toSvgDataUrl(page)} alt={label} style={{ aspectRatio: readAspectRatio(page) } as CSSProperties} />
         </div>
         <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.nextPage} title={uiStrings.nextPage} onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
           <ChevronRight aria-hidden="true" size={24} />
@@ -118,7 +137,7 @@ function keepFocusOnDialog(event: MouseEvent) {
 }
 
 
-/** Sidans bredd delad med höjden ur SVG:ns viewBox, så att sidan fyller rutan utan att förvrängas. */
+/** Sidans bredd delad med höjden ur SVG:ns viewBox, så att sidan får sin höjd innan bilden har laddats och rullningen inte hoppar. */
 function readAspectRatio(svg: string): number {
   const match = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg);
   const width = Number(match?.[1]);

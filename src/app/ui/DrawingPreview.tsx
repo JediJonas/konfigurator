@@ -5,7 +5,8 @@ import { uiStrings } from './strings.sv';
 /**
  * Sidorna i ritningen som de skrivs ut, i stället för 3D-vyn när fliken
  * Ritning är vald (ägarens val). Varje sida är samma SVG som blir PDF:en, och
- * ett tryck öppnar sidan större (`DrawingPageViewer`).
+ * ett tryck öppnar sidan större (`DrawingPageViewer`). Ingen rubrik
+ * eller hjälptext ovanför sidorna (ägarens val).
  */
 export function DrawingPreview({ pages }: { pages: readonly string[] }) {
   const [openPage, setOpenPage] = useState<number>();
@@ -14,13 +15,6 @@ export function DrawingPreview({ pages }: { pages: readonly string[] }) {
 
   return (
     <div className="drawing-preview">
-      {/* Rubriken och hjälptexten visas inte i mobilen, där sidorna får hela ytan (ägarens önskan). */}
-      <div className="drawing-preview-intro">
-        <h2 className="drawing-preview-title">{uiStrings.drawingTitle}</h2>
-        <p className="field-hint">
-          {uiStrings.drawingHint} {uiStrings.openPageHint}
-        </p>
-      </div>
       <ol className="drawing-pages">
         {pages.map((svg, index) => (
           <li key={index} className="drawing-page">
