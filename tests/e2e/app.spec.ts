@@ -84,7 +84,7 @@ test('bygger till huset och laddar ner ritningen', async ({ page }) => {
   // Bara den nya sektionen är öppen, så att panelen inte blir för lång.
   const mainSection = page.getByRole('button', { name: 'Sektion 1', exact: true });
   await expect(mainSection).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('button', { name: 'Tak', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Tak 1', exact: true })).toHaveCount(1);
   // Rubriken byter till den sektionen och stänger den som var öppen.
   await mainSection.click();
   await expect(mainSection).toHaveAttribute('aria-expanded', 'true');
@@ -184,14 +184,14 @@ test('fäller ut takets fält när man trycker på taket i 3D-vyn', async ({ pag
   await expect(page.getByLabel('Taktyp')).toBeHidden();
   await waitForViewToSettle(page);
   await page.mouse.click(500, 300);
-  await expect(page.getByRole('button', { name: 'Tak', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByRole('button', { name: 'Tak 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel('Taktyp')).toBeVisible();
   // Takfallet man tryckte på blir det som + Takkupa och + Skorsten lägger till på.
   const roofFace = page.getByLabel('Sida', { exact: true });
-  await roofFace.selectOption({ label: 'Tak 2' });
+  await roofFace.selectOption({ label: 'Sida 2' });
   await page.mouse.click(500, 300);
-  await expect(roofFace.locator('option:checked')).toHaveText('Tak 1');
-  await expect(page.getByRole('button', { name: 'Lägg till takkupa på tak 1' })).toBeVisible();
+  await expect(roofFace.locator('option:checked')).toHaveText('Sida 1');
+  await expect(page.getByRole('button', { name: 'Lägg till takkupa på sida 1' })).toBeVisible();
 });
 
 test('öppnar sektionen och väggen när man trycker på väggen, även samma vägg igen', async ({ page }) => {
@@ -234,7 +234,7 @@ test('ställer en sektion bredvid huset när den blir högre än väggen', async
 test('visar takets mått först när man fäller ut Tak', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByLabel('Taklutning')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tak', exact: true }).click();
+  await page.getByRole('button', { name: 'Tak 1', exact: true }).click();
   await expect(page.getByLabel('Taklutning')).toBeVisible();
   await expect(page.getByLabel('Taktyp')).toBeVisible();
 });
@@ -255,7 +255,7 @@ test('visar tjockleken under Inställningar uppe till höger och pappersformatet
 
 test('visar bara takets fält för vald taktyp', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tak', exact: true }).click();
+  await page.getByRole('button', { name: 'Tak 1', exact: true }).click();
   await expect(page.getByLabel('Kantens höjd')).toHaveCount(0);
   await page.getByLabel('Taktyp').selectOption({ label: 'Platt tak med kant' });
   await expect(page.getByLabel('Kantens höjd')).toBeVisible();

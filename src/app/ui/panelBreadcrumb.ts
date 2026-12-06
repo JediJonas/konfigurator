@@ -17,10 +17,10 @@ export type Crumb =
 
 /**
  * Var man är i panelen, från huset ner till det som är öppet, t.ex.
- * Hus › Sektion 1 › Vägg 2 › Fönster 1 eller Hus › Sektion 1 › Tak ›
+ * Hus › Sektion 1 › Vägg 2 › Fönster 1 eller Hus › Sektion 1 › Tak 1 ›
  * Takkupa 1 › Fönster 1 (ägarens önskan). `sectionPlace` är det som är
  * utfällt i den öppna sektionen när inget objekt under den är öppet. Står
- * man på taket visas också det valda takfallet, Tak › Tak 2 (ägarens
+ * man på taket visas också det valda takfallet, Tak 1 › Sida 2 (ägarens
  * önskan), som `sideLabelKey`.
  */
 export function listCrumbs(

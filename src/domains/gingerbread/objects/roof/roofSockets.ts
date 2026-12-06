@@ -135,7 +135,7 @@ function measureWallEdgeV(frame: Frame3, facing: WallSide): number {
 }
 
 /**
- * Takfallen numreras som väggarna (ägarens önskan): Tak 1, Tak 2 …
+ * Takfallen numreras som väggarna (ägarens val): Sida 1, Sida 2 …
  * i ordning efter väggen de lutar ner mot, runt huset från framgaveln. På
  * ett mansardtak kommer det nedre före det övre, och ett takfall som lutar
  * mot värden på en tillbyggnad kommer sist.

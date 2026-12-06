@@ -23,7 +23,7 @@ export function Breadcrumb({ crumbs, root, onChoose }: BreadcrumbProps) {
         {crumbs.flatMap((crumb, index) => {
           const label = labelOf(crumb, root);
           const isCurrent = index === crumbs.length - 1;
-          // Taket med valt takfall: Tak › Tak 2, där takfallet är det man står på.
+          // Taket med valt takfall: Tak 1 › Sida 2, där takfallet är det man står på.
           const sideLabelKey = crumb.kind === 'place' && isCurrent ? crumb.sideLabelKey : undefined;
           if (sideLabelKey) {
             return [

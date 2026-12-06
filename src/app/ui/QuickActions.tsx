@@ -8,6 +8,7 @@ import { useDesignStore } from '../state/designStore';
 import { ConfirmAction } from './ConfirmAction';
 import { isTextEntry } from './historyShortcut';
 import { nameInstance } from './instanceNames';
+import { NAME_PATH_SEPARATOR } from '../../core/export/partNames';
 import { AddIcon, CopyIcon, PasteIcon, RemoveIcon } from './quickActionIcons';
 import { NOTICE_VISIBLE_MS } from './noticeTiming';
 import { readQuickActionShortcut } from './quickActionShortcut';
@@ -62,13 +63,15 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   if (!target) return null;
   const { entry } = target;
   const name = target.kind !== 'socket' ? nameInstance(design.root, entry.instance.id) : translate(target.socket.labelKey);
-  // Ett takfall visas med sitt namn, t.ex. Tak 2 (ägarens val), som väggarna.
+  // Ett takfall visas med taket och sitt namn, t.ex. Tak 1 › Sida 2 (ägarens val).
+  const groupName = target.kind === 'socket' && target.socket.paramGroupKey ? translate(target.socket.paramGroupKey) : undefined;
+  const shownName = groupName ? `${groupName}${NAME_PATH_SEPARATOR}${name}` : name;
   const sockets = target.kind === 'object' ? entry.sockets : target.kind === 'socket' ? [target.socket] : [];
   return (
     <>
-      <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(name)}>
+      <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(groupName ? `${groupName}, ${name}` : name)}>
         <span className="quick-actions-name" aria-hidden="true">
-          {name}
+          {shownName}
         </span>
         {sockets.map((socket) => (
           <AddButtons key={socket.id} entry={entry} socket={socket} />
