@@ -25,7 +25,7 @@ async function loadGreetingFont(): Promise<boolean> {
 }
 
 /**
- * "God Jul" i vit skrivstil, lite snett mitt över huset (ägarens önskan). Den
+ * "God Jul" i julröd skrivstil med vit kant, lite snett mitt över huset (ägarens önskan). Den
  * skrivs fram, står kvar några sekunder och tonas ut, en gång per jul. Den tar
  * inga tryck, så att man kan vrida huset direkt, och skärmläsaren hoppar över den.
  */

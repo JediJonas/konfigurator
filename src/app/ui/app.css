@@ -155,7 +155,7 @@ body {
 }
 
 /*
- * Julhälsningen över huset (ägarens önskan): vit skrivstil som kristyren, utan
+ * Julhälsningen över huset (ägarens önskan): julröd skrivstil med vit kant, utan
  * förskjuten skugga (den gjorde texten dubbel och suddig). Den skrivs fram från
  * vänster, står kvar och tonas ut, sammanlagt cirka 5 s. Klippet går en bit
  * utanför texten, så att skimret runt bokstäverna inte får raka kanter.
@@ -175,8 +175,10 @@ body {
   line-height: 1.2;
   padding: 0 0.25em;
   white-space: nowrap;
-  color: #fffdf8;
-  text-shadow: 0 0 0.08em rgb(90 50 20 / 0.6), 0 0 0.35em rgb(255 255 255 / 0.5);
+  color: #c0142c;
+  -webkit-text-stroke: 0.06em #fffdf8;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.02em 0.06em rgb(60 20 10 / 0.35));
   transform: rotate(-9deg);
   animation:
     christmas-greeting-write 1.2s ease-out both,
