@@ -245,6 +245,7 @@ Alla texter följer samma standard (ägarens önskan). `tests/domains/messages.t
   - **Fel som hindrar bygget** står kvar tills de är rättade, och ett fel som inte går att rätta (länken gick inte att öppna) tills man stänger det.
   - **Hjälptexter för fält och knappar som inte går** syns när pekaren eller fokus är där.
   - **Beskrivningar av en vy** (Ritning: "Så här blir sidorna …") står alltid kvar.
+  - **Julhälsningen** (ägarens önskan, `ChristmasGreeting.tsx`, `state/christmasGreeting.ts`): "God Jul" i julröd skrivstil med vit kant (Great Vibes, OFL, licensen i `public/licenses/great-vibes.txt`), 9° snett mitt över huset under Bygg. Den visas första gången sidan laddas 1–26 december, en gång per år, skrivs fram på 1,2 s, står kvar och tonas ut efter cirka 5 s. Den tar inga tryck och skärmläsaren hoppar över den. Ingen förskjuten skugga, som gjorde texten dubbel och suddig (ägarens val); vit text och texten vid nocken prövades och valdes bort.
 
 ## Kodstil
 

@@ -1,6 +1,7 @@
 /** Gränssnittets egna texter. Objekt, parametrar och delar får sina texter från domänpaketet. */
 export const uiStrings = {
   viewLabel: '3D-vy av huset',
+  christmasGreeting: 'God Jul',
   viewHint: 'Dra för att vrida, nyp eller scrolla för att zooma.',
   arrowMoveHint: 'Tryck på piltangenterna för att flytta.',
   arrowResizeHint: 'Håll ned Shift och tryck på piltangenterna för att ändra storleken.',

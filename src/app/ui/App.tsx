@@ -23,6 +23,7 @@ import { ToolbarActions } from './ToolbarActions';
 import { SettingsPanel } from './SettingsPanel';
 import { ViolationSummary } from './ViolationSummary';
 import { HouseNotice } from './HouseNotice';
+import { ChristmasGreeting } from './ChristmasGreeting';
 import { DrawingPreview } from './DrawingPreview';
 import { summarizeDrawing } from './drawingSummary';
 import type { AppMode } from './ModeTabs';
@@ -173,6 +174,7 @@ export function App() {
               {VIEWPORT_HINT_TEXTS[viewportHint]}
             </p>
           ) : null}
+          {mode === 'build' ? <ChristmasGreeting /> : null}
           <QuickActions target={selectionTarget} />
           {/* 3D-vyn står kvar under sidorna, så att översiktsbilden till PDF:en går att ta. */}
           {drawing ? <DrawingPreview pages={drawing.pages} /> : null}
