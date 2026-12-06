@@ -97,7 +97,7 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
           <X aria-hidden="true" size={20} />
         </button>
       </div>
-      {/* Föregående och Nästa på var sida om sidan (ägarens val). */}
+      {/* Föregående och Nästa nertill ovanpå sidan, på dator och i mobilen (ägarens val). */}
       <div
         className="page-viewer-stage"
         onPointerDown={handlePointerDown}
