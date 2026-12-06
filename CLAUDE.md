@@ -112,6 +112,12 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 - **Arv av mått** (ägarens val): en ny kupa eller skorsten får måtten från den senaste av samma typ på sektionen, annars från närmaste förälder som har en. Ryms den inte som förra, prövas den minskad i steg (85, 70, 55 %) med samma avstånd från takfoten, höjd och tak (även taktypen), innan förslagen från takfallets storlek används (`listShrunkInherited`).
 - Förslaget ställer baksidan strax nedanför nocken. Panelen visar skorstenarna under Tak, med knappen "+ Skorsten" för valt takfall. Texten när inget ryms kan anges per objekttyp (`cannotAdd.gb.chimney`) före sorten av kopplingspunkt.
 
+## Takfönster
+
+- Takfönstret (`gb.roofWindow`, `objects/roofWindow/`, ägarens önskan) är ett hål i ett takfall (`roof-surface`), med fönstrets former och spröjs men utan luckor. Det ligger i takfallets plan med samma `wallOpeningMountMatrix` som ett fönster i väggen, där y går uppför takfallet. Fält: läget längs taket, Avstånd från takfoten (längs lutningen till nederkanten), Bredd, Höjd (längs lutningen), Form och Spröjs. Id som S1:TF1.
+- Regler: 5 mm helt tak runt sig (`ROOF_WINDOW_MARGIN_MM`, `onSolidPart`), så att det ligger under nocken och inte på samma yta som en kupa, en skorsten eller ett annat takfönster, och rutor på minst 5 mm (`validParams`).
+- Förslaget är ett fyrkantigt fönster mitt på takfallet, 30 % av takfallets längd från takfoten till nocken, i minskande storlekar. Ett nytt takfönster ärver från förra takfönstret på sektionen. Panelen visar det under Tak med knappen + Takfönster.
+
 ## Veranda
 
 - Verandan (`gb.veranda`, `objects/veranda/`, ägarens önskan) är en tillbyggnad med tre öppna sidor som man inte kan bygga på. Den fäster i väggytan (`wall-surface`), står på fatet med bakkanten mot väggen och räknas med sektionens kod: samma mått (Bredd, Djup, Höjd; djupet heter Längd på sektionen, ägarens val), samma taktyper utom tornspirorna i en egen grupp "Tak" (`group.verandaRoof`) och samma vinkelrännor mot husets tak (`valleys.ts`). Den tar inget hål i väggen, så man kan sätta fönster och dörrar bakom den. Den har inga kopplingspunkter och visas därför under väggen i panelen, som ett fönster ("Vägg 2 › Veranda 1", id S1:V1). Inget golv (ägarens val). Delarna byggs efter husets tak.
