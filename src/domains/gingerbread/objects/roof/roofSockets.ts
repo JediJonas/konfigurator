@@ -18,11 +18,10 @@ import { buildRoofParts } from './roofParts';
 
 /** Ett takfall räknas som vänt mot en vägg när det lutar ner mer mot den än så (cosinus för vinkeln sett uppifrån). */
 const FACING_WALL_MIN_COSINE = 0.5;
-/** Början på namnen, efter om takfallet är det nedre eller övre på ett mansardtak. */
-const LABEL_BASES: Record<string, string> = {
-  'part.roofLower': 'socket.lowerRoofToward',
-  'part.roofUpper': 'socket.upperRoofToward',
-};
+/** Början på takfallens namn, Takfall 1, Takfall 2 … */
+const FACE_LABEL_BASE = 'socket.roofFace';
+/** Ett takfall som lutar mot värden på en tillbyggnad numreras efter dem som lutar mot väggarna. */
+const TOWARD_HOST_ORDER = 99;
 
 /**
  * En kopplingspunkt per takfall med lutning, för takkupor. Platta tak och
@@ -38,7 +37,8 @@ export function buildRoofSurfaceSockets(instance: Instance, params: SectionParam
   if (!SLOPED_ROOFS.includes(params.roof)) return [];
   const sides = listWallSides(params, isExtension(context));
   const faces = buildRoofParts(params, roofContext(context, false)).filter((draft) => draft.id.startsWith('roof') && draft.id !== 'roof-plate');
-  const sockets = faces.map((draft) => roofFaceSocket(instance, draft, context.thickness, sides));
+  const labelKeys = numberFaces(faces, sides);
+  const sockets = faces.map((draft, index) => ({ ...roofFaceSocket(instance, draft, context.thickness, sides), labelKey: labelKeys[index] ?? FACE_LABEL_BASE }));
   return sockets.map((socket) => withContinuation(socket, sockets));
 }
 
@@ -97,7 +97,8 @@ function wallBelowPartIds(instance: Instance, draft: PartDraft, facing: WallSide
   return facing && draft.labelKey !== 'part.roofUpper' ? [`${instance.id}/${facing.id}`] : undefined;
 }
 
-function roofFaceSocket(instance: Instance, draft: PartDraft, thickness: number, sides: readonly WallSide[]): Socket {
+/** Takfallets kopplingspunkt; namnet sätts av `numberFaces`. */
+function roofFaceSocket(instance: Instance, draft: PartDraft, thickness: number, sides: readonly WallSide[]): Omit<Socket, 'labelKey'> {
   const facing = findFacingWall(draft, sides);
   const wallBelow = wallBelowPartIds(instance, draft, facing);
   const bounds = boundsOf(draft.outline);
@@ -110,7 +111,6 @@ function roofFaceSocket(instance: Instance, draft: PartDraft, thickness: number,
   return {
     id: draft.id,
     kind: ROOF_SURFACE,
-    labelKey: faceLabelKey(draft, facing, sides),
     frame,
     bounds: draft.outline.map((point) => vec2(middle - point.x, point.y - bounds.minY)),
     ownerPartId: `${instance.id}/${draft.id}`,
@@ -135,12 +135,23 @@ function measureWallEdgeV(frame: Frame3, facing: WallSide): number {
 }
 
 /**
- * "Ovanför Vägg 2" efter väggen som takfallet lutar ner mot, så att
- * namnen följer väggarnas nummer. Ett takfall som lutar mot värden på en tillbyggnad heter "mot huset".
+ * Takfallen numreras som väggarna (ägarens önskan): Takfall 1, Takfall 2 …
+ * i ordning efter väggen de lutar ner mot, runt huset från framgaveln. På
+ * ett mansardtak kommer det nedre före det övre, och ett takfall som lutar
+ * mot värden på en tillbyggnad kommer sist.
  */
-function faceLabelKey(draft: PartDraft, facing: WallSide | undefined, sides: readonly WallSide[]): string {
-  const base = LABEL_BASES[draft.labelKey] ?? 'socket.roofToward';
-  return facing ? `${base}${wallNumberOf(facing.id, sides)}` : `${base}Host`;
+function numberFaces(faces: readonly PartDraft[], sides: readonly WallSide[]): string[] {
+  const orderOf = (draft: PartDraft) => {
+    const facing = findFacingWall(draft, sides);
+    const wallOrder = facing ? wallNumberOf(facing.id, sides) : TOWARD_HOST_ORDER;
+    return wallOrder * 2 + (draft.labelKey === 'part.roofUpper' ? 1 : 0);
+  };
+  const ranked = faces.map((draft, index) => ({ index, order: orderOf(draft) })).sort((a, b) => a.order - b.order || a.index - b.index);
+  const labelKeys: string[] = [];
+  ranked.forEach((entry, rank) => {
+    labelKeys[entry.index] = `${FACE_LABEL_BASE}${rank + 1}`;
+  });
+  return labelKeys;
 }
 
 /** Väggen som takfallet lutar ner mot, om det lutar tydligt mot någon. */

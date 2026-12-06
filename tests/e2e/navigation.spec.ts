@@ -54,7 +54,7 @@ test('lägger till ett fönster med snabbvalen i 3D-vyn och tar bort det igen', 
   // Ett takfall heter Tak i snabbvalen, som i panelen.
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await page.getByRole('button', { name: 'Tak', exact: true }).click();
-  const roofActions = page.getByRole('toolbar', { name: /^Snabbval för tak, ovanför vägg/ });
+  const roofActions = page.getByRole('toolbar', { name: /^Snabbval för tak, takfall/ });
   await expect(roofActions.locator('.quick-actions-name')).toHaveText('Tak');
 });
 

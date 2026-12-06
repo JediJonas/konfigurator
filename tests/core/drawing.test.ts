@@ -92,7 +92,7 @@ describe('ritning med tillbyggnad', () => {
     const drawing = pages.join('');
     expect(drawing).toContain('Sektion 2 › Vägg 1');
     expect(drawing).toContain('Sektion 1 › Vägg 1 och 3');
-    expect(drawing).toContain('Sektion 1 › Tak › Ovanför Vägg 2');
+    expect(drawing).toContain('Sektion 1 › Tak › Takfall 1');
     expect(drawing).not.toContain('Långvägg');
   });
 
