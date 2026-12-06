@@ -1270,11 +1270,10 @@ body {
 .page-viewer-stage {
   flex: 1;
   min-height: 0;
+  position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1rem;
   background: var(--color-background);
 }
 
@@ -1323,7 +1322,27 @@ body {
   padding: 0;
 }
 
-/* I mobilen står pilarna nertill ovanpå sidan, så att sidan får hela bredden (ägarens önskan). */
+/* Pilarna står nertill ovanpå sidan, både på dator och i mobilen, så att sidan får hela modalens bredd (ägarens önskan). */
+.page-viewer-frame {
+  /* Sidans nederkant går att rulla fram ovanför pilarna. */
+  padding-bottom: calc(var(--tap-size) + 1.5rem);
+}
+
+.page-viewer-step {
+  position: absolute;
+  bottom: 1.5rem;
+  z-index: 1;
+  box-shadow: var(--shadow-floating);
+}
+
+.page-viewer-step:first-child {
+  left: 1.5rem;
+}
+
+.page-viewer-step:last-child {
+  right: 1.5rem;
+}
+
 @media (max-width: 48rem) {
   /* Modalen tar hela skärmen i mobilen (ägarens önskan), på dator högst 64rem. */
   .page-viewer {
@@ -1333,21 +1352,11 @@ body {
   }
 
   .page-viewer-stage {
-    position: relative;
-    grid-template-columns: minmax(0, 1fr);
     padding: 0.5rem;
   }
 
-  /* Sidans nederkant går att rulla fram ovanför pilarna. */
-  .page-viewer-frame {
-    padding-bottom: calc(var(--tap-size) + 1.5rem);
-  }
-
   .page-viewer-step {
-    position: absolute;
     bottom: 1rem;
-    z-index: 1;
-    box-shadow: var(--shadow-floating);
   }
 
   .page-viewer-step:first-child {
