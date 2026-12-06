@@ -233,7 +233,10 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   // Även när man ersätter ett hus med samma namn.
   await menuToggle.click();
   await menu.getByRole('button', { name: 'Spara', exact: true }).click();
-  await menu.getByRole('button', { name: 'Ja, ersätt Mobilhuset' }).click();
+  // Knappen visar bara Ja, ersätt; skärmläsaren får husets namn (ägarens val).
+  const replace = menu.getByRole('button', { name: 'Ja, ersätt Mobilhuset' });
+  await expect(replace).toHaveText('Ja, ersätt');
+  await replace.click();
   await expect(menu).toHaveCount(0);
   await menuToggle.click();
   await menu.getByRole('button', { name: 'Börja om' }).click();
