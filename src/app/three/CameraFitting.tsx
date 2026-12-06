@@ -1,4 +1,4 @@
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { useBounds } from '@react-three/drei';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
@@ -10,6 +10,7 @@ import type { CameraView } from '../state/cameraView';
 import { useCameraView } from '../state/cameraView';
 import type { ViewRequest } from '../state/designStore';
 import { START_CAMERA_POSITION_MM } from './startCamera';
+import { createSettleWatcher } from './startViewSettle';
 
 export type FitView = () => void;
 
@@ -27,7 +28,8 @@ interface OrbitControlsLike {
 /**
  * Ställer kameran så att hela huset syns när det visas första gången och när
  * man trycker på knappen för att centrera. När ett annat hus öppnas visas det
- * med vinkeln som sparades med det, annars ställs kameran in på det. Efter
+ * med vinkeln som sparades med det, annars ställs kameran in på det. Ett hus
+ * från en länk glider in till sin vinkel. Efter
  * Börja om ställs den in sett från samma håll som när appen startar. Annars
  * behåller kameran sitt läge när måtten ändras, så att vyn inte hoppar; ägaren
  * vill zooma själv. PDF:ens översiktsbild har en egen kamera.
@@ -39,6 +41,9 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
   const invalidate = useThree((state) => state.invalidate);
   const canvas = useThree((state) => state.gl.domElement);
   const setViewReader = useCameraView((state) => state.setViewReader);
+  const markStartViewShown = useCameraView((state) => state.markStartViewShown);
+  // Väntar på att kameran står still efter första glidningen, så att julhälsningen kommer efter den.
+  const settleWatcherRef = useRef<ReturnType<typeof createSettleWatcher> | undefined>(undefined);
   // Ett hus som öppnades innan vyn fanns, t.ex. från en länk, visas med sin vinkel första gången.
   const shownCountRef = useRef<number | undefined>(undefined);
   const partsRef = useRef(parts);
@@ -63,14 +68,32 @@ export function CameraFitting({ parts, fitRef, viewRequest }: CameraFittingProps
     if (viewRequest.count === shownCountRef.current || parts.length === 0) return;
     // Den sparade vinkeln behöver kontrollerna, som kommer en bild efter kameran.
     if (viewRequest.view && !controls) return;
+    const isFirstView = shownCountRef.current === undefined;
     shownCountRef.current = viewRequest.count;
-    if (viewRequest.view && controls) {
+    if (viewRequest.view && viewRequest.isGliding) {
+      glideToView(bounds, viewRequest.view);
+      if (isFirstView) settleWatcherRef.current = createSettleWatcher(performance.now());
+    } else if (viewRequest.view && controls) {
       showView(viewRequest.view, camera.position, controls);
       invalidate();
+      if (isFirstView) markStartViewShown();
     } else {
       fitToParts(bounds, parts, { camera: camera as PerspectiveCamera, canvas, fromPosition: viewRequest.isFromStart ? START_CAMERA_POSITION_MM : undefined });
+      if (isFirstView) settleWatcherRef.current = createSettleWatcher(performance.now());
     }
-  }, [bounds, parts, viewRequest, camera, controls, invalidate, canvas]);
+  }, [bounds, parts, viewRequest, camera, controls, invalidate, canvas, markStartViewShown]);
+
+  useFrame((state) => {
+    const isSettled = settleWatcherRef.current;
+    if (!isSettled) return;
+    if (isSettled(camera.position.toArray(), performance.now())) {
+      settleWatcherRef.current = undefined;
+      markStartViewShown();
+    } else {
+      // Vyn ritar bara om vid ändringar, så en bild till behövs för att se att kameran stannat.
+      state.invalidate();
+    }
+  });
   return null;
 }
 
@@ -122,6 +145,12 @@ function measureCoveredShares(canvas: HTMLCanvasElement): { coveredTopShare: num
     else shares.coveredBottomShare = Math.max(shares.coveredBottomShare, (view.bottom - box.top) / view.height);
   }
   return shares;
+}
+
+/** Glider från där kameran står till en sparad vinkel, med vågrät horisont. */
+function glideToView(bounds: ReturnType<typeof useBounds>, view: CameraView): void {
+  bounds.refresh().clip();
+  bounds.moveTo(view.position).lookAt({ target: view.target, up: [...WORLD_UP] });
 }
 
 function showView(view: CameraView, position: Vector3, controls: OrbitControlsLike): void {
