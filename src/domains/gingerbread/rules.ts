@@ -3,6 +3,7 @@ import { EXTENSION_ROOF_TYPES } from './objects/roof/extensionRoofs';
 import { DOOR_TYPE_ID } from './objects/openings/door';
 import { DORMER_TYPE_ID } from './objects/dormer/dormer';
 import { CHIMNEY_TYPE_ID } from './objects/chimney/chimney';
+import { ROOF_WINDOW_TYPE_ID } from './objects/roofWindow/roofWindow';
 import { WINDOW_TYPE_ID } from './objects/openings/window';
 import { SECTION_TYPE_ID } from './objects/section';
 import { VERANDA_TYPE_ID } from './objects/veranda/veranda';
@@ -44,6 +45,10 @@ export const gingerbreadRules: Rule[] = [
   { kind: 'allowedRotations', level: 'error', objectType: CHIMNEY_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.chimneyUpright' },
   // Mot väggen står skorstenen nedanför takfoten; ett större avstånd flyttar upp den på takfallet ovanför, om det går.
   { kind: 'allowedParamValues', level: 'error', objectType: CHIMNEY_TYPE_ID, socketKind: WALL_SURFACE, param: 'eaveDistance', values: ['0'], messageKey: 'rule.chimneyOnWallAtEave' },
+  // Takfönstret är ett hål i takfallet, som ett fönster i väggen, med helt tak runt sig.
+  { kind: 'allowedRotations', level: 'error', objectType: ROOF_WINDOW_TYPE_ID, socketKind: ROOF_SURFACE, degrees: [0], messageKey: 'rule.roofWindowUpright' },
+  { kind: 'onSolidPart', level: 'error', objectType: ROOF_WINDOW_TYPE_ID, messageKey: 'rule.roofWindowOnRoof' },
+  { kind: 'validParams', level: 'error', objectType: ROOF_WINDOW_TYPE_ID, messageKey: 'rule.windowPanesTooSmall' },
   // Ägarens val: varje bit ska rymmas på plåten, så att den går att baka i ett stycke.
   ...sheetRule(SECTION_TYPE_ID, 'rule.sectionFitsSheet'),
   ...sheetRule(VERANDA_TYPE_ID, 'rule.verandaFitsSheet'),
