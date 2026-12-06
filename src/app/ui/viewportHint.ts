@@ -13,11 +13,13 @@ const RESIZE_ACTIONS: readonly ArrowKeyAction[] = [
  * Tipset nertill i 3D-vyn, ett i taget (ägarens önskan): först att vrida och
  * zooma, sedan, med tangentbord, att flytta det markerade med piltangenterna
  * när det går att flytta, och sist att ändra storleken med Skift + pil när det
- * går. Varje tips visas tills man har gjort det en gång.
+ * går. Varje tips visas tills man har gjort det en gång. En sektion som bara
+ * står öppen i panelen, t.ex. när sidan laddas, är inte markerad i 3D-vyn och
+ * ger inget tips (ägarens önskan); bara det som är markerat gör det.
  */
 export function chooseViewportHint(seen: Record<HintId, boolean>, target: SelectionTarget | undefined, hasKeyboard: boolean): HintId | undefined {
   if (!seen.view) return 'view';
-  if (!target || !hasKeyboard) return undefined;
+  if (!target || target.kind === 'section' || !hasKeyboard) return undefined;
   if (!seen.arrowMove && chooseArrowKeyStep(MOVE_ACTION, target)) return 'arrowMove';
   if (!seen.arrowResize && RESIZE_ACTIONS.some((action) => chooseArrowKeyStep(action, target))) return 'arrowResize';
   return undefined;
