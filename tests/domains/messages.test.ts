@@ -22,7 +22,6 @@ const errorMessages: [string, string][] = [
 const hints: [string, string][] = [
   ...Object.entries(gingerbreadStrings).filter(([key]) => key.startsWith('hint.') || key.startsWith('offsetHint.')),
   ['ui.offsetAlongSocketHint', uiStrings.offsetAlongSocketHint],
-  ['ui.thicknessHint', uiStrings.thicknessHint],
 ];
 
 /** Meningarna, delade efter punkt följd av mellanslag, utan att räkna "t.ex.". */

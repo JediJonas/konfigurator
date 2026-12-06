@@ -52,7 +52,6 @@ export const uiStrings = {
   goTo: (name: string) => `Gå till ${name.toLowerCase()}`,
   quickActions: (name: string) => `Snabbval för ${name.toLowerCase()}`,
   thickness: 'Tjocklek',
-  thicknessHint: 'Gäller alla delar i huset. Mät den utkavlade plattan.',
   paper: 'Pappersformat',
   downloadPdf: 'Ladda ner ritning (PDF)',
   creatingPdf: 'Skapar PDF …',
