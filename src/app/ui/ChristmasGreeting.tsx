@@ -5,6 +5,9 @@ import { uiStrings } from './strings.sv';
 
 const GREETING_FONT = '1em "Great Vibes"';
 
+/** Animationerna som tonar ut hälsningen, med och utan minskad rörelse (`app.css`). */
+const GREETING_END_ANIMATIONS = new Set(['christmas-greeting-out', 'christmas-greeting-fade-out']);
+
 function findBrowserStorage(): Storage | undefined {
   try {
     return typeof localStorage === 'undefined' ? undefined : localStorage;
@@ -26,7 +29,7 @@ async function loadGreetingFont(): Promise<boolean> {
 
 /**
  * "God Jul" i julröd skrivstil med vit kant, lite snett mitt över huset (ägarens önskan). Den
- * skrivs fram, står kvar några sekunder och tonas ut, en gång per jul. Den tar
+ * tonas in och växer lite, står kvar några sekunder och tonas ut, en gång per jul. Den tar
  * inga tryck, så att man kan vrida huset direkt, och skärmläsaren hoppar över den.
  */
 export function ChristmasGreeting() {
@@ -50,7 +53,7 @@ export function ChristmasGreeting() {
   if (!isShown) return null;
   return (
     <div className="christmas-greeting" aria-hidden="true">
-      <span className="christmas-greeting-text" onAnimationEnd={(event) => event.animationName === 'christmas-greeting-out' && setIsShown(false)}>
+      <span className="christmas-greeting-text" onAnimationEnd={(event) => GREETING_END_ANIMATIONS.has(event.animationName) && setIsShown(false)}>
         {uiStrings.christmasGreeting}
       </span>
     </div>
