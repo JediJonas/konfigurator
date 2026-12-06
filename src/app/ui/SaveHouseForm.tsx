@@ -74,8 +74,8 @@ export function SaveHouseForm({ store, houses, onSaved }: SaveHouseFormProps) {
         <div className="confirm-action" role="group" aria-label={uiStrings.saveHouse}>
           <p className="field-hint">{uiStrings.replaceHouseQuestion(replacing)}</p>
           <div className="confirm-action-buttons">
-            <button type="button" className="secondary-button" onClick={() => void save()}>
-              {uiStrings.confirmReplaceHouse(replacing)}
+            <button type="button" className="secondary-button" aria-label={uiStrings.confirmReplaceHouseLabel(replacing)} onClick={() => void save()}>
+              {uiStrings.confirmReplaceHouse}
             </button>
             <button type="button" className="secondary-button" onClick={() => setReplacing(undefined)}>
               {uiStrings.cancel}

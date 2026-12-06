@@ -71,7 +71,9 @@ export const uiStrings = {
   houseName: 'Namn',
   saveHouse: 'Spara',
   replaceHouseQuestion: (name: string) => `Det finns redan ett hus som heter ${name}. Det ersätts med huset du har öppet.`,
-  confirmReplaceHouse: (name: string) => `Ja, ersätt ${name}`,
+  confirmReplaceHouse: 'Ja, ersätt',
+  /** Namnet för skärmläsare säger vilket hus som ersätts; knappen visar bara Ja, ersätt (ägarens val). */
+  confirmReplaceHouseLabel: (name: string) => `Ja, ersätt ${name}`,
   houseSaved: (name: string) => `Sparat som ${name}.`,
   saveFailed: 'Det gick inte att spara. Webbläsaren kanske inte tillåter lagring, t.ex. i privat läge.',
   noSavedHouses: 'Inga sparade hus än. Ge huset ett namn och tryck på Spara.',
