@@ -20,8 +20,8 @@ export type Crumb =
  * Hus › Sektion 1 › Vägg 2 › Fönster 1 eller Hus › Sektion 1 › Tak ›
  * Takkupa 1 › Fönster 1 (ägarens önskan). `sectionPlace` är det som är
  * utfällt i den öppna sektionen när inget objekt under den är öppet. Står
- * man på taket visas också det valda takfallet, Tak › Sida 2 (ägarens
- * önskan), som `sideLabelKey`.
+ * man på taket visas också det valda takfallet, Tak sida 2 (ägarens
+ * val), som `sideLabelKey`.
  */
 export function listCrumbs(
   placed: readonly PlacedInstance[],

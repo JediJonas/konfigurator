@@ -191,7 +191,7 @@ test('fäller ut takets fält när man trycker på taket i 3D-vyn', async ({ pag
   await roofFace.selectOption({ label: 'Sida 2' });
   await page.mouse.click(500, 300);
   await expect(roofFace.locator('option:checked')).toHaveText('Sida 1');
-  await expect(page.getByRole('button', { name: 'Lägg till takkupa på sida 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Lägg till takkupa på tak sida 1' })).toBeVisible();
 });
 
 test('öppnar sektionen och väggen när man trycker på väggen, även samma vägg igen', async ({ page }) => {
