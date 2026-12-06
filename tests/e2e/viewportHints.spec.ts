@@ -6,7 +6,7 @@ test('visar tipsen om piltangenterna en gång var när ett fönster är markerat
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
   const moveHint = page.getByText('Tryck på piltangenterna för att flytta.');
-  const resizeHint = page.getByText('Håll ned Skift och tryck på piltangenterna för att ändra storleken.');
+  const resizeHint = page.getByText('Håll ned Shift och tryck på piltangenterna för att ändra storleken.');
   await expect(moveHint).toHaveCount(0);
   await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();

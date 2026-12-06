@@ -31,8 +31,14 @@ describe('tipset nertill i 3D-vyn', () => {
     expect(chooseViewportHint(seenOnly('view', 'arrowMove', 'arrowResize'), windowTarget, true)).toBeUndefined();
   });
 
-  it('visar Skift + pil direkt för det som bara kan ändra storlek, t.ex. sektionen på fatet', () => {
-    expect(chooseViewportHint(seenOnly('view'), sectionTarget, true)).toBe('arrowResize');
+  it('visar Skift + pil direkt för det som bara kan ändra storlek, t.ex. en vägg', () => {
+    const socket = section.sockets.find((candidate) => candidate.id === 'side-right');
+    if (!socket) throw new Error('Saknar side-right');
+    expect(chooseViewportHint(seenOnly('view'), { kind: 'socket', entry: section, socket }, true)).toBe('arrowResize');
+  });
+
+  it('visar inget tips för sektionen som bara står öppen, t.ex. när sidan laddas', () => {
+    expect(chooseViewportHint(seenOnly('view'), sectionTarget, true)).toBeUndefined();
   });
 
   it('visar inga tips om piltangenterna utan tangentbord eller utan något markerat', () => {
