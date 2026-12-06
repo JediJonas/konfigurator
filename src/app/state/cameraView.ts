@@ -29,11 +29,16 @@ interface CameraViewState {
   /** Läser 3D-vyns kamera just nu; sätts av 3D-vyn när den visas. */
   readCurrentView?: () => CameraView;
   setViewReader: (readCurrentView: (() => CameraView) | undefined) => void;
+  /** Kameran står still på huset efter att sidan laddats, efter glidningen in om det blev någon. */
+  isStartViewShown: boolean;
+  markStartViewShown: () => void;
 }
 
 /** Kopplingen mellan 3D-vyns kamera och panelen, som sparar vinkeln med huset. */
 export const useCameraView = create<CameraViewState>((set) => ({
   setViewReader: (readCurrentView) => set({ readCurrentView }),
+  isStartViewShown: false,
+  markStartViewShown: () => set({ isStartViewShown: true }),
 }));
 
 /** Kamerans vinkel just nu, avrundad till hela millimeter, eller inget om 3D-vyn inte visas. */

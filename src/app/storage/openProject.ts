@@ -54,7 +54,7 @@ async function openHouseFromAddress(): Promise<boolean> {
   try {
     const linked = await readHouseLink(window.location.hash, activeDomain);
     if (linked) {
-      useDesignStore.getState().openDesign(linked.design, linked.name, linked.view);
+      useDesignStore.getState().openDesign(linked.design, linked.name, linked.view, true);
       useHouseNotice.getState().showNotice('linkOpened');
       isOpened = true;
     }

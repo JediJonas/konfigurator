@@ -106,7 +106,7 @@ interface DesignState {
    */
   viewRequest: ViewRequest;
   /** Öppnar ett sparat hus eller ett från en länk. Går att ångra, så att huset som var öppet går att få tillbaka. Kameran visar huset med den sparade vinkeln, annars ställs den in på huset. */
-  openDesign: (design: Design, houseName?: string, view?: CameraView) => void;
+  openDesign: (design: Design, houseName?: string, view?: CameraView, isGliding?: boolean) => void;
   setHouseName: (houseName: string) => void;
   /**
    * Börjar om med domänens mall, utan namn, och centrerar kameran sett från samma håll som när appen
@@ -128,6 +128,8 @@ export interface ViewRequest {
   view?: CameraView;
   /** Centrera sett från kamerans startläge i stället för från där den står, t.ex. efter Börja om. */
   isFromStart?: boolean;
+  /** Glid till vinkeln i stället för att hoppa dit, t.ex. när ett hus öppnas från en länk (ägarens önskan). */
+  isGliding?: boolean;
 }
 
 type DesignStateUpdate = Partial<DesignState>;
@@ -250,8 +252,8 @@ export const useDesignStore = create<DesignState>((set, get) => ({
       selectedGroupSocket: undefined,
     })),
   viewRequest: { count: 0 },
-  openDesign: (design, houseName, view) =>
-    set((state) => ({ ...changeDesign(state, design), houseName, viewRequest: { count: state.viewRequest.count + 1, view }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
+  openDesign: (design, houseName, view, isGliding) =>
+    set((state) => ({ ...changeDesign(state, design), houseName, viewRequest: { count: state.viewRequest.count + 1, view, ...(isGliding ? { isGliding } : {}) }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
   setHouseName: (houseName) => set({ houseName }),
   resetDesign: () =>
     set((state) => ({ ...changeDesign(state, createStartDesign()), houseName: undefined, viewRequest: { count: state.viewRequest.count + 1, isFromStart: true }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
