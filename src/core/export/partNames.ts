@@ -17,7 +17,7 @@ export type PartPath = readonly string[];
 /**
  * Varje dels namn med samma ord som 3D-vyn och panelen (ägarens önskan):
  * objekten från sektionen och nedåt, t.ex. Sektion 1 › Fönster 1, och sedan
- * delen: väggen den är (Vägg 2), taket och takfallet (Tak › Takfall 1)
+ * delen: väggen den är (Vägg 2), takfallet (Tak sida 1)
  * eller delens eget namn (Fönsterlucka).
  */
 export function listPartPaths(parts: readonly Part[], placed: readonly PlacedInstance[], resolveLabel: (key: string) => string): Map<string, PartPath> {
@@ -49,7 +49,12 @@ function namePlace(part: Part, entry: PlacedInstance, resolveLabel: (key: string
   const groupKey = part.paramGroupKey;
   if (!groupKey) return [resolveLabel(part.labelKey)];
   const side = owned.find((socket) => socket.paramGroupKey === groupKey);
-  return [resolveLabel(groupKey), resolveLabel(side?.labelKey ?? part.labelKey)];
+  return side ? [nameGroupSide(resolveLabel(groupKey), resolveLabel(side.labelKey))] : [resolveLabel(groupKey), resolveLabel(part.labelKey)];
+}
+
+/** En sida i en grupp som ett namn, t.ex. "Tak sida 1" (ägarens val), i ritningen, brödsmulan och snabbvalen. */
+export function nameGroupSide(groupName: string, sideName: string): string {
+  return `${groupName} ${sideName.toLowerCase()}`;
 }
 
 /** Namnet på ritningen för delar med samma form, eller `label` när delarna saknar namn. */

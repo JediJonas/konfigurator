@@ -1,4 +1,5 @@
 import type { Instance } from '../../core/model/design';
+import { nameGroupSide } from '../../core/export/partNames';
 import { translate } from '../activeDomain';
 import { nameInstance } from './instanceNames';
 import type { Crumb } from './panelBreadcrumb';
@@ -44,7 +45,8 @@ export function Breadcrumb({ crumbs, root, onChoose }: BreadcrumbProps) {
 
 function labelOf(crumb: Crumb, root: Instance): string {
   if (crumb.kind === 'house') return uiStrings.house;
-  if (crumb.kind === 'place') return translate(crumb.labelKey);
+  // Taket med valt takfall heter t.ex. Tak sida 2 (ägarens val).
+  if (crumb.kind === 'place') return crumb.sideLabelKey ? nameGroupSide(translate(crumb.labelKey), translate(crumb.sideLabelKey)) : translate(crumb.labelKey);
   return nameInstance(root, crumb.instanceId);
 }
 

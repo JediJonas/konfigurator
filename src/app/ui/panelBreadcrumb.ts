@@ -1,6 +1,7 @@
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { groupPanelEntries } from './panelEntries';
-import { groupKeyOfPlace } from './panelWalls';
+import type { SocketRef } from '../state/designStore';
+import { findChosenGroupSocket, groupKeyOfPlace, listGroupSockets } from './panelWalls';
 
 /** Vad som är utfällt inuti en sektion: en vägg eller en fältgrupp, t.ex. taket. */
 export interface OpenPlace {
@@ -12,15 +13,22 @@ export interface OpenPlace {
 export type Crumb =
   | { kind: 'house' }
   | { kind: 'instance'; instanceId: string }
-  | { kind: 'place'; instanceId: string; place: OpenPlace; labelKey: string };
+  | { kind: 'place'; instanceId: string; place: OpenPlace; labelKey: string; sideLabelKey?: string };
 
 /**
  * Var man är i panelen, från huset ner till det som är öppet, t.ex.
  * Hus › Sektion 1 › Vägg 2 › Fönster 1 eller Hus › Sektion 1 › Tak ›
  * Takkupa 1 › Fönster 1 (ägarens önskan). `sectionPlace` är det som är
- * utfällt i den öppna sektionen när inget objekt under den är öppet.
+ * utfällt i den öppna sektionen när inget objekt under den är öppet. Står
+ * man på taket visas också det valda takfallet, Tak sida 2 (ägarens
+ * val), som `sideLabelKey`.
  */
-export function listCrumbs(placed: readonly PlacedInstance[], openInstanceId: string | undefined, sectionPlace: { instanceId?: string; part: OpenPlace }): Crumb[] {
+export function listCrumbs(
+  placed: readonly PlacedInstance[],
+  openInstanceId: string | undefined,
+  sectionPlace: { instanceId?: string; part: OpenPlace },
+  selectedGroupSocket?: SocketRef,
+): Crumb[] {
   const crumbs: Crumb[] = [{ kind: 'house' }];
   const headedIds = new Set(groupPanelEntries(placed).map(({ entry }) => entry.instance.id));
   const byId = new Map(placed.map((entry) => [entry.instance.id, entry]));
@@ -37,7 +45,10 @@ export function listCrumbs(placed: readonly PlacedInstance[], openInstanceId: st
   const outermost = nestedChain[0];
   const place = outermost ? placeOf(outermost) : sectionPlace.instanceId === section.instance.id ? sectionPlace.part : {};
   const labelKey = labelKeyOfPlace(section, place);
-  if (labelKey) crumbs.push({ kind: 'place', instanceId: section.instance.id, place, labelKey });
+  if (labelKey) {
+    const side = !outermost && place.groupKey ? findChosenGroupSocket(listGroupSockets(section, [], place.groupKey).sockets, section.instance.id, selectedGroupSocket) : undefined;
+    crumbs.push({ kind: 'place', instanceId: section.instance.id, place, labelKey, ...(side ? { sideLabelKey: side.labelKey } : {}) });
+  }
   return [...crumbs, ...nestedChain.map((entry): Crumb => ({ kind: 'instance', instanceId: entry.instance.id }))];
 }
 

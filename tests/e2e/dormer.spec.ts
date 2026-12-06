@@ -6,7 +6,7 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await openWall(page, 'Tak');
-  await page.getByRole('button', { name: 'Lägg till takkupa på takfall 1' }).click();
+  await page.getByRole('button', { name: 'Lägg till takkupa på tak sida 1' }).click();
   await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toBeVisible();
   await expect(page.getByLabel('Läge längs taket')).toHaveValue('0');
   await expect(page.getByLabel(/^Avstånd från takfoten/)).toBeVisible();

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { nameGroupSide } from '../../core/export/partNames';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import type { RuleViolation } from '../../core/rules/rule';
 import { useRuleRanges } from '../rules/useRuleRanges';
@@ -84,7 +85,7 @@ export function SectionSettings(props: SectionSettingsProps) {
           chosen={chosen}
           onChoose={(socketId) => selectGroupSocket({ instanceId: instance.id, socketId })}
         />
-        <AddToWall entry={entry} wall={chosen} placeLabel={translate(chosen.labelKey)} />
+        <AddToWall entry={entry} wall={chosen} placeLabel={nameGroupSide(translate(groupKey), translate(chosen.labelKey))} />
       </>
     );
   };
