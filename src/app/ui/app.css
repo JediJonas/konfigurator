@@ -1216,9 +1216,9 @@ body {
   }
 }
 
-/* En sida i full bredd som rullas i höjdled (ägarens önskan), med Föregående och Nästa på var sida om den. */
+/* En sida som fyller modalens bredd och rullas i höjdled (ägarens önskan), med Föregående och Nästa på var sida om den. */
 .page-viewer {
-  width: calc(100vw - 2rem);
+  width: min(64rem, calc(100vw - 2rem));
   max-width: none;
   height: calc(100dvh - 2rem);
   max-height: none;
@@ -1325,6 +1325,13 @@ body {
 
 /* I mobilen står pilarna nertill ovanpå sidan, så att sidan får hela bredden (ägarens önskan). */
 @media (max-width: 48rem) {
+  /* Modalen tar hela skärmen i mobilen (ägarens önskan), på dator högst 64rem. */
+  .page-viewer {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
   .page-viewer-stage {
     position: relative;
     grid-template-columns: minmax(0, 1fr);
