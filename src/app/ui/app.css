@@ -156,9 +156,10 @@ body {
 
 /*
  * Julhälsningen över huset (ägarens önskan): julröd skrivstil med vit kant, utan
- * förskjuten skugga (den gjorde texten dubbel och suddig). Den skrivs fram från
- * vänster, står kvar och tonas ut, sammanlagt cirka 5 s. Klippet går en bit
- * utanför texten, så att skimret runt bokstäverna inte får raka kanter.
+ * förskjuten skugga (den gjorde texten dubbel och suddig). Den tonas in och växer
+ * lite, står kvar och tonas ut, sammanlagt cirka 5 s. Bara opacitet och
+ * transform animeras, så att webbläsaren inte ritar om texten i varje bild och
+ * det går jämnt medan 3D-vyn ritas (att skriva fram den med clip-path hackade).
  */
 .christmas-greeting {
   position: absolute;
@@ -181,27 +182,33 @@ body {
   filter: drop-shadow(0 0.02em 0.06em rgb(60 20 10 / 0.35));
   transform: rotate(-9deg);
   animation:
-    christmas-greeting-write 1.2s ease-out both,
+    christmas-greeting-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both,
     christmas-greeting-out 0.8s ease-in 4.2s both;
+  will-change: transform, opacity;
 }
 
-@keyframes christmas-greeting-write {
+@keyframes christmas-greeting-in {
   from {
-    clip-path: inset(-0.5em 100% -0.5em -0.5em);
-  }
-  to {
-    clip-path: inset(-0.5em);
+    opacity: 0;
+    transform: rotate(-9deg) scale(0.8);
   }
 }
 
 @keyframes christmas-greeting-out {
   to {
     opacity: 0;
+    transform: rotate(-9deg) scale(1.05);
   }
 }
 
-@keyframes christmas-greeting-in {
+@keyframes christmas-greeting-fade-in {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-greeting-fade-out {
+  to {
     opacity: 0;
   }
 }
@@ -209,8 +216,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .christmas-greeting-text {
     animation:
-      christmas-greeting-in 0.8s ease-out both,
-      christmas-greeting-out 0.8s ease-in 4.2s both;
+      christmas-greeting-fade-in 0.8s ease-out both,
+      christmas-greeting-fade-out 0.8s ease-in 4.2s both;
   }
 }
 
