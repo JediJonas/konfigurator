@@ -146,6 +146,9 @@ test('har Mina hus och Dela länk uppe till höger, Ångra och Gör om vid Centr
   await expect(savedHouses).toBeFocused();
   await toolbar.getByRole('button', { name: 'Dela länk', exact: true }).click();
   await expect(page.getByText('Länken är kopierad.')).toBeVisible();
+  // Länkens fält ryms i rutan utan rullningslist i sidled.
+  const sharePopover = page.getByRole('region', { name: 'Dela länk' });
+  expect(await sharePopover.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   // Ett tryck utanför stänger rutan.
   await page.locator('.toolbar-title').click();
   await expect(page.getByText('Länken är kopierad.')).toHaveCount(0);

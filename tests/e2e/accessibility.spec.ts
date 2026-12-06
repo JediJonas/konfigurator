@@ -41,6 +41,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Mina hus', exact: true }).click();
     await page.getByLabel('Namn', { exact: true }).fill('Kyrkan');
     await page.getByRole('button', { name: 'Spara', exact: true }).click();
+    // Rutan stängs när huset är sparat.
+    await page.getByRole('button', { name: 'Mina hus', exact: true }).click();
     await page.getByRole('button', { name: 'Byt namn på Kyrkan' }).click();
     await page.getByRole('button', { name: 'Dela länk' }).click();
     await expect(page.getByLabel('Länk till huset')).toBeVisible();

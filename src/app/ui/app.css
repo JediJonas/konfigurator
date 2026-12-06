@@ -940,7 +940,9 @@ body {
 }
 
 .save-house-row input {
+  /* Fältet växer från 0 i stället för sin egen bredd (cirka 20 tecken), så att raden ryms i rutan utan rullningslist. */
   flex: 1;
+  width: 0;
   min-width: 0;
 }
 

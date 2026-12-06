@@ -9,20 +9,26 @@ test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await openSavedHouses(page);
   await page.getByLabel('Namn', { exact: true }).fill('Kyrkan');
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
-  await expect(page.getByText('Sparat som Kyrkan.')).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Sparade hus' }).getByText('Kyrkan', { exact: true })).toBeVisible();
+  // Rutan stängs när huset är sparat, så att huset syns, och fokus går till knappen (ägarens önskan).
+  const savedHousesButton = page.getByRole('button', { name: 'Mina hus', exact: true });
+  await expect(page.getByRole('region', { name: 'Mina hus' })).toHaveCount(0);
+  await expect(savedHousesButton).toBeFocused();
   // Verktygsfältet visar domänen och husets namn i stället för appens namn.
   await expect(page.locator('.toolbar-title')).toHaveText('Pepparkakshus· Kyrkan');
-  // Börja om och öppna det sparade huset igen.
-  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await openSavedHouses(page);
+  await expect(page.getByRole('list', { name: 'Sparade hus' }).getByText('Kyrkan', { exact: true })).toBeVisible();
+  // Börja om och öppna det sparade huset igen. Rutan Inställningar stängs efter Ja, börja om.
+  const settingsButton = page.getByRole('button', { name: 'Inställningar', exact: true });
+  await settingsButton.click();
   await page.getByRole('button', { name: 'Börja om' }).click();
   await page.getByRole('button', { name: 'Ja, börja om' }).click();
   await expect(page.getByRole('heading', { name: 'Fönster 1' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Inställningar' })).toHaveCount(0);
+  await expect(settingsButton).toBeFocused();
   await openSavedHouses(page);
   await page.getByRole('button', { name: 'Öppna Kyrkan' }).click();
-  await expect(page.getByText('Kyrkan är öppnat. Ångra tar tillbaka huset du hade.')).toBeVisible();
-  // Rutan ligger över panelen tills den stängs.
-  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Mina hus' })).toHaveCount(0);
+  await expect(savedHousesButton).toBeFocused();
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await openWall(page, 'Vägg 2');
   await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
@@ -92,6 +98,7 @@ test('ställer in kameran på huset när ett sparat hus öppnas', async ({ page 
   for (let step = 0; step < 12; step++) await page.mouse.wheel(0, 200);
   await waitForViewToSettle(page);
   expect(await countHousePixels(page)).toBeLessThan(atStart * 0.7);
+  await openSavedHouses(page);
   await page.getByRole('button', { name: 'Öppna Kyrkan' }).click();
   await waitForViewToSettle(page);
   expect(await countHousePixels(page)).toBeGreaterThan(atStart * 0.8);
@@ -114,16 +121,15 @@ test('öppnar ett sparat hus med vinkeln det sparades med', async ({ page }) => 
   await openSavedHouses(page);
   await page.getByLabel('Namn', { exact: true }).fill('Kyrkan');
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
-  await expect(page.getByText('Sparat som Kyrkan.')).toBeVisible();
+  await expect(page.locator('.toolbar-house-name')).toHaveText('· Kyrkan');
   // Centrera ändrar vyn; Öppna ger tillbaka den sparade.
   await page.getByRole('button', { name: 'Centrera' }).click();
   await waitForViewToSettle(page);
   expect(isSameView(await takeViewSnapshot(page), saved)).toBe(false);
-  // Ett tryck utanför stängde rutan med husen.
   await openSavedHouses(page);
   await page.getByRole('button', { name: 'Öppna Kyrkan' }).click();
-  // Vyn ändras först när huset har öppnats.
-  await expect(page.getByText('Kyrkan är öppnat.', { exact: false })).toBeVisible();
+  // Vyn ändras först när huset har öppnats, och då stängs rutan.
+  await expect(page.getByRole('region', { name: 'Mina hus' })).toHaveCount(0);
   await waitForViewToSettle(page);
   expect(isSameView(await takeViewSnapshot(page), saved)).toBe(true);
 });
@@ -177,15 +183,13 @@ test('visar det öppnade huset på ritningen när Ritning är vald', async ({ pa
   await openSavedHouses(page);
   await page.getByLabel('Namn', { exact: true }).fill('Med fönster');
   await page.getByRole('button', { name: 'Spara', exact: true }).click();
-  await expect(page.getByText('Sparat som Med fönster.')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.locator('.toolbar-house-name')).toHaveText('· Med fönster');
   await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
   await page.getByRole('button', { name: 'Börja om' }).click();
   await expect(page.locator('.toolbar-house-name')).toHaveText('· Med fönster');
   await page.getByRole('button', { name: 'Ja, börja om' }).click();
   // Börja om tar bort namnet (ägarens önskan).
   await expect(page.locator('.toolbar-house-name')).toHaveCount(0);
-  await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'Ritning' }).click();
   const counts = page.locator('.drawing-summary-counts');
   const countsBefore = await counts.textContent();
@@ -193,7 +197,7 @@ test('visar det öppnade huset på ritningen när Ritning är vald', async ({ pa
   expect(overviewBefore).not.toBe('');
   await openSavedHouses(page);
   await page.getByRole('button', { name: 'Öppna Med fönster' }).click();
-  await expect(page.getByText('Med fönster är öppnat.', { exact: false })).toBeVisible();
+  await expect(page.locator('.toolbar-house-name')).toHaveText('· Med fönster');
   await expect(counts).not.toHaveText(countsBefore ?? '');
   await expect.poll(() => readOverviewImage(page)).not.toBe(overviewBefore);
 });

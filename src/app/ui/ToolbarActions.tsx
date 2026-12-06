@@ -12,13 +12,15 @@ type ToolbarPopover = 'houses' | 'share' | 'settings' | 'menu';
 /**
  * Mina hus, Dela länk och Inställningar uppe till höger i verktygsfältet
  * (ägarens val). I mobilen ligger de i menyn (⋯). Rutorna stängs med Esc eller ett tryck utanför dem.
- * Menyn i mobilen stängs också när huset sparas, ett sparat hus öppnas eller man börjar om (ägarens önskan),
- * så att huset syns; rutorna på dator står kvar öppna.
+ * Rutan stängs också när huset sparas, ett sparat hus öppnas eller man börjar om, så att huset syns,
+ * både menyn i mobilen och rutorna Mina hus och Inställningar på dator (ägarens önskan).
  */
 export function ToolbarActions() {
   const [open, setOpen] = useState<ToolbarPopover>();
   const { current, share } = useShareHouseLink();
   const areaRef = useRef<HTMLDivElement>(null);
+  const housesButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const housesId = useId();
   const menuId = useId();
@@ -27,11 +29,15 @@ export function ToolbarActions() {
 
   const toggle = (popover: ToolbarPopover) => setOpen((previous) => (previous === popover ? undefined : popover));
 
-  /** Stänger menyn och ger fokus till menyknappen, eftersom knappen man tryckte på försvinner med menyn. */
-  function closeMenu() {
+  /** Stänger rutan och ger fokus till knappen som öppnade den, eftersom knappen man tryckte på försvinner med rutan. */
+  function closeAfterAction(button: RefObject<HTMLButtonElement | null>) {
     setOpen(undefined);
-    menuButtonRef.current?.focus();
+    button.current?.focus();
   }
+
+  const closeHouses = () => closeAfterAction(housesButtonRef);
+  const closeSettings = () => closeAfterAction(settingsButtonRef);
+  const closeMenu = () => closeAfterAction(menuButtonRef);
 
   async function shareFromToolbar() {
     await share();
@@ -40,7 +46,7 @@ export function ToolbarActions() {
 
   return (
     <div className="toolbar-actions" ref={areaRef}>
-      <button type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'houses'} aria-controls={open === 'houses' ? housesId : undefined} onClick={() => toggle('houses')}>
+      <button ref={housesButtonRef} type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'houses'} aria-controls={open === 'houses' ? housesId : undefined} onClick={() => toggle('houses')}>
         <House aria-hidden="true" size={18} />
         {uiStrings.savedHouses}
       </button>
@@ -48,7 +54,7 @@ export function ToolbarActions() {
         <Link aria-hidden="true" size={18} />
         {uiStrings.shareLink}
       </button>
-      <button type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'settings'} aria-controls={open === 'settings' ? settingsId : undefined} onClick={() => toggle('settings')}>
+      <button ref={settingsButtonRef} type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'settings'} aria-controls={open === 'settings' ? settingsId : undefined} onClick={() => toggle('settings')}>
         <SlidersHorizontal aria-hidden="true" size={18} />
         {uiStrings.settings}
       </button>
@@ -57,7 +63,7 @@ export function ToolbarActions() {
       </button>
       {open === 'houses' ? (
         <section id={housesId} className="toolbar-popover" aria-label={uiStrings.savedHouses}>
-          <SavedHouses />
+          <SavedHouses onOpened={closeHouses} onSaved={closeHouses} />
         </section>
       ) : null}
       {open === 'share' ? (
@@ -67,7 +73,7 @@ export function ToolbarActions() {
       ) : null}
       {open === 'settings' ? (
         <section id={settingsId} className="toolbar-popover" aria-label={uiStrings.settings}>
-          <HouseSettings />
+          <HouseSettings onStartedOver={closeSettings} />
         </section>
       ) : null}
       {open === 'menu' ? (
