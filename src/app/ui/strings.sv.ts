@@ -13,7 +13,7 @@ export const uiStrings = {
   showConfiguration: 'Visa konfiguration',
   hideConfiguration: 'Dölj konfiguration',
   addObject: (label: string) => `Lägg till ${label.toLowerCase()}`,
-  addObjectAt: (addLabel: string, place: string) => `${addLabel} ${place.toLowerCase()}`,
+  addObjectAt: (addLabel: string, place: string) => `${addLabel} på ${place.toLowerCase()}`,
   objectAt: (label: string, place: string) => `${label} · ${place.toLowerCase()}`,
   socketChoice: 'Lägg till på',
   cannotAdd: 'Det finns ingen plats här, inte ens för den minsta storleken. Välj en annan vägg eller gör väggen större.',

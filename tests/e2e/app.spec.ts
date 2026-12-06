@@ -188,10 +188,10 @@ test('fäller ut takets fält när man trycker på taket i 3D-vyn', async ({ pag
   await expect(page.getByLabel('Taktyp')).toBeVisible();
   // Takfallet man tryckte på blir det som + Takkupa och + Skorsten lägger till på.
   const roofFace = page.getByLabel('Sida', { exact: true });
-  await roofFace.selectOption({ label: 'Ovanför Vägg 4' });
+  await roofFace.selectOption({ label: 'Takfall 2' });
   await page.mouse.click(500, 300);
-  await expect(roofFace.locator('option:checked')).toHaveText('Ovanför Vägg 2');
-  await expect(page.getByRole('button', { name: 'Lägg till takkupa ovanför vägg 2' })).toBeVisible();
+  await expect(roofFace.locator('option:checked')).toHaveText('Takfall 1');
+  await expect(page.getByRole('button', { name: 'Lägg till takkupa på takfall 1' })).toBeVisible();
 });
 
 test('öppnar sektionen och väggen när man trycker på väggen, även samma vägg igen', async ({ page }) => {

@@ -17,7 +17,7 @@ export type PartPath = readonly string[];
 /**
  * Varje dels namn med samma ord som 3D-vyn och panelen (ägarens önskan):
  * objekten från sektionen och nedåt, t.ex. Sektion 1 › Fönster 1, och sedan
- * delen: väggen den är (Vägg 2), taket och takfallet (Tak › Ovanför Vägg 2)
+ * delen: väggen den är (Vägg 2), taket och takfallet (Tak › Takfall 1)
  * eller delens eget namn (Fönsterlucka).
  */
 export function listPartPaths(parts: readonly Part[], placed: readonly PlacedInstance[], resolveLabel: (key: string) => string): Map<string, PartPath> {

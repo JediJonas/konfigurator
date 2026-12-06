@@ -14,7 +14,7 @@ import { proposeChild } from '../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { ROOF_SURFACE } from '../../src/domains/gingerbread/socketKinds';
 import { dormerOn } from './dormerFixtures';
-import { designWithExtensions, extension, HOST_PARAMS } from './extensionFixtures';
+import { designWithExtensions, extension, EXTENSION_PARAMS, HOST_PARAMS } from './extensionFixtures';
 import { houseWith, partById, worldCorners } from './roofFixtures';
 
 const keyAsLabel = (key: string) => key;
@@ -43,11 +43,11 @@ function socketById(design: Design, socketId: string): Socket {
 }
 
 describe('kopplingspunkter på takfallen', () => {
-  it('ger sadeltakets två takfall namn efter väggen de lutar ner mot', () => {
+  it('numrerar sadeltakets två takfall efter väggen de lutar ner mot', () => {
     const sockets = roofSockets(designWithExtensions());
     expect(sockets.map((socket) => [socket.id, socket.labelKey, socket.ownerPartId])).toEqual([
-      ['roof-right', 'socket.roofToward2', 'S1/roof-right'],
-      ['roof-left', 'socket.roofToward4', 'S1/roof-left'],
+      ['roof-right', 'socket.roofFace1', 'S1/roof-right'],
+      ['roof-left', 'socket.roofFace2', 'S1/roof-left'],
     ]);
   });
 
@@ -61,18 +61,33 @@ describe('kopplingspunkter på takfallen', () => {
     expect(Math.max(...vs)).toBeGreaterThan(HOST_PARAMS.width / 2 / Math.cos(Math.PI / 4));
   });
 
-  it('har nedre och övre takfall på mansardtaket och ett per takfall på valmat tak', () => {
+  it('numrerar nedre och övre takfall på mansardtaket och varje takfall på valmat tak runt huset', () => {
     expect(roofSockets(houseWith({ roof: 'mansard' })).map((socket) => socket.labelKey)).toEqual([
-      'socket.lowerRoofToward2',
-      'socket.lowerRoofToward4',
-      'socket.upperRoofToward2',
-      'socket.upperRoofToward4',
+      // Runt huset efter väggarna, det nedre före det övre: Vägg 2 nedre, Vägg 4 nedre, Vägg 2 övre, Vägg 4 övre.
+      'socket.roofFace1',
+      'socket.roofFace3',
+      'socket.roofFace2',
+      'socket.roofFace4',
     ]);
     expect(roofSockets(houseWith({ roof: 'hip' })).map((socket) => socket.labelKey)).toEqual([
-      'socket.roofToward2',
-      'socket.roofToward4',
-      'socket.roofToward1',
-      'socket.roofToward3',
+      // Takfall 1–4 ligger ovanför Vägg 1–4.
+      'socket.roofFace2',
+      'socket.roofFace4',
+      'socket.roofFace1',
+      'socket.roofFace3',
+    ]);
+  });
+
+  it('numrerar en tillbyggnads takfall från 1 efter dess egna väggar', () => {
+    const design = designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, roof: 'hip' }));
+    const sockets = placeInstances(design, gingerbreadDomain)
+      .find((entry) => entry.instance.id === 'S2')
+      ?.sockets.filter((socket) => socket.kind === ROOF_SURFACE);
+    // Takfall 1–3 ligger ovanför tillbyggnadens Vägg 1–3.
+    expect(sockets?.map((socket) => [socket.id, socket.labelKey])).toEqual([
+      ['roof-right', 'socket.roofFace2'],
+      ['roof-left', 'socket.roofFace3'],
+      ['roof-front', 'socket.roofFace1'],
     ]);
   });
 
