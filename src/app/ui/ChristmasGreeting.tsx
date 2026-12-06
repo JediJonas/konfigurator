@@ -5,6 +5,9 @@ import { uiStrings } from './strings.sv';
 
 const GREETING_FONT = '1em "Great Vibes"';
 
+/** Väntan efter att sidan laddats, så att kameran hinner zooma in på huset först (ägarens önskan). */
+const GREETING_DELAY_MS = 2000;
+
 /** Animationerna som tonar ut hälsningen, med och utan minskad rörelse (`app.css`). */
 const GREETING_END_ANIMATIONS = new Set(['christmas-greeting-out', 'christmas-greeting-fade-out']);
 
@@ -30,7 +33,7 @@ async function loadGreetingFont(): Promise<boolean> {
 /**
  * "God Jul" i julröd skrivstil med vit kant, lite snett mitt över huset (ägarens önskan). Den
  * tonas in och växer lite, står kvar några sekunder och tonas ut, en gång per jul. Den tar
- * inga tryck, så att man kan vrida huset direkt, och skärmläsaren hoppar över den.
+ * inga tryck, så att man kan vrida huset direkt. Den kommer 2 s efter att sidan laddats, och skärmläsaren hoppar över den.
  */
 export function ChristmasGreeting() {
   const [isShown, setIsShown] = useState(false);
@@ -40,7 +43,8 @@ export function ChristmasGreeting() {
     const now = new Date();
     if (!shouldShowGreeting(storage, now)) return;
     let isCancelled = false;
-    void loadGreetingFont().then((isLoaded) => {
+    const delay = new Promise((resolve) => setTimeout(resolve, GREETING_DELAY_MS));
+    void Promise.all([loadGreetingFont(), delay]).then(([isLoaded]) => {
       if (isCancelled || !isLoaded) return;
       rememberGreeting(storage, now);
       setIsShown(true);
