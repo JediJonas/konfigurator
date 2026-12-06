@@ -63,7 +63,7 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   if (!target) return null;
   const { entry } = target;
   const name = target.kind !== 'socket' ? nameInstance(design.root, entry.instance.id) : translate(target.socket.labelKey);
-  // Ett takfall visas med taket och sitt namn, t.ex. Tak 1 › Sida 2 (ägarens val).
+  // Ett takfall visas med taket och sitt namn, t.ex. Tak › Sida 2 (ägarens val).
   const groupName = target.kind === 'socket' && target.socket.paramGroupKey ? translate(target.socket.paramGroupKey) : undefined;
   const shownName = groupName ? `${groupName}${NAME_PATH_SEPARATOR}${name}` : name;
   const sockets = target.kind === 'object' ? entry.sockets : target.kind === 'socket' ? [target.socket] : [];

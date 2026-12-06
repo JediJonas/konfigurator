@@ -18,7 +18,7 @@ import { buildRoofParts } from './roofParts';
 
 /** Ett takfall räknas som vänt mot en vägg när det lutar ner mer mot den än så (cosinus för vinkeln sett uppifrån). */
 const FACING_WALL_MIN_COSINE = 0.5;
-/** Början på takfallens namn, Tak 1, Tak 2 … */
+/** Början på takfallens namn, Sida 1, Sida 2 … */
 const FACE_LABEL_BASE = 'socket.roofFace';
 /** Ett takfall som lutar mot värden på en tillbyggnad numreras efter dem som lutar mot väggarna. */
 const TOWARD_HOST_ORDER = 99;

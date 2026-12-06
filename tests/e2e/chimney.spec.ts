@@ -5,7 +5,7 @@ import { downloadDrawing } from './drawingDownload';
 test('lägger en skorsten på taket och visar den under Tak', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await openWall(page, 'Tak 1');
+  await openWall(page, 'Tak');
   await page.getByRole('button', { name: 'Lägg till skorsten på sida 1' }).click();
   await expect(page.getByRole('heading', { name: 'Skorsten 1' })).toBeVisible();
   await expect(page.getByLabel('Läge längs taket')).toHaveValue('0');
@@ -25,7 +25,7 @@ test('lägger en skorsten på taket och visar den under Tak', async ({ page }) =
 test('flyttar skorstenen ut till väggen under takfoten och längs väggen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await openWall(page, 'Tak 1');
+  await openWall(page, 'Tak');
   await page.getByRole('button', { name: 'Lägg till skorsten på sida 1' }).click();
   const eaveDistance = page.getByLabel(/^Avstånd från takfoten/);
   await eaveDistance.fill('0');
@@ -42,7 +42,7 @@ test('flyttar skorstenen ut till väggen under takfoten och längs väggen', asy
 test('lägger skorstenen på takfallet som är valt under Tak', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await openWall(page, 'Tak 1');
+  await openWall(page, 'Tak');
   // Knapparna är korta; takfallet väljs i listan eller med ett tryck på taket i 3D-vyn.
   const roofFace = page.getByLabel('Sida', { exact: true });
   await expect(roofFace.locator('option:checked')).toHaveText('Sida 1');

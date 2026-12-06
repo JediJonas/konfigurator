@@ -70,7 +70,7 @@ describe('kopplingspunkter på takfallen', () => {
       'socket.roofFace4',
     ]);
     expect(roofSockets(houseWith({ roof: 'hip' })).map((socket) => socket.labelKey)).toEqual([
-      // Tak 1–4 ligger ovanför Vägg 1–4.
+      // Sida 1–4 ligger ovanför Vägg 1–4.
       'socket.roofFace2',
       'socket.roofFace4',
       'socket.roofFace1',
@@ -83,7 +83,7 @@ describe('kopplingspunkter på takfallen', () => {
     const sockets = placeInstances(design, gingerbreadDomain)
       .find((entry) => entry.instance.id === 'S2')
       ?.sockets.filter((socket) => socket.kind === ROOF_SURFACE);
-    // Tak 1–3 ligger ovanför tillbyggnadens Vägg 1–3.
+    // Sida 1–3 ligger ovanför tillbyggnadens Vägg 1–3.
     expect(sockets?.map((socket) => [socket.id, socket.labelKey])).toEqual([
       ['roof-right', 'socket.roofFace2'],
       ['roof-left', 'socket.roofFace3'],

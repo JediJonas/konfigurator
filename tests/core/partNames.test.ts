@@ -20,7 +20,7 @@ describe('delarnas namn på ritningen', () => {
   it('använder samma namn som 3D-vyn: sektionen, väggen och takfallet', () => {
     expect(paths.get('S1/side-right')).toEqual(['Sektion 1', 'Vägg 2']);
     expect(paths.get('S1/gable-front')).toEqual(['Sektion 1', 'Vägg 1']);
-    expect(paths.get('S1/roof-left')).toEqual(['Sektion 1', 'Tak 1', 'Sida 2']);
+    expect(paths.get('S1/roof-left')).toEqual(['Sektion 1', 'Tak', 'Sida 2']);
   });
 
   it('namnger delar på fönster, kupor och skorstenar efter objektet och delens sort', () => {
@@ -50,7 +50,7 @@ describe('delarnas nummer', () => {
     expect(groups.map((group) => `${group.number}. ${nameGroup(group)}`)).toEqual([
       '1. Sektion 1 › Vägg 1 och 3',
       '2. Sektion 1 › Vägg 2 och 4',
-      '3. Sektion 1 › Tak 1 › Sida 1 och 2',
+      '3. Sektion 1 › Tak › Sida 1 och 2',
     ]);
   });
 });
@@ -58,7 +58,7 @@ describe('delarnas nummer', () => {
 describe('ett namn för delar med samma form', () => {
   it('slår ihop väggar som bara skiljer sig i numret', () => {
     expect(combinePartPaths([['Sektion 1', 'Vägg 3'], ['Sektion 1', 'Vägg 1']])).toBe('Sektion 1 › Vägg 1 och 3');
-    expect(combinePartPaths([['Sektion 1', 'Tak 1', 'Sida 1'], ['Sektion 1', 'Tak 1', 'Sida 2']])).toBe('Sektion 1 › Tak 1 › Sida 1 och 2');
+    expect(combinePartPaths([['Sektion 1', 'Tak', 'Sida 1'], ['Sektion 1', 'Tak', 'Sida 2']])).toBe('Sektion 1 › Tak › Sida 1 och 2');
   });
 
   it('skriver samma namn en gång', () => {
@@ -74,7 +74,7 @@ describe('ett namn för delar med samma form', () => {
 
 describe('sidfotens text för en stor del', () => {
   it('bryts uppåt så att den inte går in i kontrollinjalen', () => {
-    const footer = renderFooter(PAPER_FORMATS.A4, 3, 9, '4. Sektion 2 och 3 › Tak 1 › Sida 1 och 2, bit 1 av 2, skär 2 st, 105 × 260 mm');
+    const footer = renderFooter(PAPER_FORMATS.A4, 3, 9, '4. Sektion 2 och 3 › Tak › Sida 1 och 2, bit 1 av 2, skär 2 st, 105 × 260 mm');
     expect(footer.match(/text-anchor="end">[^<]*Sektion/g)).toHaveLength(1);
     expect((footer.match(/<text[^>]*text-anchor="end"/g) ?? []).length).toBeGreaterThan(2);
   });

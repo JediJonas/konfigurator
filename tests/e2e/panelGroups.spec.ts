@@ -11,8 +11,8 @@ test('fäller ut ett barn i taget i en sektion', async ({ page }) => {
 
   // Inuti sektionen är bara ett barn utfällt: en vägg eller Tak.
   await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
-  await page.getByRole('button', { name: 'Tak 1', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Tak 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Tak', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tak', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('button', { name: /^Vägg \d$/, expanded: true })).toHaveCount(0);
 });
 
@@ -32,7 +32,7 @@ test('stänger Inställningar uppe till höger när man trycker på en vägg i 3
 test('fäller ut kupans tak eller fönstret i kupan, inte båda', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tak 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Tak', exact: true }).click();
   await page.getByRole('button', { name: 'Lägg till takkupa på sida 1' }).click();
   const dormer = page.locator('[data-instance-id="S1:K1"]');
   const dormerRoof = dormer.getByRole('button', { name: 'Kupans tak', exact: true });
