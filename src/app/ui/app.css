@@ -653,6 +653,7 @@ body {
 }
 
 .breadcrumb-button,
+.breadcrumb-place,
 .breadcrumb-current {
   display: inline-flex;
   align-items: center;

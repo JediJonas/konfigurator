@@ -18,7 +18,7 @@ import { buildRoofParts } from './roofParts';
 
 /** Ett takfall räknas som vänt mot en vägg när det lutar ner mer mot den än så (cosinus för vinkeln sett uppifrån). */
 const FACING_WALL_MIN_COSINE = 0.5;
-/** Början på takfallens namn, Takfall 1, Takfall 2 … */
+/** Början på takfallens namn, Tak 1, Tak 2 … */
 const FACE_LABEL_BASE = 'socket.roofFace';
 /** Ett takfall som lutar mot värden på en tillbyggnad numreras efter dem som lutar mot väggarna. */
 const TOWARD_HOST_ORDER = 99;
@@ -135,7 +135,7 @@ function measureWallEdgeV(frame: Frame3, facing: WallSide): number {
 }
 
 /**
- * Takfallen numreras som väggarna (ägarens önskan): Takfall 1, Takfall 2 …
+ * Takfallen numreras som väggarna (ägarens önskan): Tak 1, Tak 2 …
  * i ordning efter väggen de lutar ner mot, runt huset från framgaveln. På
  * ett mansardtak kommer det nedre före det övre, och ett takfall som lutar
  * mot värden på en tillbyggnad kommer sist.

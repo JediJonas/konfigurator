@@ -20,10 +20,24 @@ export function Breadcrumb({ crumbs, root, onChoose }: BreadcrumbProps) {
   return (
     <nav className="breadcrumb-nav" aria-label={uiStrings.breadcrumb}>
       <ol className="breadcrumb">
-        {crumbs.map((crumb, index) => {
+        {crumbs.flatMap((crumb, index) => {
           const label = labelOf(crumb, root);
           const isCurrent = index === crumbs.length - 1;
-          return (
+          // Taket med valt takfall: Tak › Tak 2, där takfallet är det man står på.
+          const sideLabelKey = crumb.kind === 'place' && isCurrent ? crumb.sideLabelKey : undefined;
+          if (sideLabelKey) {
+            return [
+              <li key={keyOf(crumb)}>
+                <span className="breadcrumb-place">{label}</span>
+              </li>,
+              <li key={`${keyOf(crumb)}/side`}>
+                <span className="breadcrumb-current" aria-current="location">
+                  {translate(sideLabelKey)}
+                </span>
+              </li>,
+            ];
+          }
+          return [
             <li key={keyOf(crumb)}>
               {isCurrent ? (
                 <span className="breadcrumb-current" aria-current="location">
@@ -34,8 +48,8 @@ export function Breadcrumb({ crumbs, root, onChoose }: BreadcrumbProps) {
                   {label}
                 </button>
               )}
-            </li>
-          );
+            </li>,
+          ];
         })}
       </ol>
     </nav>

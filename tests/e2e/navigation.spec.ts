@@ -51,11 +51,12 @@ test('lägger till ett fönster med snabbvalen i 3D-vyn och tar bort det igen', 
   await windowActions.getByRole('button', { name: 'Ta bort', exact: true }).click();
   await windowActions.getByRole('button', { name: 'Ja, ta bort', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveCount(0);
-  // Ett takfall heter Tak i snabbvalen, som i panelen.
+  // Ett takfall heter Tak 1, Tak 2 … i snabbvalen och brödsmulan, som väggarna.
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await page.getByRole('button', { name: 'Tak', exact: true }).click();
-  const roofActions = page.getByRole('toolbar', { name: /^Snabbval för tak, takfall/ });
-  await expect(roofActions.locator('.quick-actions-name')).toHaveText('Tak');
+  const roofActions = page.getByRole('toolbar', { name: 'Snabbval för tak 1' });
+  await expect(roofActions.locator('.quick-actions-name')).toHaveText('Tak 1');
+  await expect(page.locator('.breadcrumb [aria-current="location"]')).toHaveText('Tak 1');
 });
 
 test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', async ({ page }) => {

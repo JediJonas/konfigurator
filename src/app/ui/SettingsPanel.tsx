@@ -38,7 +38,7 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMode = false, drawing, onShowBuild = () => undefined }: SettingsPanelProps) {
-  const { design, paper, selectSocket, selectedSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore();
+  const { design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore();
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
   // Öppnades appen med en länk står ingen sektion öppen och inget är markerat.
@@ -157,7 +157,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   }
 
   const houseName = useDesignStore((state) => state.houseName);
-  const crumbs = listCrumbs(evaluation.placed, openInstanceId, openPart);
+  const crumbs = listCrumbs(evaluation.placed, openInstanceId, openPart, selectedGroupSocket);
   useCurrentItemFrame(contentRef, selectCurrentItem(crumbs));
 
   async function handleDownload() {

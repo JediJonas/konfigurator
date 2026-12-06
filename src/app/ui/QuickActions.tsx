@@ -62,15 +62,13 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   if (!target) return null;
   const { entry } = target;
   const name = target.kind !== 'socket' ? nameInstance(design.root, entry.instance.id) : translate(target.socket.labelKey);
-  // Ett takfall visas som "Tak", som i panelen (ägarens val); skärmläsaren får takfallets namn.
-  const groupName = target.kind === 'socket' && target.socket.paramGroupKey ? translate(target.socket.paramGroupKey) : undefined;
-  const shownName = groupName ?? name;
+  // Ett takfall visas med sitt namn, t.ex. Tak 2 (ägarens val), som väggarna.
   const sockets = target.kind === 'object' ? entry.sockets : target.kind === 'socket' ? [target.socket] : [];
   return (
     <>
-      <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(groupName ? `${groupName}, ${name}` : name)}>
+      <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(name)}>
         <span className="quick-actions-name" aria-hidden="true">
-          {shownName}
+          {name}
         </span>
         {sockets.map((socket) => (
           <AddButtons key={socket.id} entry={entry} socket={socket} />
