@@ -969,8 +969,17 @@ body {
 }
 
 .saved-house-heading {
-  display: grid;
-  gap: 0.125rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.saved-house-date {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  white-space: nowrap;
 }
 
 .saved-house-name {

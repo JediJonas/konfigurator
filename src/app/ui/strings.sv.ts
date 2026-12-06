@@ -79,7 +79,6 @@ export const uiStrings = {
   saveFailed: 'Det gick inte att spara. Webbläsaren kanske inte tillåter lagring, t.ex. i privat läge.',
   noSavedHouses: 'Inga sparade hus än. Ge huset ett namn och tryck på Spara.',
   savedHouseList: 'Sparade hus',
-  changedAt: (time: string) => `Ändrat ${time}`,
   openHouse: 'Öppna',
   openHouseLabel: (name: string) => `Öppna ${name}`,
   houseOpened: (name: string) => `${name} är öppnat. Ångra tar tillbaka huset du hade.`,
