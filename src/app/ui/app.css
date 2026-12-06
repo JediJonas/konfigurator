@@ -154,6 +154,64 @@ body {
   pointer-events: none;
 }
 
+/*
+ * Julhälsningen över huset (ägarens önskan): vit skrivstil som kristyren, utan
+ * förskjuten skugga (den gjorde texten dubbel och suddig). Den skrivs fram från
+ * vänster, står kvar och tonas ut, sammanlagt cirka 5 s. Klippet går en bit
+ * utanför texten, så att skimret runt bokstäverna inte får raka kanter.
+ */
+.christmas-greeting {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.christmas-greeting-text {
+  font-family: 'Great Vibes', cursive;
+  font-size: clamp(4.5rem, 13vmin, 9rem);
+  line-height: 1.2;
+  padding: 0 0.25em;
+  white-space: nowrap;
+  color: #fffdf8;
+  text-shadow: 0 0 0.08em rgb(90 50 20 / 0.6), 0 0 0.35em rgb(255 255 255 / 0.5);
+  transform: rotate(-9deg);
+  animation:
+    christmas-greeting-write 1.2s ease-out both,
+    christmas-greeting-out 0.8s ease-in 4.2s both;
+}
+
+@keyframes christmas-greeting-write {
+  from {
+    clip-path: inset(-0.5em 100% -0.5em -0.5em);
+  }
+  to {
+    clip-path: inset(-0.5em);
+  }
+}
+
+@keyframes christmas-greeting-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-greeting-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-greeting-text {
+    animation:
+      christmas-greeting-in 0.8s ease-out both,
+      christmas-greeting-out 0.8s ease-in 4.2s both;
+  }
+}
+
 /* Ligger i 3D-vyns hörn, inte bland huvudknapparna nertill. */
 .view-actions {
   position: absolute;
