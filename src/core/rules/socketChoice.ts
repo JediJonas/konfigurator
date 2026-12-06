@@ -2,6 +2,7 @@ import type { Design } from '../model/design';
 import type { Domain } from '../model/domain';
 import { findInstance, updateInstance } from '../model/instanceTree';
 import type { ObjectType, Socket } from '../model/objectType';
+import type { PlacedInstance } from '../pipeline/placeInstances';
 import { placeInstances } from '../pipeline/placeInstances';
 import { listViolationKeysRemembered } from './ruleCheck';
 
@@ -28,14 +29,27 @@ export function listAlternativeSockets(parentSockets: readonly Socket[], socket:
  * ingen av dem sitter det kvar där det satt, så att panelen kan visa felet.
  */
 export function attachInFittingSockets(design: Design, domain: Domain, instanceIds: readonly string[]): Design {
-  return instanceIds.reduce((current, instanceId) => attachInFittingSocket(current, domain, instanceId), design);
+  // Placeringen räknas en gång och sedan bara när ett objekt har bytt kopplingspunkt, eftersom den tar det mesta av tiden i fältens gränser.
+  let current = design;
+  let placed: PlacedInstance[] | undefined;
+  let isPlaced = false;
+  for (const instanceId of instanceIds) {
+    const instance = findInstance(current.root, instanceId);
+    if (!instance?.attachment) continue;
+    if (!isPlaced) {
+      placed = tryPlace(current, domain);
+      isPlaced = true;
+    }
+    const next = attachInFittingSocket(current, domain, instanceId, placed);
+    if (next !== current) isPlaced = false;
+    current = next;
+  }
+  return current;
 }
 
-function attachInFittingSocket(design: Design, domain: Domain, instanceId: string): Design {
-  const instance = findInstance(design.root, instanceId);
-  const attachment = instance?.attachment;
-  if (!instance || !attachment) return design;
-  const placed = tryPlace(design, domain);
+function attachInFittingSocket(design: Design, domain: Domain, instanceId: string, placed: PlacedInstance[] | undefined): Design {
+  const attachment = findInstance(design.root, instanceId)?.attachment;
+  if (!attachment) return design;
   const entry = placed?.find((candidate) => candidate.instance.id === instanceId);
   const parent = placed?.find((candidate) => candidate.instance.id === entry?.parentId);
   if (!entry?.socket || !parent) return design;
