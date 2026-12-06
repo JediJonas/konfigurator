@@ -229,7 +229,7 @@ Alla texter följer samma standard (ägarens önskan). `tests/domains/messages.t
   1. Vad som är fel, i presens: "Fönstret står för nära väggens kant …".
   2. Vid behov kravet, med mått: "Det behövs 5 mm hel vägg runt det."
   3. Vad man kan göra, med verb i imperativ och det enklaste först: "Flytta det eller gör det mindre."
-- Mått står i mm, även plåten (400 × 300 mm). Inga semikolon eller parenteser, och inga ord från koden (kopplingspunkt, objekt, del); använd gränssnittets ord (vägg, takfall, takfot, nock, fatet).
+- Mått står i mm, även plåten (400 × 300 mm). Inga semikolon eller parenteser, och inga ord från koden (kopplingspunkt, objekt, del); använd gränssnittets ord (vägg, takfall, takfot, nock, golvet). Texterna säger golvet och aldrig fatet (ägarens val), även om koden och den här filen kallar ytan fat.
 - **Hjälptexter** (`hint.*`, fältets `hintKey`, även på väggens fält i `PartParam`): en eller två korta meningar som säger det etiketten inte säger, t.ex. hur måttet mäts, vad 0 betyder eller vad mer som ändras. De svävar under fältet när pekaren eller fokus är där. Etiketten är bara ett namn; förklaringar som "(0 = mitten)" står i hjälptexten. Ett fält som är självklart får ingen hjälptext.
 - **Notiser efter en handling**: vad som hände ("Länken är kopierad."), och när det inte gick, vad man kan göra ("… Markera den i fältet och kopiera den själv.").
 - **Frågor före något som inte går att ångra**: vad som händer, sedan knapparna "Ja, <verb>" och Avbryt.
