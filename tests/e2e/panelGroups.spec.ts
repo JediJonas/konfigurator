@@ -33,7 +33,7 @@ test('fäller ut kupans tak eller fönstret i kupan, inte båda', async ({ page 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Tak', exact: true }).click();
-  await page.getByRole('button', { name: 'Lägg till takkupa på takfall 1' }).click();
+  await page.getByRole('button', { name: 'Lägg till takkupa på tak sida 1' }).click();
   const dormer = page.locator('[data-instance-id="S1:K1"]');
   const dormerRoof = dormer.getByRole('button', { name: 'Kupans tak', exact: true });
   const dormerWindow = dormer.getByRole('button', { name: /^Fönster \d+$/ });

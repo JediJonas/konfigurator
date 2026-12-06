@@ -51,11 +51,12 @@ test('lägger till ett fönster med snabbvalen i 3D-vyn och tar bort det igen', 
   await windowActions.getByRole('button', { name: 'Ta bort', exact: true }).click();
   await windowActions.getByRole('button', { name: 'Ja, ta bort', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveCount(0);
-  // Ett takfall heter Tak i snabbvalen, som i panelen.
+  // Ett takfall heter Tak sida 1, Tak sida 2 … i snabbvalen och brödsmulan.
   await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
   await page.getByRole('button', { name: 'Tak', exact: true }).click();
-  const roofActions = page.getByRole('toolbar', { name: /^Snabbval för tak, takfall/ });
-  await expect(roofActions.locator('.quick-actions-name')).toHaveText('Tak');
+  const roofActions = page.getByRole('toolbar', { name: 'Snabbval för tak sida 1' });
+  await expect(roofActions.locator('.quick-actions-name')).toHaveText('Tak sida 1');
+  await expect(page.locator('.breadcrumb [aria-current="location"]')).toHaveText('Tak sida 1');
 });
 
 test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', async ({ page }) => {
@@ -64,8 +65,11 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await page.getByRole('tab', { name: 'Ritning' }).click();
   await expect(page.getByRole('tab', { name: 'Ritning' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('img', { name: /^Sida 1 av \d+$/ })).toBeVisible();
-  await expect(page.getByText(/\d+ sidor · \d+ delar att skära/)).toBeVisible();
+  await expect(page.getByText(/^\d+ sidor · \d+ delar$/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Byggordning' })).toBeVisible();
+  // Ingen rubrik eller hjälptext för sidorna, och pappersformatet står underst i panelen.
+  await expect(page.getByRole('heading', { name: 'Ritning i skala 1:1' })).toHaveCount(0);
+  await expect(page.locator('.drawing-summary > :last-child')).toContainText('Pappersformat');
   await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toBeEnabled();
   // En sida öppnas större i en modal, och man stegar med knapparna eller piltangenterna.
   await page.getByRole('button', { name: /^Sida 1 av \d+$/ }).click();
@@ -75,6 +79,16 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   // Krysset står inte markerat; fokus ligger på modalen så att piltangenterna stegar.
   await expect(viewer.getByRole('button', { name: 'Stäng' })).not.toBeFocused();
   await expect(viewer).toBeFocused();
+  // Sidan fyller modalens bredd och rullas i höjdled med piltangenterna.
+  const frame = viewer.locator('.page-viewer-frame');
+  const frameBox = await frame.boundingBox();
+  const imageBox = await viewer.locator('.page-viewer-image').boundingBox();
+  expect(Math.abs((imageBox?.width ?? 0) - (frameBox?.width ?? 0))).toBeLessThan(20);
+  expect(imageBox?.height ?? 0).toBeGreaterThan(frameBox?.height ?? 0);
+  await page.keyboard.press('PageDown');
+  await expect.poll(() => frame.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press('Home');
+  await expect.poll(() => frame.evaluate((element) => element.scrollTop)).toBe(0);
   await viewer.getByRole('button', { name: 'Nästa' }).click();
   await expect(page.getByRole('dialog', { name: /^Sida 2 av \d+$/ })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
@@ -96,8 +110,6 @@ test('bläddrar ritningens sidor med svep i mobilen', async ({ browser }) => {
   const page = await context.newPage();
   await page.goto('/');
   await page.getByRole('tab', { name: 'Ritning' }).click();
-  // Ingen rubrik eller hjälptext ovanför sidorna i mobilen.
-  await expect(page.getByRole('heading', { name: 'Ritning i skala 1:1' })).toBeHidden();
   await page.getByRole('button', { name: /^Sida 1 av \d+$/ }).click();
   const stage = page.locator('.page-viewer-stage');
   await expect(stage).toBeVisible();
