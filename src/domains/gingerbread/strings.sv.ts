@@ -38,7 +38,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'param.chimneyDepth': 'Djup',
   'param.chimneyHeight': 'Höjd över taket',
   'group.dormerRoof': 'Kupans tak',
-  'group.verandaRoof': 'Tak',
+  'group.verandaRoof': 'Tak 1',
   'param.railingHeight': 'Räckets höjd',
   'param.entranceWidth': 'Ingångens bredd',
   'param.balconyWidth': 'Bredd',
