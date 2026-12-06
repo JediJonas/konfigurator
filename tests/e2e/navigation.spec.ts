@@ -89,6 +89,10 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await expect.poll(() => frame.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   await page.keyboard.press('Home');
   await expect.poll(() => frame.evaluate((element) => element.scrollTop)).toBe(0);
+  // Föregående och Nästa står mitt på höjden.
+  const stageBox = await viewer.locator('.page-viewer-stage').boundingBox();
+  const nextBox = await viewer.getByRole('button', { name: 'Nästa' }).boundingBox();
+  expect(Math.abs((nextBox?.y ?? 0) + (nextBox?.height ?? 0) / 2 - ((stageBox?.y ?? 0) + (stageBox?.height ?? 0) / 2))).toBeLessThan(2);
   await viewer.getByRole('button', { name: 'Nästa' }).click();
   await expect(page.getByRole('dialog', { name: /^Sida 2 av \d+$/ })).toBeVisible();
   await page.keyboard.press('ArrowLeft');
@@ -134,6 +138,30 @@ test('bläddrar ritningens sidor med svep i mobilen', async ({ browser }) => {
   // Före första sidan finns inget att bläddra till.
   await swipe(100, 300);
   await expect(page.getByRole('dialog', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  // Modalen tar hela skärmen.
+  const dialogBox = await page.getByRole('dialog').boundingBox();
+  expect(dialogBox).toMatchObject({ x: 0, y: 0, width: 390, height: 700 });
+  // Två fingrar som går isär zoomar sidan, och då bläddrar ett drag i sidled inte.
+  const frame = page.locator('.page-viewer-frame');
+  const image = page.locator('.page-viewer-image');
+  const frameWidth = (await frame.boundingBox())?.width ?? 0;
+  await frame.evaluate((element, middleY) => {
+    const touchAt = (identifier: number, x: number) => new Touch({ identifier, target: element, clientX: x, clientY: middleY });
+    const send = (type: string, left: number, right: number) => {
+      const touches = [touchAt(1, left), touchAt(2, right)];
+      element.dispatchEvent(new TouchEvent(type, { touches, targetTouches: touches, changedTouches: touches, bubbles: true, cancelable: true }));
+    };
+    send('touchstart', 150, 250);
+    send('touchmove', 100, 300);
+    element.dispatchEvent(new TouchEvent('touchend', { touches: [], bubbles: true }));
+  }, middleY);
+  await expect.poll(async () => ((await image.boundingBox())?.width ?? 0) / frameWidth).toBeGreaterThan(1.8);
+  await swipe(300, 100);
+  await expect(page.getByRole('dialog', { name: /^Sida 1 av \d+$/ })).toBeVisible();
+  // En ny sida börjar ozoomad.
+  await page.getByRole('button', { name: 'Nästa' }).click();
+  await expect(page.getByRole('dialog', { name: /^Sida 2 av \d+$/ })).toBeVisible();
+  await expect.poll(async () => ((await image.boundingBox())?.width ?? 0) / frameWidth).toBeLessThan(1.1);
   await context.close();
 });
 

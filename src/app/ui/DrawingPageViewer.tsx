@@ -3,6 +3,8 @@ import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'rea
 import { uiStrings } from './strings.sv';
 import { readPageStep } from './pageSwipe';
 import { readScrollStep } from './pageScroll';
+import { usePagePinch } from './usePagePinch';
+import { MIN_PAGE_ZOOM } from './pagePinch';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 interface DrawingPageViewerProps {
@@ -15,9 +17,10 @@ interface DrawingPageViewerProps {
 /**
  * En sida av ritningen i en modal (ägarens önskan), så att man ser den
  * tydligare. Sidan fyller modalens bredd och rullas i höjdled (ägarens
- * önskan), med fingret, mushjulet eller upp- och nedpilarna. Föregående och Nästa, eller piltangenterna, stegar
- * mellan sidorna, och i mobilen ett svep åt vänster eller höger (ägarens
- * önskan). Esc, Stäng eller ett tryck utanför sidan stänger.
+ * önskan), med fingret, mushjulet eller upp- och nedpilarna. I mobilen
+ * zoomar man in och ut med två fingrar (ägarens önskan). Föregående och
+ * Nästa, eller piltangenterna, stegar mellan sidorna, och i mobilen ett svep
+ * åt vänster eller höger när sidan inte är inzoomad (ägarens önskan). Esc, Stäng eller ett tryck utanför sidan stänger.
  */
 export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: DrawingPageViewerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -27,6 +30,9 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
   const label = uiStrings.pageLabel(pageIndex + 1, pages.length);
   const page = pages[pageIndex] ?? '';
   const swipeStart = useRef<SwipeStart | undefined>(undefined);
+  const zoom = usePagePinch(frameRef, pageIndex);
+  // Inzoomad flyttar ett drag i sidled sidan i stället för att bläddra.
+  const isZoomedIn = zoom > MIN_PAGE_ZOOM;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -72,7 +78,7 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
   function handlePointerUp(event: PointerEvent) {
     const start = swipeStart.current;
     swipeStart.current = undefined;
-    if (!start || !event.isPrimary) return;
+    if (!start || !event.isPrimary || isZoomedIn) return;
     showStep(readPageStep({ deltaX: event.clientX - start.x, deltaY: event.clientY - start.y, durationMs: event.timeStamp - start.time }));
   }
 
@@ -97,7 +103,7 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
           <X aria-hidden="true" size={20} />
         </button>
       </div>
-      {/* Föregående och Nästa nertill ovanpå sidan, på dator och i mobilen (ägarens val). */}
+      {/* Föregående och Nästa ovanpå sidan: mitt på höjden på dator och nertill i mobilen (ägarens val). */}
       <div
         className="page-viewer-stage"
         onPointerDown={handlePointerDown}
@@ -111,7 +117,7 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
         </button>
         {/* Rutan som rullar går att nå med tangentbordet (WCAG), fast fokus annars står på modalen. */}
         <div ref={frameRef} className="page-viewer-frame" tabIndex={0}>
-          <img className="page-viewer-image" draggable={false} src={toSvgDataUrl(page)} alt={label} style={{ aspectRatio: readAspectRatio(page) } as CSSProperties} />
+          <img className="page-viewer-image" draggable={false} src={toSvgDataUrl(page)} alt={label} style={{ aspectRatio: readAspectRatio(page), width: `${zoom * 100}%` } as CSSProperties} />
         </div>
         <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.nextPage} title={uiStrings.nextPage} onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
           <ChevronRight aria-hidden="true" size={24} />
