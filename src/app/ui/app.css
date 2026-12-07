@@ -174,7 +174,9 @@ body {
   font-family: 'Great Vibes', cursive;
   font-size: clamp(4.5rem, 13vmin, 9rem);
   line-height: 1.2;
-  padding: 0 0.25em;
+  /* Skrivstilens svansar går utanför raden (G och J når 0,83 em upp och 0,39 em ner), och Safari
+     klipper filtret vid rutans kant. Luften runt texten rymmer svansarna, kanten och skuggan. */
+  padding: 0.3em 0.35em;
   white-space: nowrap;
   color: #c0142c;
   -webkit-text-stroke: 0.06em #fffdf8;
