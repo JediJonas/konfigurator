@@ -18,5 +18,7 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts'],
+    // Testfilerna delar arbetare i stället för att starta en ny per fil (12 s blev 3,5 s). Tester som använder storen ställer därför in den själva.
+    isolate: false,
   },
 });
