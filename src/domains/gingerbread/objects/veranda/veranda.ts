@@ -3,7 +3,8 @@ import type { BuildContext, ObjectType, Socket } from '../../../../core/model/ob
 import type { Part } from '../../../../core/model/part';
 import { BUILD_STEP } from '../../buildOrder';
 import { WALL_SURFACE } from '../../socketKinds';
-import { listExtensionCandidates } from '../extensionProposal';
+import { flattenParentRoof, listExtensionCandidates } from '../extensionProposal';
+import { SECTION_TYPE_ID } from '../section';
 import { buildRoofParts } from '../roof/roofParts';
 import { roofContext } from '../sectionGeometry';
 import type { SectionParams } from '../sectionParams';
@@ -24,7 +25,7 @@ const PART_LABEL_KEYS: Record<string, string> = {
   'side-left': 'part.verandaSide',
 };
 
-/** En ny veranda är grundare än en tillbyggnad och har pulpettak som ett skjul mot huset, när inget ärvs. */
+/** En ny veranda är grundare än en tillbyggnad. Taket ärvs från sektionen; pulpettaket gäller bara om sektionen saknar tak att ärva. */
 const VERANDA_PROPOSAL_DEFAULTS = { depth: 50, roof: 'shed', roofPitch: SHED_ROOF_PITCH_DEGREES, eaveOverhang: 5, gableOverhang: 5 } as const;
 /** Ryms ingen veranda bakom det som sitter på väggen prövas den så här mycket högre, i så här många steg. */
 const RAISE_STEP_MM = 10;
@@ -53,6 +54,9 @@ export const verandaType: ObjectType<VerandaParams> = {
   socketTopOutline: (params, context) => sectionSocketTopOutline(params, context),
   surfaceAreas: (params, context) => describeVerandaSurface(params, context),
   isParamsValid: (params) => isRailingBelowBeam(params),
+  // Taket ärvs som en tillbyggnads (ägarens önskan): från förra verandan på sektionen, annars sektionens lite flackare.
+  inheritsFromParentTypes: [SECTION_TYPE_ID],
+  adaptParentParams: flattenParentRoof,
   paramCandidates: (socket, context, inherited) => listVerandaCandidates(socket, context, inherited),
 };
 
