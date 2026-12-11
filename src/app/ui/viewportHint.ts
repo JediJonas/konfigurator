@@ -17,13 +17,31 @@ const RESIZE_ACTIONS: readonly ArrowKeyAction[] = [
  * tipset om att trycka, eftersom man kan ha valt något i panelen. Varje tips
  * visas tills man har gjort det en gång. En sektion som bara står öppen i
  * panelen, t.ex. när sidan laddas, är inte markerad i 3D-vyn och ger inget
- * tips om piltangenterna (ägarens önskan).
+ * tips om piltangenterna (ägarens önskan). I mobilen, utan tangentbord och med
+ * arket nertill, visas i stället att man fäller upp arket med Visa
+ * konfiguration för att ändra läget eller storleken (ägarens önskan).
  */
-export function chooseViewportHint(seen: Record<HintId, boolean>, target: SelectionTarget | undefined, hasKeyboard: boolean): HintId | undefined {
+export function chooseViewportHint(
+  seen: Record<HintId, boolean>,
+  target: SelectionTarget | undefined,
+  hasKeyboard: boolean,
+  hasSheet = false,
+): HintId | undefined {
   if (!seen.view) return 'view';
-  const arrowHint = hasKeyboard && target && target.kind !== 'section' ? chooseArrowKeyHint(seen, target) : undefined;
-  if (arrowHint) return arrowHint;
+  const changeHint = target && target.kind !== 'section' ? chooseChangeHint(seen, target, hasKeyboard, hasSheet) : undefined;
+  if (changeHint) return changeHint;
   return seen.pick ? undefined : 'pick';
+}
+
+function chooseChangeHint(seen: Record<HintId, boolean>, target: SelectionTarget, hasKeyboard: boolean, hasSheet: boolean): HintId | undefined {
+  if (hasKeyboard) return chooseArrowKeyHint(seen, target);
+  if (hasSheet && !seen.sheet && canChange(target)) return 'sheet';
+  return undefined;
+}
+
+/** Sant när det markerade går att flytta eller ändra storlek på. */
+function canChange(target: SelectionTarget): boolean {
+  return [MOVE_ACTION, ...RESIZE_ACTIONS].some((action) => chooseArrowKeyStep(action, target));
 }
 
 function chooseArrowKeyHint(seen: Record<HintId, boolean>, target: SelectionTarget): HintId | undefined {

@@ -16,6 +16,7 @@ const sectionTarget = { kind: 'section' as const, entry: section, isRemovable: f
 const seenOnly = (...hints: HintId[]): Record<HintId, boolean> => ({
   view: hints.includes('view'),
   pick: hints.includes('pick'),
+  sheet: hints.includes('sheet'),
   arrowMove: hints.includes('arrowMove'),
   arrowResize: hints.includes('arrowResize'),
 });
@@ -58,6 +59,19 @@ describe('tipset nertill i 3D-vyn', () => {
   it('visar inga tips om piltangenterna utan tangentbord eller utan något markerat', () => {
     expect(chooseViewportHint(seenOnly('view', 'pick'), windowTarget, false)).toBeUndefined();
     expect(chooseViewportHint(seenOnly('view', 'pick'), undefined, true)).toBeUndefined();
+  });
+
+  it('visar i mobilen att man fäller upp arket för att ändra det markerade', () => {
+    expect(chooseViewportHint(seenOnly('view', 'pick'), windowTarget, false, true)).toBe('sheet');
+    expect(chooseViewportHint(seenOnly('view'), windowTarget, false, true)).toBe('sheet');
+    expect(chooseViewportHint(seenOnly('view', 'pick', 'sheet'), windowTarget, false, true)).toBeUndefined();
+  });
+
+  it('visar inte tipset om arket utan något att ändra, utan ark eller med tangentbord', () => {
+    expect(chooseViewportHint(seenOnly('view', 'pick'), undefined, false, true)).toBeUndefined();
+    expect(chooseViewportHint(seenOnly('view', 'pick'), sectionTarget, false, true)).toBeUndefined();
+    expect(chooseViewportHint(seenOnly('view', 'pick'), windowTarget, false, false)).toBeUndefined();
+    expect(chooseViewportHint(seenOnly('view', 'pick'), windowTarget, true, true)).toBe('arrowMove');
   });
 
   it('räknar ett steg med Skift som storlek och annars som flytt', () => {

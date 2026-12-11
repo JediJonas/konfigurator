@@ -11,6 +11,7 @@ import type { CaptureOverview } from '../three/OverviewCapture';
 import { createDrawingRequest } from '../export/drawingRequest';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
+import { useSeenHints } from '../state/seenHints';
 import type { OpenPart } from './SectionSettings';
 import { SectionSettings } from './SectionSettings';
 import { findOwnerPartId } from './panelWalls';
@@ -205,7 +206,16 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
 
   return (
     <aside className="panel" data-expanded={isExpanded} data-mode={isDrawingMode ? 'drawing' : 'build'} aria-label={uiStrings.settings}>
-      <button type="button" className="sheet-handle" aria-expanded={isExpanded} aria-controls={contentId} onClick={() => setIsExpanded(!isExpanded)}>
+      <button
+        type="button"
+        className="sheet-handle"
+        aria-expanded={isExpanded}
+        aria-controls={contentId}
+        onClick={() => {
+          if (!isExpanded) useSeenHints.getState().markHintSeen('sheet');
+          setIsExpanded(!isExpanded);
+        }}
+      >
         {isExpanded ? uiStrings.hideConfiguration : uiStrings.showConfiguration}
       </button>
       {isDrawingMode ? null : <Breadcrumb crumbs={crumbs} root={design.root} onChoose={chooseCrumb} />}
