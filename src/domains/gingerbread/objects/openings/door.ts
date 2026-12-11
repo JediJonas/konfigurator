@@ -11,6 +11,7 @@ import { WALL_SURFACE } from '../../socketKinds';
 import { planeMatrix } from '../uprightPart';
 import { DOOR_SHAPES, openingOutline, toWallPlane, wallRectangle } from './openingShape';
 import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
+import { PROPOSAL_SPACING_MM } from '../clearance';
 import { proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
 import { buildStairParts, MAX_STAIR_STEPS, stairHeight } from '../stairs/stairs';
 
@@ -79,6 +80,7 @@ export const doorType: ObjectType<DoorParams> = {
   socketOutline: (params, context) => wallRectangle(-params.width / 2, 0, params.width / 2, doorHeadHeight(params, context.thickness)),
   surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   prefersSizeOverCenter: true,
+  proposalSpacing: PROPOSAL_SPACING_MM,
   // En ny dörr hamnar mitt bakom en veranda på väggen, rakt bakom ingången (ägarens önskan).
   preferredOffsets: (_socket, siblings) => siblings.filter((sibling) => sibling.type === VERANDA_TYPE_ID).map((veranda) => veranda.attachment?.u ?? 0),
   paramCandidates: (socket, _context, _inherited, findRelated) => listDoorCandidates(eaveHeightOf(socket), windowHeadOf(findRelated(WINDOW_TYPE_ID))),

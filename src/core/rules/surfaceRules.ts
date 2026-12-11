@@ -61,7 +61,7 @@ function doCover(entry: PlacedInstance, other: PlacedInstance, parts: readonly P
 }
 
 /** Punkter i världen i delens plan. Områdena ligger parallellt med delen, så djupet kan släppas. */
-function projectOnto(toPart: Matrix4, points: readonly Vec3[]): Vec2[] {
+export function projectOnto(toPart: Matrix4, points: readonly Vec3[]): Vec2[] {
   const projected = points.map((point) => {
     const local = transformPoint(toPart, point);
     return vec2(local.x, local.y);
