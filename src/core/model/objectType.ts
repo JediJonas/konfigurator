@@ -162,6 +162,12 @@ export interface ObjectType<P = Record<string, unknown>> {
    */
   prefersSizeOverCenter?: boolean;
   /**
+   * Avståndet som ett nytt objekt om möjligt håller till det andra objekt med
+   * ett sådant avstånd tar av samma del, t.ex. ett nytt fönster till en dörr.
+   * Ryms objektet bara närmare hamnar det där, så länge reglerna klaras.
+   */
+  proposalSpacing?: Mm;
+  /**
    * Sant när ett nytt objekt på den här typen hellre ärver från samma sorts objekt på ett
    * syskon av samma typ än från föräldern, t.ex. fönstret i en ny takkupa från förra kupans fönster.
    */

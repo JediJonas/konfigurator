@@ -12,6 +12,7 @@ import { convexHull, growConvexHull } from '../../../../core/geometry/hull';
 import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
 import { DOOR_TYPE_ID, doorHeadHeight } from './door';
 import { MAX_WALL_HEIGHT_MM } from '../sectionParams';
+import { PROPOSAL_SPACING_MM } from '../clearance';
 import { MIN_SILL_HEIGHT_MM, MIN_WINDOW_SIZE_MM, proposeWindowSize, windowOpeningHeight } from './openingProposal';
 
 export const WINDOW_TYPE_ID = 'gb.window';
@@ -78,6 +79,7 @@ export const windowType: ObjectType<WindowParams> = {
   socketOutline: (params) => wallRectangle(-params.width / 2, params.sillHeight, params.width / 2, params.sillHeight + windowSizeOf(params).height),
   surfaceAreas: (params, context) => describeWindowSurface(params, targetWallId(context), OPENING_MARGIN_MM),
   prefersSizeOverCenter: true,
+  proposalSpacing: PROPOSAL_SPACING_MM,
   isParamsValid: (params) => arePanesBigEnough(windowSizeOf(params), params.mullions),
   paramCandidates: (socket, context, inherited, findRelated) =>
     listCandidatesAtHeights(

@@ -6,3 +6,11 @@
  * större kant (`OPENING_INSET_MM`).
  */
 export const CLEARANCE_MM = 5;
+
+/**
+ * Avståndet som ett nytt fönster, en ny dörr eller ett nytt takfönster om
+ * möjligt hamnar från det som redan finns på samma vägg eller takfall, t.ex.
+ * ett fönster bredvid en dörr (ägarens önskan). Ryms det bara närmare gäller
+ * `CLEARANCE_MM`.
+ */
+export const PROPOSAL_SPACING_MM = 10;

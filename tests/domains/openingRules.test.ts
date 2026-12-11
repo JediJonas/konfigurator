@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Design } from '../../src/core/model/design';
+import type { Design, Instance } from '../../src/core/model/design';
 import { addChildInstance } from '../../src/core/model/instanceTree';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { findAllowedParamRange, proposeChild } from '../../src/core/rules/placement';
@@ -8,11 +8,18 @@ import { designWithExtensions, extension, EXTENSION_PARAMS, HOST_PARAMS } from '
 import { beside, BLOCK_PARAMS, houseWithTower, TOWER_PARAMS } from './neighborFixtures';
 import { doorOn, windowOn } from './openingFixtures';
 import { OPENING_MARGIN_MM } from '../../src/domains/gingerbread/objects/openings/wallOpening';
+import { PROPOSAL_SPACING_MM } from '../../src/domains/gingerbread/objects/clearance';
 
 function errorsFor(design: Design, instanceId: string): string[] {
   return evaluateDesign(design, gingerbreadDomain, (key) => key)
     .violations.filter((violation) => violation.level === 'error' && violation.instanceId === instanceId)
     .map((violation) => violation.message);
+}
+
+/** Hel vägg mellan två öppningar bredvid varandra på samma vägg, ur deras lägen och bredder. */
+function gapBetween(a: Instance, b: Instance): number {
+  const halfWidth = (instance: Instance) => (instance.params.width as number) / 2;
+  return Math.abs((a.attachment?.u ?? 0) - (b.attachment?.u ?? 0)) - halfWidth(a) - halfWidth(b);
 }
 
 /** Huset med fönster och dörrar på huvudhuset S1, efter eventuella tillbyggnader. */
@@ -157,6 +164,36 @@ describe('förslag för fönster och dörrar', () => {
     expect(proposal.instance.params).toMatchObject({ width: 120, height: 20 });
     // Minst 5 mm hel vägg mellan fönstren.
     expect(proposal.instance.params.sillHeight).toBeGreaterThanOrEqual(wide.sillHeight + wide.height + OPENING_MARGIN_MM);
+  });
+
+  it('lägger ett nytt fönster minst 10 mm från dörren, och en ny dörr minst 10 mm från fönstret (ägarens önskan)', () => {
+    const window = proposeChild(designWithExtensions(doorOn('side-right')), gingerbreadDomain, {
+      parentId: 'S1',
+      socketId: 'side-right',
+      objectTypeId: 'gb.window',
+    });
+    expect(window.violations).toEqual([]);
+    expect(gapBetween(window.instance, doorOn('side-right'))).toBeGreaterThanOrEqual(PROPOSAL_SPACING_MM);
+
+    const door = proposeChild(designWithExtensions(windowOn('side-right')), gingerbreadDomain, {
+      parentId: 'S1',
+      socketId: 'side-right',
+      objectTypeId: 'gb.door',
+    });
+    expect(door.violations).toEqual([]);
+    expect(gapBetween(door.instance, windowOn('side-right'))).toBeGreaterThanOrEqual(PROPOSAL_SPACING_MM);
+  });
+
+  it('lägger ett lika stort fönster närmare än 10 mm när det bara ryms så', () => {
+    // Väggen är 100 mm hög: över det första fönstret ryms ett lika högt med 5 mm vägg emellan, men inte med 10 mm.
+    const wide = { width: 120, height: 40, sillHeight: 10, shape: 'rect', mullions: 'none', hasShutters: false };
+    const proposal = proposeChild(designWithExtensions(windowOn('side-right', wide)), gingerbreadDomain, {
+      parentId: 'S1',
+      socketId: 'side-right',
+      objectTypeId: 'gb.window',
+    });
+    expect(proposal.violations).toEqual([]);
+    expect(proposal.instance.params).toMatchObject({ width: 120, height: 40, sillHeight: wide.sillHeight + wide.height + OPENING_MARGIN_MM });
   });
 
   it('lägger ett fönster ovanför dörren när det inte ryms bredvid den', () => {

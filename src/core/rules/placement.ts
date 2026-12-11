@@ -15,6 +15,7 @@ import { coreStrings } from '../text/strings.sv';
 import { transformPoint } from '../geometry/matrix';
 import { vec3 } from '../geometry/vector';
 import { projectOntoFrame } from '../pipeline/frame';
+import { isSpacedFromOthers } from './proposalSpacing';
 
 /** Lägen längs en kopplingspunkt snäpper till jämna steg, så att mitten och symmetriska lägen är lätta att träffa. */
 export const SNAP_STEP_MM = 5;
@@ -96,10 +97,10 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
     const instance: Instance = { id, type: objectType.id, params: {}, attachment: { socketId: socket.id, u: 0, v: 0, rotationDegrees: 0 }, children: [] };
     return { instance, violations: [{ level: 'error', instanceId: id, message: coreStrings.noSizeFits }] };
   }
-  const propose = (params: Record<string, unknown>, u: number): ChildProposal => {
+  const propose = (params: Record<string, unknown>, u: number): ChildProposal & { design: Design } => {
     const instance: Instance = { id, type: objectType.id, params, attachment: { socketId: socket.id, u, v: 0, rotationDegrees: 0 }, children: [] };
     const candidateDesign = { ...design, root: addChildInstance(design.root, parent.instance.id, instance) };
-    return { instance, violations: findErrorsFor(candidateDesign, domain, { instanceId: id, before }, resolveLabel) };
+    return { instance, design: candidateDesign, violations: findErrorsFor(candidateDesign, domain, { instanceId: id, before }, resolveLabel) };
   };
   const reach = Math.max(...socket.bounds.map((point) => Math.abs(point.x)));
   const offsets = [0, ...listSearchOffsets(reach)];
@@ -108,13 +109,30 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
   const preferred = objectType.preferredOffsets?.(socket, siblings) ?? [];
   const trials = [...listTrials(preferred, candidates, true), ...listTrials(offsets, candidates, objectType.prefersSizeOverCenter ?? false)];
   let centered: ChildProposal | undefined;
+  let tooClose: { proposal: ChildProposal; sameSize: Set<string> } | undefined;
   for (const [u, params] of trials) {
-    const proposal = propose(params, u);
-    if (proposal.violations.length === 0) return proposal;
+    if (tooClose && !tooClose.sameSize.has(JSON.stringify(params))) continue;
+    const { design: candidateDesign, ...proposal } = propose(params, u);
+    if (proposal.violations.length === 0) {
+      if (isSpacedEnough(candidateDesign, domain, id, objectType.proposalSpacing)) return proposal;
+      // Samma storlek prövas längre bort längs punkten och på andra lägen, t.ex. högre, innan det får stå närmare.
+      tooClose ??= { proposal, sameSize: listSameSizeKeys(objectType, socket, params) };
+    }
     if (u === 0) centered = proposal;
   }
+  if (tooClose) return tooClose.proposal;
   if (!centered) throw new Error(`Objekttypen "${objectType.id}" har inga förslag på parametrar.`);
   return centered;
+}
+
+/** Sant när det nya objektet håller objekttypens avstånd till andra objekt på samma del (`proposalSpacing`), eller saknar ett sådant. */
+function isSpacedEnough(design: Design, domain: Domain, instanceId: string, spacing: number | undefined): boolean {
+  return spacing === undefined || isSpacedFromOthers(placeInstances(design, domain), instanceId, spacing);
+}
+
+/** Parametrarna och samma storlek på objekttypens andra lägen (`listOtherPlacements`), som nycklar. */
+function listSameSizeKeys(objectType: ObjectType<unknown>, socket: Socket, params: Record<string, unknown>): Set<string> {
+  return new Set([params, ...(objectType.listOtherPlacements?.(socket, params) ?? [])].map((candidate) => JSON.stringify(candidate)));
 }
 
 /** Regeln om högsta antal som redan är nådd i kopplingspunkten, t.ex. en dörr per vägg. */

@@ -4,7 +4,7 @@ import type { Modifier } from '../../../../core/model/modifier';
 import { convexHull, growConvexHull } from '../../../../core/geometry/hull';
 import type { Mm } from '../../../../core/geometry/vector';
 import { ROOF_SURFACE } from '../../socketKinds';
-import { CLEARANCE_MM } from '../clearance';
+import { CLEARANCE_MM, PROPOSAL_SPACING_MM } from '../clearance';
 import type { OpeningSize } from '../openings/openingShape';
 import { arePanesBigEnough, listPanes, MULLION_STYLES, openingOutline, toWallPlane, WINDOW_SHAPES, wallRectangle } from '../openings/openingShape';
 import { MIN_WINDOW_SIZE_MM, windowOpeningHeight } from '../openings/openingProposal';
@@ -87,6 +87,7 @@ export const roofWindowType: ObjectType<RoofWindowParams> = {
   socketOutline: (params) => wallRectangle(-params.width / 2, params.eaveDistance, params.width / 2, params.eaveDistance + roofWindowSizeOf(params).height),
   surfaceAreas: (params, context) => describeRoofWindowSurface(params, targetWallId(context)),
   prefersSizeOverCenter: true,
+  proposalSpacing: PROPOSAL_SPACING_MM,
   isParamsValid: (params) => arePanesBigEnough(roofWindowSizeOf(params), params.mullions),
   paramCandidates: (socket, _context, inherited) => listRoofWindowCandidates(socket, inherited),
 };
