@@ -2,7 +2,7 @@ import type { Instance } from '../../../core/model/design';
 import type { BuildContext, ObjectType } from '../../../core/model/objectType';
 import type { Part } from '../../../core/model/part';
 import { GROUND, WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
-import { listExtensionCandidates } from './extensionProposal';
+import { flattenParentRoof, listExtensionCandidates } from './extensionProposal';
 import { listNeighborCandidates } from './neighborProposal';
 import { buildRoofParts } from './roof/roofParts';
 import { isExtension, roofContext } from './sectionGeometry';
@@ -58,6 +58,8 @@ export const sectionType: ObjectType<SectionParams> = {
   footprint: (params, context) => sectionBodyFootprint(params, context),
   socketOutline: (params, context) => sectionSocketOutline(params, context),
   socketTopOutline: (params, context) => sectionSocketTopOutline(params, context),
+  // En ny tillbyggnad får förra tillbyggnadens tak, eller husets lite flackare (ägarens önskan).
+  adaptParentParams: flattenParentRoof,
   paramCandidates: (socket, context, inherited) =>
     socket.kind === WALL_BESIDE ? listNeighborCandidates(socket, inherited) : listExtensionCandidates(socket, context, inherited),
 };

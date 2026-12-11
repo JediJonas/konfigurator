@@ -166,6 +166,16 @@ export interface ObjectType<P = Record<string, unknown>> {
    * syskon av samma typ än från föräldern, t.ex. fönstret i en ny takkupa från förra kupans fönster.
    */
   inheritsFromSiblings?: boolean;
+  /**
+   * Typer av föräldrar som ett nytt objekt ärver från som om de vore av samma typ,
+   * t.ex. verandan från sektionen: först förra objektet av samma typ på föräldern, annars föräldern.
+   */
+  inheritsFromParentTypes?: readonly string[];
+  /**
+   * Värdena ett nytt objekt får när det ärver från föräldern och inte från ett
+   * objekt av samma typ på den, t.ex. en flackare takvinkel än husets. Saknas den ärvs värdena som de är.
+   */
+  adaptParentParams?(parentParams: Record<string, unknown>): Record<string, unknown>;
   /** Sant när parametrarna går att tillverka tillsammans, t.ex. rutor som inte är för små. Prövas av regeln `validParams`. */
   isParamsValid?(params: P): boolean;
   paramCandidates?(socket: Socket, context: BuildContext, inherited: Record<string, unknown>, findRelated: RelatedParamsLookup): Record<string, unknown>[];
