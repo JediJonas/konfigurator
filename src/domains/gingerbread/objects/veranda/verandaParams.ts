@@ -3,7 +3,7 @@ import { ROOF_VALUES_WHEN_CHOSEN, SHED_ROOF_PITCH_DEGREES, SLOPED_ROOFS, section
 
 /** Verandans tak har en egen grupp, så att den inte blandas ihop med husets tak som den står under. */
 export const VERANDA_ROOF_GROUP_KEY = 'group.verandaRoof';
-/** Verandans tak ärvs från förra verandan, som kupans från förra kupan. */
+/** Verandans tak ärvs från förra verandan på sektionen, annars från sektionen, som en tillbyggnads. */
 const roofField = { groupKey: VERANDA_ROOF_GROUP_KEY, isInherited: true } as const;
 
 /** Samma taktyper som en tillbyggnad (ägarens önskan): allt utom tornspirorna, som bara står på fatet. */
