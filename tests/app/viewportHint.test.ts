@@ -15,6 +15,7 @@ const sectionTarget = { kind: 'section' as const, entry: section, isRemovable: f
 
 const seenOnly = (...hints: HintId[]): Record<HintId, boolean> => ({
   view: hints.includes('view'),
+  pick: hints.includes('pick'),
   arrowMove: hints.includes('arrowMove'),
   arrowResize: hints.includes('arrowResize'),
 });
@@ -25,25 +26,38 @@ describe('tipset nertill i 3D-vyn', () => {
     expect(chooseViewportHint(seenOnly(), undefined, false)).toBe('view');
   });
 
-  it('visar sedan piltangenterna för det som går att flytta, och sist Skift + pil', () => {
+  it('visar sedan att man kan trycka på en vägg eller på taket, även på pekskärm', () => {
+    expect(chooseViewportHint(seenOnly('view'), undefined, true)).toBe('pick');
+    expect(chooseViewportHint(seenOnly('view'), undefined, false)).toBe('pick');
+    expect(chooseViewportHint(seenOnly('view'), windowTarget, false)).toBe('pick');
+    expect(chooseViewportHint(seenOnly('view', 'pick'), undefined, true)).toBeUndefined();
+  });
+
+  it('visar piltangenterna för det som går att flytta, och sist Skift + pil', () => {
+    expect(chooseViewportHint(seenOnly('view', 'pick'), windowTarget, true)).toBe('arrowMove');
+    expect(chooseViewportHint(seenOnly('view', 'pick', 'arrowMove'), windowTarget, true)).toBe('arrowResize');
+    expect(chooseViewportHint(seenOnly('view', 'pick', 'arrowMove', 'arrowResize'), windowTarget, true)).toBeUndefined();
+  });
+
+  it('visar piltangenterna före tipset om att trycka när något redan är markerat från panelen', () => {
     expect(chooseViewportHint(seenOnly('view'), windowTarget, true)).toBe('arrowMove');
-    expect(chooseViewportHint(seenOnly('view', 'arrowMove'), windowTarget, true)).toBe('arrowResize');
-    expect(chooseViewportHint(seenOnly('view', 'arrowMove', 'arrowResize'), windowTarget, true)).toBeUndefined();
+    expect(chooseViewportHint(seenOnly('view', 'arrowMove', 'arrowResize'), windowTarget, true)).toBe('pick');
   });
 
   it('visar Skift + pil direkt för det som bara kan ändra storlek, t.ex. en vägg', () => {
     const socket = section.sockets.find((candidate) => candidate.id === 'side-right');
     if (!socket) throw new Error('Saknar side-right');
-    expect(chooseViewportHint(seenOnly('view'), { kind: 'socket', entry: section, socket }, true)).toBe('arrowResize');
+    expect(chooseViewportHint(seenOnly('view', 'pick'), { kind: 'socket', entry: section, socket }, true)).toBe('arrowResize');
   });
 
-  it('visar inget tips för sektionen som bara står öppen, t.ex. när sidan laddas', () => {
-    expect(chooseViewportHint(seenOnly('view'), sectionTarget, true)).toBeUndefined();
+  it('visar inget tips om piltangenterna för sektionen som bara står öppen, t.ex. när sidan laddas', () => {
+    expect(chooseViewportHint(seenOnly('view'), sectionTarget, true)).toBe('pick');
+    expect(chooseViewportHint(seenOnly('view', 'pick'), sectionTarget, true)).toBeUndefined();
   });
 
   it('visar inga tips om piltangenterna utan tangentbord eller utan något markerat', () => {
-    expect(chooseViewportHint(seenOnly('view'), windowTarget, false)).toBeUndefined();
-    expect(chooseViewportHint(seenOnly('view'), undefined, true)).toBeUndefined();
+    expect(chooseViewportHint(seenOnly('view', 'pick'), windowTarget, false)).toBeUndefined();
+    expect(chooseViewportHint(seenOnly('view', 'pick'), undefined, true)).toBeUndefined();
   });
 
   it('räknar ett steg med Skift som storlek och annars som flytt', () => {
