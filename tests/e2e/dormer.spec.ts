@@ -16,7 +16,7 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   // Fältet ger lägen där kupan har 5 mm helt tak mot takfoten, och 0, där kupan står i liv med väggen.
   const eaveDistance = page.getByLabel(/^Avstånd från takfoten/);
   // Gränserna räknas vid sidan av; vänta tills de är kända, annars gäller schemats (högst 300).
-  await expect(eaveDistance).not.toHaveAttribute('max', '300', { timeout: 15_000 });
+  await expect(eaveDistance).not.toHaveAttribute('max', '300');
   await expect(eaveDistance).toHaveAttribute('min', '0');
   // Med 5 mm helt tak finns inget glapp mellan 0 och nästa steg.
   const proposed = await eaveDistance.inputValue();
