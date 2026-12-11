@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Design, Instance } from '../../src/core/model/design';
 import { addChildInstance } from '../../src/core/model/instanceTree';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
-import { findAllowedParamRange, proposeChild } from '../../src/core/rules/placement';
+import { findAllowedParamRange, proposeChild, SNAP_STEP_MM } from '../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { designWithExtensions, extension, EXTENSION_PARAMS, HOST_PARAMS } from './extensionFixtures';
 import { beside, BLOCK_PARAMS, houseWithTower, TOWER_PARAMS } from './neighborFixtures';
@@ -182,6 +182,19 @@ describe('förslag för fönster och dörrar', () => {
     });
     expect(door.violations).toEqual([]);
     expect(gapBetween(door.instance, windowOn('side-right'))).toBeGreaterThanOrEqual(PROPOSAL_SPACING_MM);
+
+    // Lägena snäpper i steg om 5 mm, så avståndet blir högst 5 mm mer än 10 mm.
+    expect(gapBetween(window.instance, doorOn('side-right'))).toBeLessThan(PROPOSAL_SPACING_MM + SNAP_STEP_MM);
+    expect(gapBetween(door.instance, windowOn('side-right'))).toBeLessThan(PROPOSAL_SPACING_MM + SNAP_STEP_MM);
+  });
+
+  it('lägger ett andra lika stort fönster 10 mm från det första', () => {
+    for (const width of [25, 30, 35]) {
+      const first = windowOn('side-right', { width });
+      const proposal = proposeChild(designWithExtensions(first), gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.window' });
+      expect(proposal.instance.params.width).toBe(width);
+      expect(gapBetween(proposal.instance, first)).toBe(PROPOSAL_SPACING_MM);
+    }
   });
 
   it('lägger ett lika stort fönster närmare än 10 mm när det bara ryms så', () => {
