@@ -108,13 +108,19 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
   const siblings = parent.instance.children.filter((child) => child.attachment?.socketId === socket.id);
   const preferred = objectType.preferredOffsets?.(socket, siblings) ?? [];
   const trials = [...listTrials(preferred, candidates, true), ...listTrials(offsets, candidates, objectType.prefersSizeOverCenter ?? false)];
+  // Lägena prövas i steg om 10 mm, så ett objekt som håller avstånd prövas också ett snäppsteg närmare mitten, för att stå så nära avståndet som går.
+  const moveCloserIfSpaced = (u: number, params: Record<string, unknown>): ChildProposal | undefined => {
+    if (objectType.proposalSpacing === undefined || u === 0 || preferred.includes(u) || offsets.includes(u - Math.sign(u) * SNAP_STEP_MM)) return undefined;
+    const { design: closerDesign, ...closer } = propose(params, u - Math.sign(u) * SNAP_STEP_MM);
+    return closer.violations.length === 0 && isSpacedEnough(closerDesign, domain, id, objectType.proposalSpacing) ? closer : undefined;
+  };
   let centered: ChildProposal | undefined;
   let tooClose: { proposal: ChildProposal; sameSize: Set<string> } | undefined;
   for (const [u, params] of trials) {
     if (tooClose && !tooClose.sameSize.has(JSON.stringify(params))) continue;
     const { design: candidateDesign, ...proposal } = propose(params, u);
     if (proposal.violations.length === 0) {
-      if (isSpacedEnough(candidateDesign, domain, id, objectType.proposalSpacing)) return proposal;
+      if (isSpacedEnough(candidateDesign, domain, id, objectType.proposalSpacing)) return moveCloserIfSpaced(u, params) ?? proposal;
       // Samma storlek prövas längre bort längs punkten och på andra lägen, t.ex. högre, innan det får stå närmare.
       tooClose ??= { proposal, sameSize: listSameSizeKeys(objectType, socket, params) };
     }
