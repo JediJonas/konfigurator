@@ -7,6 +7,7 @@ import { SECTION_TYPE_ID } from '../../src/domains/gingerbread/objects/section';
 import { VERANDA_TYPE_ID } from '../../src/domains/gingerbread/objects/veranda/veranda';
 import { designWithExtensions, extension, EXTENSION_PARAMS, HOST_PARAMS } from './extensionFixtures';
 import { verandaOn } from './verandaFixtures';
+import { simpleHousePreset } from '../../src/domains/gingerbread/presets/simpleHouse';
 
 /** Huset med eget tak och de här barnen. */
 function houseWith(roof: Record<string, unknown>, ...children: Design['root']['children']): Design {
@@ -55,5 +56,15 @@ describe('tak som ärvs till en ny tillbyggnad eller veranda (ägarens önskan)'
     expect(flattenParentRoof({ roofPitch: 50 })).toMatchObject({ roofPitch: 40 });
     expect(flattenParentRoof({ roofPitch: 35 })).toMatchObject({ roofPitch: 25 });
     expect(flattenParentRoof({ roof: 'flat' })).toEqual({ roof: 'flat' });
+  });
+});
+
+describe('tak som ärvs från huset i mallen, som bara sparar sina mått', () => {
+  it('ger en veranda husets sadeltak med 35°, som en tillbyggnad', () => {
+    const design = simpleHousePreset.create();
+    const veranda = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: VERANDA_TYPE_ID });
+    const section = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: SECTION_TYPE_ID });
+    expect(veranda.instance.params).toMatchObject({ roof: 'gable', roofPitch: 35 });
+    expect(section.instance.params).toMatchObject({ roof: 'gable', roofPitch: 35 });
   });
 });

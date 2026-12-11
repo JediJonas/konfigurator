@@ -2,7 +2,9 @@ import type { Instance } from '../model/design';
 import type { Domain } from '../model/domain';
 import { listAncestorsFrom } from '../model/instanceTree';
 import type { ObjectType } from '../model/objectType';
-import { pickInheritedParams } from '../model/paramForm';
+import type { ParamSchema } from '../model/paramForm';
+import { describeParams, pickInheritedParams } from '../model/paramForm';
+import { findObjectType } from '../pipeline/placeInstances';
 
 /**
  * Värdena för fälten som ett nytt objekt ärver. Ärvs de från föräldern, och inte
@@ -15,9 +17,19 @@ export function findInheritedParams(root: Instance, domain: Domain, parentId: st
     parentTypeIds: objectType.inheritsFromParentTypes,
   });
   if (!source) return {};
-  const isParent = source.id === parentId;
-  const params = isParent && objectType.adaptParentParams ? objectType.adaptParentParams(source.params) : source.params;
+  if (source.id !== parentId) return pickInheritedParams(objectType.params, source.params);
+  const parentParams = withDefaults(findObjectType(domain, source.type).params, source.params);
+  const params = objectType.adaptParentParams ? objectType.adaptParentParams(parentParams) : parentParams;
   return pickInheritedParams(objectType.params, params);
+}
+
+/**
+ * Förälderns värden med schemats standardvärden där den saknar ett, t.ex. taket på
+ * huset i mallen, som bara sparar sina mått. Annars ärvs inte ett tak som aldrig har ändrats.
+ */
+function withDefaults(schema: ParamSchema, params: Record<string, unknown>): Record<string, unknown> {
+  const defaults = Object.fromEntries(describeParams(schema).map((field) => [field.key, field.defaultValue]));
+  return { ...defaults, ...params };
 }
 
 /** Vad objekttyperna i domänen säger om arvet, se `ObjectType.inheritsFromSiblings` och `inheritsFromParentTypes`. */

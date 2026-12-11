@@ -54,9 +54,14 @@ describe('byte av taktyp med en ärvd lutning', () => {
   });
 
   it('behåller lutningen när den nya taktypen ryms med den', () => {
-    for (const roof of ['hip', 'mansard', 'flat']) {
+    // Tillbyggnaden har ärvt 35° från husets 45°; valmat tak och mansardtak sätter 45°, platt tak rör inte lutningen.
+    for (const [roof, roofPitch] of [
+      ['hip', 45],
+      ['mansard', 45],
+      ['flat', 35],
+    ] as const) {
       const design = setExtensionParam(startWithFrontExtension(), 'roof', roof);
-      expect(paramsOf(design)).toMatchObject({ roof, roofPitch: 45 });
+      expect(paramsOf(design)).toMatchObject({ roof, roofPitch });
       expect(listErrors(design)).toEqual([]);
     }
   });
