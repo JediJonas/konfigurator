@@ -4,6 +4,7 @@ import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
 import { useAddPreparedChild, useWallProposals } from '../rules/useWallProposals';
 import { listWallObjectTypes } from '../rules/wallProposals';
+import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import { ConfirmAction } from './ConfirmAction';
 import { isTextEntry } from './historyShortcut';
@@ -25,7 +26,7 @@ import { uiStrings } from './strings.sv';
  * i panelen, utom Kopiera och Klistra in; här slipper man leta efter dem.
  */
 export function QuickActions({ target }: { target: SelectionTarget | undefined }) {
-  const { design, removeChild, copiedInstance, copyInstance, pasteInto } = useDesignStore();
+  const { design, removeChild, copiedInstance, copyInstance, pasteInto } = useDesignStore(useShallow(({ design, removeChild, copiedInstance, copyInstance, pasteInto }) => ({ design, removeChild, copiedInstance, copyInstance, pasteInto })));
   // Ett nytt objekt varje gång, så att samma text visas igen och tiden börjar om.
   const [status, setStatus] = useState<{ text: string }>();
   useEffect(() => {

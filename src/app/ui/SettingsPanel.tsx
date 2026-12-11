@@ -9,6 +9,7 @@ import { hasErrors } from '../../core/rules/validateDesign';
 import { downloadDrawingPdf } from '../export/downloadPdf';
 import type { CaptureOverview } from '../three/OverviewCapture';
 import { createDrawingRequest } from '../export/drawingRequest';
+import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import type { OpenPart } from './SectionSettings';
 import { SectionSettings } from './SectionSettings';
@@ -38,7 +39,7 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMode = false, drawing, onShowBuild = () => undefined }: SettingsPanelProps) {
-  const { design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore();
+  const { design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore(useShallow(({ design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange }) => ({ design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange })));
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
   // Öppnades appen med en länk står ingen sektion öppen och inget är markerat.

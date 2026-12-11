@@ -14,6 +14,11 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'max-params': ['warn', 4],
       'max-lines': ['warn', { max: 400, skipBlankLines: true, skipComments: true }],
+      // Utan väljare ritas komponenten om vid varje ändring i storen, även när bara markeringen ändras.
+      'no-restricted-syntax': [
+        'error',
+        { selector: "CallExpression[callee.name='useDesignStore'][arguments.length=0]", message: 'Läs bara det som behövs ur storen, t.ex. useDesignStore((state) => state.design) eller med useShallow.' },
+      ],
     },
   },
   {
