@@ -1,35 +1,50 @@
 import type { Instance } from '../model/design';
 import type { Domain } from '../model/domain';
 import { listAncestorsFrom } from '../model/instanceTree';
-import type { ObjectType } from '../model/objectType';
-import type { ParamSchema } from '../model/paramForm';
+import type { ObjectType, Socket } from '../model/objectType';
 import { describeParams, pickInheritedParams } from '../model/paramForm';
 import { findObjectType } from '../pipeline/placeInstances';
+
+/** Var det nya objektet ska sitta. */
+interface InheritanceRequest {
+  parentId: string;
+  objectType: ObjectType<unknown>;
+  socket: Socket;
+}
 
 /**
  * Värdena för fälten som ett nytt objekt ärver. Ärvs de från föräldern, och inte
  * från ett objekt av samma typ, går de genom objekttypens `adaptParentParams`,
- * t.ex. så att en ny tillbyggnad får flackare tak än huset.
+ * t.ex. så att en ny tillbyggnad får flackare tak än huset. Den får föräldern och
+ * förälderns föräldrar uppåt så länge de är av en typ som objektet ärver från.
  */
-export function findInheritedParams(root: Instance, domain: Domain, parentId: string, objectType: ObjectType<unknown>): Record<string, unknown> {
+export function findInheritedParams(root: Instance, domain: Domain, request: InheritanceRequest): Record<string, unknown> {
+  const { parentId, objectType, socket } = request;
   const source = findInheritanceSource(root, parentId, objectType.id, {
     isSiblingFirst: isSiblingFirst(domain),
     parentTypeIds: objectType.inheritsFromParentTypes,
   });
   if (!source) return {};
   if (source.id !== parentId) return pickInheritedParams(objectType.params, source.params);
-  const parentParams = withDefaults(findObjectType(domain, source.type).params, source.params);
-  const params = objectType.adaptParentParams ? objectType.adaptParentParams(parentParams) : parentParams;
-  return pickInheritedParams(objectType.params, params);
+  if (!objectType.adaptParentParams) return pickInheritedParams(objectType.params, withParentDefaults(domain, source));
+  const inheritableTypes = [objectType.id, ...(objectType.inheritsFromParentTypes ?? [])];
+  const ancestors = listAncestorsFrom(root, parentId);
+  const unbroken = ancestors.findIndex((ancestor) => !inheritableTypes.includes(ancestor.type));
+  const lineage = (unbroken === -1 ? ancestors : ancestors.slice(0, unbroken)).map((ancestor) => ({
+    params: withParentDefaults(domain, ancestor),
+    socketId: ancestor.attachment?.socketId,
+  }));
+  return pickInheritedParams(objectType.params, objectType.adaptParentParams(lineage, socket));
 }
 
 /**
  * Förälderns värden med schemats standardvärden där den saknar ett, t.ex. taket på
  * huset i mallen, som bara sparar sina mått. Annars ärvs inte ett tak som aldrig har ändrats.
  */
-function withDefaults(schema: ParamSchema, params: Record<string, unknown>): Record<string, unknown> {
+function withParentDefaults(domain: Domain, parent: Instance): Record<string, unknown> {
+  const schema = findObjectType(domain, parent.type).params;
   const defaults = Object.fromEntries(describeParams(schema).map((field) => [field.key, field.defaultValue]));
-  return { ...defaults, ...params };
+  return { ...defaults, ...parent.params };
 }
 
 /** Vad objekttyperna i domänen säger om arvet, se `ObjectType.inheritsFromSiblings` och `inheritsFromParentTypes`. */

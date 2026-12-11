@@ -96,6 +96,11 @@ function withRoofsAbove(wall: Socket, roofs: readonly Socket[]): Socket {
 /** Början på id:t för punkterna där en sektion kan stå bredvid, t.ex. "beside-side-right". */
 const BESIDE_SOCKET_PREFIX = 'beside-';
 
+/** Sant för punkterna där en sektion står bredvid, och inte på väggen som en tillbyggnad. */
+export function isBesideSocketId(socketId: string): boolean {
+  return socketId.startsWith(BESIDE_SOCKET_PREFIX);
+}
+
 function buildWallSurfaceSockets(instance: Instance, params: SectionParams, context: BuildContext): Socket[] {
   const roofCorners = listRoofCorners(params, context);
   const sides = listWallSides(params, isExtension(context));

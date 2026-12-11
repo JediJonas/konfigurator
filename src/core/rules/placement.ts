@@ -75,7 +75,7 @@ interface SocketProposalRequest {
 
 function proposeInSocket(design: Design, domain: Domain, request: SocketProposalRequest): ChildProposal {
   const { parent, socket, objectType, resolveLabel } = request;
-  const inherited = findInheritedParams(design.root, domain, parent.instance.id, objectType);
+  const inherited = findInheritedParams(design.root, domain, { parentId: parent.instance.id, objectType, socket });
   // Objekttypen lägger själv de ärvda värdena på sina förslag, och får byta ut ett ärvt värde som inte går här.
   const findRelated = (typeId: string) => findInheritanceSource(design.root, parent.instance.id, typeId, { isSiblingFirst: isSiblingFirst(domain) })?.params;
   const candidates = objectType.paramCandidates?.(socket, { thickness: design.material.thickness, socket }, inherited, findRelated) ?? [{ ...inherited }];

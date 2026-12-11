@@ -56,7 +56,7 @@ export const verandaType: ObjectType<VerandaParams> = {
   isParamsValid: (params) => isRailingBelowBeam(params),
   // Taket ärvs som en tillbyggnads (ägarens önskan): från förra verandan på sektionen, annars sektionens lite flackare.
   inheritsFromParentTypes: [SECTION_TYPE_ID],
-  adaptParentParams: flattenParentRoof,
+  adaptParentParams: ([parent]) => flattenParentRoof(parent?.params ?? {}),
   paramCandidates: (socket, context, inherited) => listVerandaCandidates(socket, context, inherited),
 };
 

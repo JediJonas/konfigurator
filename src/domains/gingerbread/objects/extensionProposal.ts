@@ -10,13 +10,15 @@ import { EXTENSION_ROOF_TYPES } from './roof/extensionRoofs';
 const EXTENSION_DEPTH_MM = 80;
 const EXTENSION_OVERHANG_MM = 8;
 const EXTENSION_PITCH_DEGREES = 45;
+/** Förslagen tar 60 % av väggens längd (ägarens val), så att det finns plats att flytta dem. */
+const EXTENSION_WIDTH_SHARE = 0.6;
 /**
- * Förslagen tar 60 % av väggens längd och höjd (ägarens val), så att det
- * finns plats att flytta dem och en rad tillbyggnader trappas ner.
+ * Vägghöjden är 75 % av väggens höjd i hörnet (ägarens val, som taklutningen),
+ * så att en rad tillbyggnader trappas ner.
  */
-const EXTENSION_WALL_SHARE = 0.6;
+const EXTENSION_HEIGHT_SHARE = 0.75;
 /**
- * När 60 % av hörnets höjd är lägre än minsta vägghöjden blir väggen så
+ * När 75 % av hörnets höjd är lägre än minsta vägghöjden blir väggen så
  * mycket lägre än hörnet (ägarens val), så att en rad tillbyggnader trappas ner.
  */
 const EXTENSION_STEP_DOWN_MM = 10;
@@ -47,7 +49,8 @@ const PARENT_ROOF_PITCH_ROUNDING_DEGREES = 5;
  * minsta lutningen. Finns redan en tillbyggnad eller veranda på föräldern ärvs
  * dess tak som det är, och då används inte den här.
  */
-export function flattenParentRoof(params: Record<string, unknown>): Record<string, unknown> {
+export function flattenParentRoof(parentParams: Record<string, unknown>): Record<string, unknown> {
+  const params = parentParams;
   const pitch = params.roofPitch;
   if (typeof pitch !== 'number') return params;
   const flatter = Math.round((pitch * PARENT_ROOF_PITCH_SHARE) / PARENT_ROOF_PITCH_ROUNDING_DEGREES) * PARENT_ROOF_PITCH_ROUNDING_DEGREES;
@@ -57,8 +60,8 @@ export function flattenParentRoof(params: Record<string, unknown>): Record<strin
 /**
  * Förslag till en ny tillbyggnad, största först, en vägghöjd per bredd.
  * Bredden är 60 % av väggen, eller den minsta bredden när 60 % är smalare
- * än den och väggen rymmer den. Vägghöjden är 60 % av väggens höjd i hörnet
- * (10 mm under den om 60 % är lägre än minsta höjden), men aldrig högre än
+ * än den och väggen rymmer den. Vägghöjden är 75 % av väggens höjd i hörnet
+ * (10 mm under den om 75 % är lägre än minsta höjden), men aldrig högre än
  * att väggarna ryms under värdens väggöverkant och taket under värdens tak.
  * Ryms ingen storlek med förälderns lutning blir lutningen den brantaste som ryms.
  * En tornspira ärvs inte, eftersom den bara kan stå på fatet; då blir det sadeltak.
@@ -72,10 +75,10 @@ export function listExtensionCandidates(
 ): Record<string, unknown>[] {
   const xs = socket.bounds.map((point) => point.x);
   const wallLength = Math.max(...xs) - Math.min(...xs);
-  const widths = listWidthsDown(wallLength * EXTENSION_WALL_SHARE);
+  const widths = listWidthsDown(wallLength * EXTENSION_WIDTH_SHARE);
   const fittingWidths = widths.length > 0 || wallLength < SECTION_MIN_WIDTH_MM ? widths : [SECTION_MIN_WIDTH_MM];
   const cornerHeight = measureCornerHeight(socket);
-  const shareHeight = cornerHeight * EXTENSION_WALL_SHARE;
+  const shareHeight = cornerHeight * EXTENSION_HEIGHT_SHARE;
   const preferredHeight = shareHeight >= SECTION_MIN_WALL_HEIGHT_MM ? shareHeight : cornerHeight - EXTENSION_STEP_DOWN_MM;
   const roof = {
     ...(inherited.roof && !EXTENSION_ROOF_TYPES.includes(inherited.roof) ? { roof: 'gable' as const } : {}),

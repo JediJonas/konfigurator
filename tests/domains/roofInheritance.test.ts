@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Design } from '../../src/core/model/design';
+import type { Design, Instance } from '../../src/core/model/design';
+import { addChildInstance } from '../../src/core/model/instanceTree';
 import { proposeChild } from '../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { flattenParentRoof } from '../../src/domains/gingerbread/objects/extensionProposal';
@@ -66,5 +67,23 @@ describe('tak som ärvs från huset i mallen, som bara sparar sina mått', () =>
     const section = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: SECTION_TYPE_ID });
     expect(veranda.instance.params).toMatchObject({ roof: 'gable', roofPitch: 35 });
     expect(section.instance.params).toMatchObject({ roof: 'gable', roofPitch: 35 });
+  });
+});
+
+describe('sektion bredvid när raden av tillbyggnader har nått botten (ägarens val)', () => {
+  it('får förälderns tak som det är, och tillbyggnaderna innan 75 % av förra', () => {
+    let design = houseWith({ roof: 'gable', roofPitch: 60 });
+    let parentId = 'S1';
+    const added: Instance[] = [];
+    for (let step = 0; step < 4; step++) {
+      const proposal = proposeChild(design, gingerbreadDomain, { parentId, socketId: 'gable-front', objectTypeId: SECTION_TYPE_ID });
+      expect(proposal.violations).toEqual([]);
+      added.push(proposal.instance);
+      design = { ...design, root: addChildInstance(design.root, parentId, proposal.instance) };
+      parentId = proposal.instance.id;
+    }
+    // 60° blir 45, 35 och 25 på tillbyggnaderna; sektionen bredvid den lägsta behåller dess 25°.
+    expect(added.map((instance) => instance.params.roofPitch)).toEqual([45, 35, 25, 25]);
+    expect(added[3]?.attachment?.socketId).toMatch(/^beside-/);
   });
 });
