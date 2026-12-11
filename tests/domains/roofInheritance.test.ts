@@ -71,7 +71,7 @@ describe('tak som ärvs från huset i mallen, som bara sparar sina mått', () =>
 });
 
 describe('sektion bredvid när raden av tillbyggnader har nått botten (ägarens val)', () => {
-  it('får farförälderns tak som det är, och tillbyggnaderna innan 75 % av förra', () => {
+  it('får förälderns tak som det är, och tillbyggnaderna innan 75 % av förra', () => {
     let design = houseWith({ roof: 'gable', roofPitch: 60 });
     let parentId = 'S1';
     const added: Instance[] = [];
@@ -82,8 +82,8 @@ describe('sektion bredvid när raden av tillbyggnader har nått botten (ägarens
       design = { ...design, root: addChildInstance(design.root, parentId, proposal.instance) };
       parentId = proposal.instance.id;
     }
-    // 60° blir 45, 35 och 25 på tillbyggnaderna; sektionen bredvid den lägsta får 35° som tillbyggnaden före den.
-    expect(added.map((instance) => instance.params.roofPitch)).toEqual([45, 35, 25, 35]);
+    // 60° blir 45, 35 och 25 på tillbyggnaderna; sektionen bredvid den lägsta behåller dess 25°.
+    expect(added.map((instance) => instance.params.roofPitch)).toEqual([45, 35, 25, 25]);
     expect(added[3]?.attachment?.socketId).toMatch(/^beside-/);
   });
 });
