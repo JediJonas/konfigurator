@@ -110,21 +110,42 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     const lines = owner.part.edgeBeadLines;
     const rings: BeadRing[] = [
       { points: outline, isHole: false, isEdgeSkipped: (index) => (beadEdges ? !beadEdges.includes(index) : (notches?.edgeIndexes.has(index) ?? false)) },
-      ...(lines ? [] : owner.part.holes).map((hole): BeadRing => ({ points: growPolygon(hole, options.holeMargin), isHole: true, isEdgeSkipped: () => beadEdges !== undefined })),
+      ...(lines ? [] : owner.part.holes).map((hole): BeadRing => ({
+        points: growPolygon(hole, options.holeMargin),
+        isHole: true,
+        isEdgeSkipped: () => beadEdges !== undefined,
+      })),
       // Slingans sista kant går längs marken och hör inte till konturen.
-      ...(lines ? [] : (notches?.loops ?? [])).map((loop): BeadRing => ({ points: growPolygon(loop, options.holeMargin), isHole: true, isEdgeSkipped: (index) => index === loop.length - 1 })),
+      ...(lines ? [] : (notches?.loops ?? [])).map((loop): BeadRing => ({
+        points: growPolygon(loop, options.holeMargin),
+        isHole: true,
+        isEdgeSkipped: (index) => index === loop.length - 1,
+      })),
     ];
     // Ett dörrblad får sin rand på den sida som vetter utåt bara (framsidan, eller baksidan om bladet är spegelvänt), så att de två sidornas kanter inte ger två sträckor intill varandra.
-    const zs = isOnFace ? [owner.part.thickness + options.holeMargin] : isSeparate ? [owner.part.isEdgeBeadOnBack === true ? 0 : owner.part.thickness] : owner.outerZs;
+    const zs = isOnFace
+      ? [owner.part.thickness + options.holeMargin]
+      : isSeparate
+        ? [owner.part.isEdgeBeadOnBack === true ? 0 : owner.part.thickness]
+        : owner.outerZs;
     const ringTarget = isOnFace ? faceSegments : isSeparate ? separateSegments : segments;
     const addEdge = ({ from, to }: { from: Vec2; to: Vec2 }, z: Mm, edgeOutward: Vec3, target: Segment3[] = ringTarget) => {
       const ownerNormal = findOuterNormal(owner, z);
-      const isCovered = (at: Vec3) => at.y <= GROUND_LEVEL_MM || isHidden(at, prepared, ownerIndex) || isEnclosed(findBeadPosition(at, prepared, ownerIndex, { ownerNormal, edgeOutward, radius: options.holeMargin }), enclosureParts);
+      const isCovered = (at: Vec3) =>
+        at.y <= GROUND_LEVEL_MM ||
+        isHidden(at, prepared, ownerIndex) ||
+        isEnclosed(findBeadPosition(at, prepared, ownerIndex, { ownerNormal, edgeOutward, radius: options.holeMargin }), enclosureParts);
       const start = transformPoint(owner.part.transform, { x: from.x, y: from.y, z });
       const end = transformPoint(owner.part.transform, { x: to.x, y: to.y, z });
       for (const visible of listVisibleSegments(start, end, isCovered)) {
         if (isOnFace) target.push(visible);
-        else target.push(...shiftIntoCorners(visible, ownerNormal, (point) => findInwardCornerNormal(point, prepared, ownerIndex), { radius: options.holeMargin, edgeOutward }));
+        else
+          target.push(
+            ...shiftIntoCorners(visible, ownerNormal, (point) => findInwardCornerNormal(point, prepared, ownerIndex), {
+              radius: options.holeMargin,
+              edgeOutward,
+            }),
+          );
       }
     };
     for (const { points: ring, isHole, isEdgeSkipped } of rings) {
@@ -140,14 +161,23 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
       const shift = { x: line.toward.x * options.holeMargin, y: line.toward.y * options.holeMargin };
       // Materialets kant ligger på andra sidan linjen från ytan den flyttas in på.
       const edgeOutward = rotateDirection(owner.part.transform, { x: -line.toward.x, y: -line.toward.y, z: 0 });
-      for (const z of zs) addEdge({ from: { x: line.start.x + shift.x, y: line.start.y + shift.y }, to: { x: line.end.x + shift.x, y: line.end.y + shift.y } }, z, edgeOutward, line.isJoinedToOutline === true ? ringTarget : lineSegments);
+      for (const z of zs)
+        addEdge(
+          { from: { x: line.start.x + shift.x, y: line.start.y + shift.y }, to: { x: line.end.x + shift.x, y: line.end.y + shift.y } },
+          z,
+          edgeOutward,
+          line.isJoinedToOutline === true ? ringTarget : lineSegments,
+        );
     }
   });
   const edges = joinEdgeLines(
     mergeParallelSegments(segments, options.mergeDistance).map((segment) => [segment.start, segment.end]),
     options.mergeDistance,
   );
-  const faceEdges = joinEdgeLines(faceSegments.map((segment) => [segment.start, segment.end]), 0);
+  const faceEdges = joinEdgeLines(
+    faceSegments.map((segment) => [segment.start, segment.end]),
+    0,
+  );
   // Hålets rand läggs först; dörrbladets rand läggs sedan runt bladet, men inte där den bara går intill hålets rand (gångjärnskanten), så att den inte blir dubbelt tjock.
   const separateEdges = dropCoveredLines(
     joinEdgeLines(
@@ -158,7 +188,10 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
     options.holeMargin * 2 + COVER_MARGIN_MM,
     options.holeMargin * 2 * TOUCH_SHARE,
   );
-  const ownLines = joinEdgeLines(lineSegments.map((segment) => [segment.start, segment.end]), 0);
+  const ownLines = joinEdgeLines(
+    lineSegments.map((segment) => [segment.start, segment.end]),
+    0,
+  );
   const lines = [...edges, ...separateEdges, ...faceEdges, ...ownLines];
   return options.cornerRadius ? lines.map((line) => roundLineCorners(line, options.cornerRadius as Mm)) : lines;
 }
@@ -214,7 +247,12 @@ function findOuterNormal(prepared: PreparedPart, z: Mm): Vec3 {
  * som möts i hörnet, eller snuddar kanten på en del som slutar jäms med ytan, t.ex. tillbyggnadens gavel
  * längs dess långvägg.
  */
-function findBeadPosition(point: Vec3, parts: readonly PreparedPart[], ownerIndex: number, { ownerNormal, edgeOutward, radius }: { ownerNormal: Vec3; edgeOutward: Vec3; radius: Mm }): Vec3 {
+function findBeadPosition(
+  point: Vec3,
+  parts: readonly PreparedPart[],
+  ownerIndex: number,
+  { ownerNormal, edgeOutward, radius }: { ownerNormal: Vec3; edgeOutward: Vec3; radius: Mm },
+): Vec3 {
   const other = findInwardCornerNormal(point, parts, ownerIndex);
   const shift = other ? findCornerShift(ownerNormal, other, { radius, edgeOutward }) : undefined;
   return shift ? { x: point.x + shift.x, y: point.y + shift.y, z: point.z + shift.z } : point;
@@ -293,7 +331,14 @@ function isHidden(point: Vec3, parts: readonly PreparedPart[], ownerIndex: numbe
 
 function isInBox(point: Vec3, part: PreparedPart): boolean {
   const t = TOUCH_TOLERANCE_MM;
-  return point.x >= part.min.x - t && point.x <= part.max.x + t && point.y >= part.min.y - t && point.y <= part.max.y + t && point.z >= part.min.z - t && point.z <= part.max.z + t;
+  return (
+    point.x >= part.min.x - t &&
+    point.x <= part.max.x + t &&
+    point.y >= part.min.y - t &&
+    point.y <= part.max.y + t &&
+    point.z >= part.min.z - t &&
+    point.z <= part.max.z + t
+  );
 }
 
 function lerp(a: Vec3, b: Vec3, t: number): Vec3 {

@@ -29,7 +29,12 @@ export const windowParams = z.object({
     .max(250)
     .default(40)
     .meta({ labelKey: 'param.openingHeight', unit: 'mm', step: 5, isInherited: true, visibleWhen: { shape: SHAPES_WITH_HEIGHT } }),
-  sillHeight: z.number().min(MIN_SILL_HEIGHT_MM).max(MAX_WALL_HEIGHT_MM).default(30).meta({ labelKey: 'param.sillHeight', unit: 'mm', step: 5, isInherited: true }),
+  sillHeight: z
+    .number()
+    .min(MIN_SILL_HEIGHT_MM)
+    .max(MAX_WALL_HEIGHT_MM)
+    .default(30)
+    .meta({ labelKey: 'param.sillHeight', unit: 'mm', step: 5, isInherited: true }),
   shape: z
     .enum(WINDOW_SHAPES)
     .default('rect')
@@ -38,7 +43,10 @@ export const windowParams = z.object({
     .enum(MULLION_STYLES)
     .default('none')
     .meta({ labelKey: 'param.mullions', isInherited: true, optionLabelKeys: Object.fromEntries(MULLION_STYLES.map((style) => [style, `mullions.${style}`])) }),
-  isInverted: z.boolean().default(false).meta({ labelKey: 'param.isInverted', isInherited: true, visibleWhen: { shape: SHAPES_WITH_INVERT } }),
+  isInverted: z
+    .boolean()
+    .default(false)
+    .meta({ labelKey: 'param.isInverted', isInherited: true, visibleWhen: { shape: SHAPES_WITH_INVERT } }),
   hasShutters: z.boolean().default(false).meta({ labelKey: 'param.hasShutters', isInherited: true }),
 });
 
@@ -72,14 +80,24 @@ export const windowType: ObjectType<WindowParams> = {
   prefersSizeOverCenter: true,
   isParamsValid: (params) => arePanesBigEnough(windowSizeOf(params), params.mullions),
   paramCandidates: (socket, context, inherited, findRelated) =>
-    listCandidatesAtHeights(listWindowCandidates(eaveHeightOf(socket), inherited, doorHeadFor(socket, findRelated, context.thickness)), wallTopOf(socket), OPENING_MARGIN_MM),
+    listCandidatesAtHeights(
+      listWindowCandidates(eaveHeightOf(socket), inherited, doorHeadFor(socket, findRelated, context.thickness)),
+      wallTopOf(socket),
+      OPENING_MARGIN_MM,
+    ),
   listOtherPlacements: (socket, params) => listSillHeights(params, wallTopOf(socket), OPENING_MARGIN_MM).slice(1),
 };
 
 /** Fönstrets öppning, med höjden ur bredden för runda fönster och halvmånar. */
 export function windowSizeOf(params: WindowParams): OpeningSize {
   const isInverted = SHAPES_WITH_INVERT.includes(params.shape) && params.isInverted;
-  return { shape: params.shape, width: params.width, height: windowOpeningHeight(params.shape, params.width, params.height), bottom: params.sillHeight, isInverted };
+  return {
+    shape: params.shape,
+    width: params.width,
+    height: windowOpeningHeight(params.shape, params.width, params.height),
+    bottom: params.sillHeight,
+    isInverted,
+  };
 }
 
 function hasShutters(params: WindowParams): boolean {

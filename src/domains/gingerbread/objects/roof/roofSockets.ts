@@ -38,7 +38,10 @@ export function buildRoofSurfaceSockets(instance: Instance, params: SectionParam
   const sides = listWallSides(params, isExtension(context));
   const faces = buildRoofParts(params, roofContext(context, false)).filter((draft) => draft.id.startsWith('roof') && draft.id !== 'roof-plate');
   const labelKeys = numberFaces(faces, sides);
-  const sockets = faces.map((draft, index) => ({ ...roofFaceSocket(instance, draft, context.thickness, sides), labelKey: labelKeys[index] ?? FACE_LABEL_BASE }));
+  const sockets = faces.map((draft, index) => ({
+    ...roofFaceSocket(instance, draft, context.thickness, sides),
+    labelKey: labelKeys[index] ?? FACE_LABEL_BASE,
+  }));
   return sockets.map((socket) => withContinuation(socket, sockets));
 }
 

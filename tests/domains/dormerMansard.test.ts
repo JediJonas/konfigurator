@@ -40,7 +40,13 @@ function heightAboveRoof(socket: Socket, point: Vec3): number {
 }
 
 function windowIn(dormerId: string): Instance {
-  return { id: `${dormerId}:F1`, type: 'gb.window', params: { width: 15, height: 15, sillHeight: 5 }, attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+  return {
+    id: `${dormerId}:F1`,
+    type: 'gb.window',
+    params: { width: 15, height: 15, sillHeight: 5 },
+    attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 },
+    children: [],
+  };
 }
 
 describe('takkupa med mansardtak', () => {
@@ -89,7 +95,11 @@ describe('takkupa med mansardtak', () => {
 });
 
 it('ger mansardtakets fält och en lutning på 45° när man väljer mansardtak på kupan', () => {
-  const changed = setParamWithinRules(designWithExtensions(dormerOn('roof-right', { roofPitch: 30 })), gingerbreadDomain, { instanceId: 'K1', key: 'roof', value: 'mansard' });
+  const changed = setParamWithinRules(designWithExtensions(dormerOn('roof-right', { roofPitch: 30 })), gingerbreadDomain, {
+    instanceId: 'K1',
+    key: 'roof',
+    value: 'mansard',
+  });
   const dormer = changed.root.children[0]?.children[0];
   expect(dormer?.params).toMatchObject({ roof: 'mansard', roofPitch: 45 });
   expect(errorKeys(changed)).toEqual([]);

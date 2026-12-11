@@ -68,7 +68,20 @@ const INSIDE_FLOOR_HEIGHT_MM = -0.25;
 /** Närmaste avstånd till vyns mittpunkt. Husets egna väggar och tak stoppar zoomen långt innan dess. */
 const MIN_ORBIT_DISTANCE_MM = 20;
 
-export function DesignView({ parts: designParts, color, captureRef, fitRef, viewRequest, highlight, onSelectPart, pickAreas: designPickAreas, onSelectInstance, edgeBead, bead, onUserMoveView }: DesignViewProps) {
+export function DesignView({
+  parts: designParts,
+  color,
+  captureRef,
+  fitRef,
+  viewRequest,
+  highlight,
+  onSelectPart,
+  pickAreas: designPickAreas,
+  onSelectInstance,
+  edgeBead,
+  bead,
+  onUserMoveView,
+}: DesignViewProps) {
   // Huset med alla tillbyggnader och sektioner står alltid mitt på fatet (ägarens önskan).
   const stableParts = useStableShapes(designParts);
   const offset = useMemo(() => measurePlateCenteringOffset(stableParts), [stableParts]);
@@ -141,7 +154,6 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
     </Canvas>
   );
 }
-
 
 /**
  * Håller kameran utanför huset: zoomar, vrider eller flyttar man vyn så att

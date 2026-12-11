@@ -24,7 +24,10 @@ describe('formulär från parameterschema', () => {
 describe('fält som bara gäller vissa val', () => {
   const schema = z.object({
     roof: z.enum(['gable', 'flat']).default('gable').meta({ labelKey: 'roof' }),
-    rimHeight: z.number().default(15).meta({ labelKey: 'rim', visibleWhen: { roof: ['flat'] } }),
+    rimHeight: z
+      .number()
+      .default(15)
+      .meta({ labelKey: 'rim', visibleWhen: { roof: ['flat'] } }),
   });
   const fields = describeParams(schema);
   const rim = fields.find((field) => field.key === 'rimHeight');

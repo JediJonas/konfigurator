@@ -67,7 +67,9 @@ function attachInFittingSocket(design: Design, domain: Domain, instanceId: strin
 function withSocket(design: Design, instanceId: string, socketId: string): Design {
   return {
     ...design,
-    root: updateInstance(design.root, instanceId, (instance) => (instance.attachment ? { ...instance, attachment: { ...instance.attachment, socketId } } : instance)),
+    root: updateInstance(design.root, instanceId, (instance) =>
+      instance.attachment ? { ...instance, attachment: { ...instance.attachment, socketId } } : instance,
+    ),
   };
 }
 

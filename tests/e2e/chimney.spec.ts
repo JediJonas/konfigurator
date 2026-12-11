@@ -52,4 +52,3 @@ test('lägger skorstenen på takfallet som är valt under Tak', async ({ page })
   await expect(page.locator('[data-instance-id="S1:SK1"]')).toBeVisible();
   await expect(page.getByLabel('Läge längs taket')).toBeVisible();
 });
-

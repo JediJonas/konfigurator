@@ -36,27 +36,32 @@ export const dormerResolver: InteractionResolver = {
   id: 'gb.dormers',
   affectsSurfaces: false,
   resolve: (placed, parts) =>
-    placed.reduce<Part[]>((current, entry) => {
-      const host = findHost(placed, entry);
-      const socket = entry.socket;
-      if (!host || !socket) return current;
-      const slabs = describeHostRoof(host);
-      const walls = hostWallPlan(host);
-      const outward = horizontalOutward(socket.frame.normal);
-      const belowRoofTop = (depth: number): WorldHalfSpace[] => [
-        { normal: socket.frame.normal, offset: dot3(socket.frame.normal, socket.frame.origin), depth },
-        ...belowContinuation(socket).map((space) => ({ ...space, depth })),
-      ];
-      const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
-      const trimmed = current.flatMap((part) => {
-        if (part.sourceInstanceId !== entry.instance.id) return [part];
-        // Väggarna kapas längs utsidan, så att de står på takytan där de syns.
-        const regions = isUpright(part) ? [regionOnPart(part, belowRoofTop(part.thickness))] : [...roofRegions(part, slabs, { walls, outward }), beyondHost(part, walls, outward)];
-        const clipped = removeRegionsFromPart(part, regions, reachOutward);
-        return clipped ? [clipped] : [];
-      });
-      return mergeFrontIntoWall(entry, trimmed);
-    }, [...parts]),
+    placed.reduce<Part[]>(
+      (current, entry) => {
+        const host = findHost(placed, entry);
+        const socket = entry.socket;
+        if (!host || !socket) return current;
+        const slabs = describeHostRoof(host);
+        const walls = hostWallPlan(host);
+        const outward = horizontalOutward(socket.frame.normal);
+        const belowRoofTop = (depth: number): WorldHalfSpace[] => [
+          { normal: socket.frame.normal, offset: dot3(socket.frame.normal, socket.frame.origin), depth },
+          ...belowContinuation(socket).map((space) => ({ ...space, depth })),
+        ];
+        const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
+        const trimmed = current.flatMap((part) => {
+          if (part.sourceInstanceId !== entry.instance.id) return [part];
+          // Väggarna kapas längs utsidan, så att de står på takytan där de syns.
+          const regions = isUpright(part)
+            ? [regionOnPart(part, belowRoofTop(part.thickness))]
+            : [...roofRegions(part, slabs, { walls, outward }), beyondHost(part, walls, outward)];
+          const clipped = removeRegionsFromPart(part, regions, reachOutward);
+          return clipped ? [clipped] : [];
+        });
+        return mergeFrontIntoWall(entry, trimmed);
+      },
+      [...parts],
+    ),
   listConflicts: (placed) => placed.flatMap((entry) => findRoofConflicts(placed, entry)),
 };
 
@@ -78,11 +83,21 @@ function mergeFrontIntoWall(entry: PlacedInstance, parts: Part[]): Part[] {
   const frontOutline = frontToWall(front.outline);
   const frontBounds = boundsOf(frontOutline);
   // Framväggens nederkant ligger på bryggans överkant; en remsa över skarven gör dem till en bit.
-  const seam = [vec2(frontBounds.minX, frontBounds.minY - BRIDGE_OVERLAP_MM), vec2(frontBounds.maxX, frontBounds.minY - BRIDGE_OVERLAP_MM), vec2(frontBounds.maxX, frontBounds.minY + BRIDGE_OVERLAP_MM), vec2(frontBounds.minX, frontBounds.minY + BRIDGE_OVERLAP_MM)];
+  const seam = [
+    vec2(frontBounds.minX, frontBounds.minY - BRIDGE_OVERLAP_MM),
+    vec2(frontBounds.maxX, frontBounds.minY - BRIDGE_OVERLAP_MM),
+    vec2(frontBounds.maxX, frontBounds.minY + BRIDGE_OVERLAP_MM),
+    vec2(frontBounds.minX, frontBounds.minY + BRIDGE_OVERLAP_MM),
+  ];
   // Bryggan når in i väggen och remsan in i bryggan, så att varje steg ger en bit.
   const start: ShapeWithHoles = { outline: [...wall.outline], holes: wall.holes.map((hole) => [...hole]) };
   const merged = [onPart(wall, bridge), seam, frontOutline].reduce((shape, region) => addRegion(shape, region), start);
-  const joined: Part = { ...wall, outline: merged.outline, holes: [...merged.holes, ...front.holes.map(frontToWall)], mergedPartIds: [...(wall.mergedPartIds ?? []), front.id] };
+  const joined: Part = {
+    ...wall,
+    outline: merged.outline,
+    holes: [...merged.holes, ...front.holes.map(frontToWall)],
+    mergedPartIds: [...(wall.mergedPartIds ?? []), front.id],
+  };
   return parts.flatMap((part) => (part === front ? [] : part === wall ? [joined] : [part]));
 }
 

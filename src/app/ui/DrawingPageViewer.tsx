@@ -99,7 +99,13 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
         <span className="page-viewer-label" aria-live="polite">
           {label}
         </span>
-        <button type="button" className="secondary-button page-viewer-close" aria-label={uiStrings.close} title={uiStrings.close} onClick={() => dialogRef.current?.close()}>
+        <button
+          type="button"
+          className="secondary-button page-viewer-close"
+          aria-label={uiStrings.close}
+          title={uiStrings.close}
+          onClick={() => dialogRef.current?.close()}
+        >
           <X aria-hidden="true" size={20} />
         </button>
       </div>
@@ -112,14 +118,36 @@ export function DrawingPageViewer({ pages, pageIndex, onShowPage, onClose }: Dra
           swipeStart.current = undefined;
         }}
       >
-        <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.previousPage} title={uiStrings.previousPage} onClick={() => onShowPage(pageIndex - 1)} disabled={!hasPrevious}>
+        <button
+          type="button"
+          className="page-viewer-step"
+          onMouseDown={keepFocusOnDialog}
+          aria-label={uiStrings.previousPage}
+          title={uiStrings.previousPage}
+          onClick={() => onShowPage(pageIndex - 1)}
+          disabled={!hasPrevious}
+        >
           <ChevronLeft aria-hidden="true" size={24} />
         </button>
         {/* Rutan som rullar går att nå med tangentbordet (WCAG), fast fokus annars står på modalen. */}
         <div ref={frameRef} className="page-viewer-frame" tabIndex={0}>
-          <img className="page-viewer-image" draggable={false} src={toSvgDataUrl(page)} alt={label} style={{ aspectRatio: readAspectRatio(page), width: `${zoom * 100}%` } as CSSProperties} />
+          <img
+            className="page-viewer-image"
+            draggable={false}
+            src={toSvgDataUrl(page)}
+            alt={label}
+            style={{ aspectRatio: readAspectRatio(page), width: `${zoom * 100}%` } as CSSProperties}
+          />
         </div>
-        <button type="button" className="page-viewer-step" onMouseDown={keepFocusOnDialog} aria-label={uiStrings.nextPage} title={uiStrings.nextPage} onClick={() => onShowPage(pageIndex + 1)} disabled={!hasNext}>
+        <button
+          type="button"
+          className="page-viewer-step"
+          onMouseDown={keepFocusOnDialog}
+          aria-label={uiStrings.nextPage}
+          title={uiStrings.nextPage}
+          onClick={() => onShowPage(pageIndex + 1)}
+          disabled={!hasNext}
+        >
           <ChevronRight aria-hidden="true" size={24} />
         </button>
       </div>
@@ -141,7 +169,6 @@ interface SwipeStart {
 function keepFocusOnDialog(event: MouseEvent) {
   event.preventDefault();
 }
-
 
 /** Sidans bredd delad med höjden ur SVG:ns viewBox, så att sidan får sin höjd innan bilden har laddats och rullningen inte hoppar. */
 function readAspectRatio(svg: string): number {

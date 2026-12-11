@@ -74,7 +74,6 @@ describe('tillbyggnad på långväggen', () => {
     const wall = partById(parts, 'S1/side-right');
     expect(boundsOf(wall.outline)).toEqual(boundsOf(partById(parts, 'S1/side-left').outline));
   });
-
 });
 
 describe('tillbyggnad på framgaveln', () => {

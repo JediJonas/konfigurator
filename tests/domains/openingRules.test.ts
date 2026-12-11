@@ -148,7 +148,11 @@ describe('förslag för fönster och dörrar', () => {
 
   it('lägger ett lika stort fönster ovanför det första när det inte ryms bredvid', () => {
     const wide = { width: 120, height: 20, sillHeight: 10, shape: 'rect', mullions: 'none', hasShutters: false };
-    const proposal = proposeChild(designWithExtensions(windowOn('side-right', wide)), gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.window' });
+    const proposal = proposeChild(designWithExtensions(windowOn('side-right', wide)), gingerbreadDomain, {
+      parentId: 'S1',
+      socketId: 'side-right',
+      objectTypeId: 'gb.window',
+    });
     expect(proposal.violations).toEqual([]);
     expect(proposal.instance.params).toMatchObject({ width: 120, height: 20 });
     // Minst 5 mm hel vägg mellan fönstren.
@@ -202,7 +206,14 @@ describe('förslag för fönster och dörrar', () => {
   it('låter inte väggen bli så smal att dörren inte ryms', () => {
     // Dörren är 70 mm bred och behöver 5 mm vägg på var sida.
     const design = designWithExtensions(doorOn('gable-front', { width: 70 }));
-    const range = findAllowedParamRange(design, gingerbreadDomain, { instanceId: 'S1', param: 'width', current: HOST_PARAMS.width, step: 5, min: 60, max: 400 });
+    const range = findAllowedParamRange(design, gingerbreadDomain, {
+      instanceId: 'S1',
+      param: 'width',
+      current: HOST_PARAMS.width,
+      step: 5,
+      min: 60,
+      max: 400,
+    });
     expect(range.min).toBe(80);
   });
 });

@@ -44,7 +44,9 @@ interface SectionSettingsProps {
  */
 export function SectionSettings(props: SectionSettingsProps) {
   const { entry, nested, violations, isRemovable, isOpen, onToggle, openPart, onTogglePart } = props;
-  const { setParam, selectedGroupSocket, selectGroupSocket } = useDesignStore(useShallow(({ setParam, selectedGroupSocket, selectGroupSocket }) => ({ setParam, selectedGroupSocket, selectGroupSocket })));
+  const { setParam, selectedGroupSocket, selectGroupSocket } = useDesignStore(
+    useShallow(({ setParam, selectedGroupSocket, selectGroupSocket }) => ({ setParam, selectedGroupSocket, selectGroupSocket })),
+  );
   const bodyId = useId();
   const knownRanges = useRuleRanges(entry, isOpen, isRemovable);
   const paramFields = useParamFieldsWithinRules(entry, knownRanges);

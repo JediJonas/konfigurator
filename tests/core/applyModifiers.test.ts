@@ -26,7 +26,10 @@ describe('påverkan som delar en del', () => {
   });
 
   it('ger bitar där den största behåller id:t när delen får delas', () => {
-    const result = applyModifiers([PLATE], [{ sourceInstanceId: 'K1', modifier: { kind: 'removeRegion', targetPartId: 'P', region: ACROSS, mayDivide: true } }]);
+    const result = applyModifiers(
+      [PLATE],
+      [{ sourceInstanceId: 'K1', modifier: { kind: 'removeRegion', targetPartId: 'P', region: ACROSS, mayDivide: true } }],
+    );
     expect(result.failedInstanceIds).toEqual([]);
     expect(result.parts.map((part) => part.id)).toEqual(['P', 'P~2']);
   });

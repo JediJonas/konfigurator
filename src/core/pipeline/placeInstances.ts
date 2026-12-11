@@ -42,7 +42,15 @@ export interface PlaceOptions {
 export function placeInstances(design: Design, domain: Domain, options: PlaceOptions = {}): PlacedInstance[] {
   const placed: PlacedInstance[] = [];
   const rootContext: BuildContext = { thickness: design.material.thickness };
-  placeInstance({ instance: design.root, parentMatrix: identityMatrix(), parentSockets: [], domain, context: rootContext, placed, isSkippingDetached: options.isSkippingDetached ?? false });
+  placeInstance({
+    instance: design.root,
+    parentMatrix: identityMatrix(),
+    parentSockets: [],
+    domain,
+    context: rootContext,
+    placed,
+    isSkippingDetached: options.isSkippingDetached ?? false,
+  });
   return placed;
 }
 
@@ -64,7 +72,11 @@ function placeInstance(step: PlaceStep): void {
   const params = parseParams(objectType, instance);
   if (step.isSkippingDetached && isDetached(instance, step.parentSockets)) return;
   const localSocket = findParentSocket(instance, step.parentSockets);
-  const context: BuildContext = { thickness: instance.thickness ?? step.context.thickness, socket: localSocket, attachment: localSocket ? instance.attachment : undefined };
+  const context: BuildContext = {
+    thickness: instance.thickness ?? step.context.thickness,
+    socket: localSocket,
+    attachment: localSocket ? instance.attachment : undefined,
+  };
   const matrix = multiplyMatrices(step.parentMatrix, placementMatrix(instance, localSocket, objectType.mountMatrix?.(params, context)));
   const localSockets = objectType.sockets(instance, params, context);
   step.placed.push({

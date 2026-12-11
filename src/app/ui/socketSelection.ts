@@ -20,7 +20,13 @@ export function findSocketOwnedBy(placed: readonly PlacedInstance[], partId: str
  */
 export function findGroupSocketOwning(placed: readonly PlacedInstance[], part: Part): SocketRef | undefined {
   const entry = placed.find((candidate) => candidate.instance.id === part.sourceInstanceId);
-  const socket = entry?.sockets.find((candidate) => candidate.paramGroupKey !== undefined && candidate.paramGroupKey === part.paramGroupKey && candidate.ownerPartId !== undefined && isPieceOf(part, candidate.ownerPartId));
+  const socket = entry?.sockets.find(
+    (candidate) =>
+      candidate.paramGroupKey !== undefined &&
+      candidate.paramGroupKey === part.paramGroupKey &&
+      candidate.ownerPartId !== undefined &&
+      isPieceOf(part, candidate.ownerPartId),
+  );
   return entry && socket ? { instanceId: entry.instance.id, socketId: socket.id } : undefined;
 }
 

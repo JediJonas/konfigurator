@@ -32,10 +32,13 @@ export function prepareChild(design: Design, domain: Domain, request: ChildReque
   const proposal = proposeChild(design, domain, request, resolveLabel);
   if (proposal.violations.length > 0) return { blockingMessage: proposal.blockingMessage };
   const startingChildren = findObjectType(domain, request.objectTypeId).startsWith ?? [];
-  const withStarting = startingChildren.reduce((current, starting) => {
-    const child = proposeChild(current, domain, { parentId: proposal.instance.id, socketId: starting.socketId, objectTypeId: starting.objectTypeId });
-    return child.violations.length > 0 ? current : addProposedInstance(current, proposal.instance.id, child.instance);
-  }, addProposedInstance(design, request.parentId, proposal.instance));
+  const withStarting = startingChildren.reduce(
+    (current, starting) => {
+      const child = proposeChild(current, domain, { parentId: proposal.instance.id, socketId: starting.socketId, objectTypeId: starting.objectTypeId });
+      return child.violations.length > 0 ? current : addProposedInstance(current, proposal.instance.id, child.instance);
+    },
+    addProposedInstance(design, request.parentId, proposal.instance),
+  );
   return { instance: findInstance(withStarting.root, proposal.instance.id) };
 }
 
@@ -43,4 +46,3 @@ export function prepareChild(design: Design, domain: Domain, request: ChildReque
 export function addProposedInstance(design: Design, parentId: string, instance: Instance): Design {
   return { ...design, root: addChildInstance(design.root, parentId, instance) };
 }
-

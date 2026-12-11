@@ -20,5 +20,11 @@ export function migrateDesign(stored: unknown): Design {
 function isDesignLike(value: unknown): value is Design {
   if (typeof value !== 'object' || value === null) return false;
   const candidate = value as Partial<Design>;
-  return typeof candidate.version === 'number' && typeof candidate.domain === 'string' && typeof candidate.root === 'object' && candidate.root !== null && typeof candidate.material === 'object';
+  return (
+    typeof candidate.version === 'number' &&
+    typeof candidate.domain === 'string' &&
+    typeof candidate.root === 'object' &&
+    candidate.root !== null &&
+    typeof candidate.material === 'object'
+  );
 }

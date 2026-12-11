@@ -142,4 +142,3 @@ function scale(vector: Vec3, factor: number): Vec3 {
 function normalize(vector: Vec3): Vec3 {
   return scale(vector, 1 / length3(vector));
 }
-

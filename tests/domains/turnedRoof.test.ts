@@ -33,7 +33,12 @@ describe('vridet tak', () => {
     const { parts, violations } = evaluateDesign(design, gingerbreadDomain, (key) => key);
     expect(violations).toEqual([]);
     for (const part of parts) expect(signedArea(part.outline)).toBeGreaterThan(0);
-    const roofTop = Math.max(...parts.filter(isRoofPart).flatMap(allCorners).map((corner) => corner.y));
+    const roofTop = Math.max(
+      ...parts
+        .filter(isRoofPart)
+        .flatMap(allCorners)
+        .map((corner) => corner.y),
+    );
     for (const wall of parts.filter((part) => !isRoofPart(part))) expect(extent(parts, wall.id, 'y').max).toBeLessThan(roofTop);
   });
 
@@ -89,10 +94,12 @@ describe('vridet tak på tillbyggnad', () => {
   it('sadeltak har nocken längs värdens vägg', () => {
     const design = designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, isRoofTurned: true }));
     const parts = buildParts(design, gingerbreadDomain);
-    expect(parts.filter((part) => part.sourceInstanceId === 'S2' && isRoofPart(part)).map((part) => part.id).sort()).toEqual([
-      'S2/roof-back',
-      'S2/roof-front',
-    ]);
+    expect(
+      parts
+        .filter((part) => part.sourceInstanceId === 'S2' && isRoofPart(part))
+        .map((part) => part.id)
+        .sort(),
+    ).toEqual(['S2/roof-back', 'S2/roof-front']);
   });
 
   it('vinkelrännan fungerar mot ett vridet tak på värden', () => {

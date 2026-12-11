@@ -24,7 +24,11 @@ const TURNED_SIDES: Record<string, string> = { right: 'front', front: 'left', le
  * slutar taket med ovansidans kant mot värdens vägg, annars förlängs det in över värden så att
  * vinkelrännan kan klippa det som vanligt.
  */
-export function buildTurnedLayout(params: SectionParams, context: RoofContext, buildUnturned: (params: SectionParams, context: RoofContext) => RoofLayout): RoofLayout {
+export function buildTurnedLayout(
+  params: SectionParams,
+  context: RoofContext,
+  buildUnturned: (params: SectionParams, context: RoofContext) => RoofLayout,
+): RoofLayout {
   const swapped = { ...params, width: params.depth, depth: params.width };
   const unturned = buildUnturned(swapped, { ...context, isExtension: false, reachesIntoHost: false });
   const faces = unturned.faces.map(turnFace);

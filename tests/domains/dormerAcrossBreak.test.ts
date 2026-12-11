@@ -85,7 +85,9 @@ describe('takkupa över mansardtakets brytlinje', () => {
           expect(corners.every((corner) => Math.max(heightAbove(lower, corner), heightAbove(upper, corner)) > -0.01)).toBe(true);
         }
         // Sidoväggens underkant följer det övre takfallet bortom brytlinjen.
-        const onUpper = worldCorners(partById(parts, 'K1/side-right'), true).filter((corner) => Math.abs(heightAbove(upper, corner)) < 0.01 && heightAbove(lower, corner) < -0.01);
+        const onUpper = worldCorners(partById(parts, 'K1/side-right'), true).filter(
+          (corner) => Math.abs(heightAbove(upper, corner)) < 0.01 && heightAbove(lower, corner) < -0.01,
+        );
         expect(onUpper.length).toBeGreaterThan(0);
       });
     });

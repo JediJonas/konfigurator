@@ -13,7 +13,11 @@ import { windowOn } from '../domains/openingFixtures';
 const translate = (key: string) => gingerbreadDomain.strings[key] ?? key;
 
 describe('delarnas namn på ritningen', () => {
-  const design = designWithExtensions(windowOn('side-left', { hasShutters: true }, 0, 'S1:F1'), dormerOn('roof-right', {}, 0, 'S1:K1'), chimneyOn('roof-left', {}, 0, 'S1:SK1'));
+  const design = designWithExtensions(
+    windowOn('side-left', { hasShutters: true }, 0, 'S1:F1'),
+    dormerOn('roof-right', {}, 0, 'S1:K1'),
+    chimneyOn('roof-left', {}, 0, 'S1:SK1'),
+  );
   const evaluation = evaluateDesign(design, gingerbreadDomain, translate);
   const paths = listPartPaths(evaluation.parts, evaluation.placed, translate);
 
@@ -57,18 +61,44 @@ describe('delarnas nummer', () => {
 
 describe('ett namn för delar med samma form', () => {
   it('slår ihop väggar som bara skiljer sig i numret', () => {
-    expect(combinePartPaths([['Sektion 1', 'Vägg 3'], ['Sektion 1', 'Vägg 1']])).toBe('Sektion 1 › Vägg 1 och 3');
-    expect(combinePartPaths([['Sektion 1', 'Tak sida 1'], ['Sektion 1', 'Tak sida 2']])).toBe('Sektion 1 › Tak sida 1 och 2');
+    expect(
+      combinePartPaths([
+        ['Sektion 1', 'Vägg 3'],
+        ['Sektion 1', 'Vägg 1'],
+      ]),
+    ).toBe('Sektion 1 › Vägg 1 och 3');
+    expect(
+      combinePartPaths([
+        ['Sektion 1', 'Tak sida 1'],
+        ['Sektion 1', 'Tak sida 2'],
+      ]),
+    ).toBe('Sektion 1 › Tak sida 1 och 2');
   });
 
   it('skriver samma namn en gång', () => {
-    expect(combinePartPaths([['Sektion 1', 'Fönster 1', 'Fönsterlucka'], ['Sektion 1', 'Fönster 1', 'Fönsterlucka']])).toBe('Sektion 1 › Fönster 1 › Fönsterlucka');
+    expect(
+      combinePartPaths([
+        ['Sektion 1', 'Fönster 1', 'Fönsterlucka'],
+        ['Sektion 1', 'Fönster 1', 'Fönsterlucka'],
+      ]),
+    ).toBe('Sektion 1 › Fönster 1 › Fönsterlucka');
   });
 
   it('slår ihop likadana delar på flera objekt', () => {
-    const towers = [['Sektion 2', 'Vägg 1'], ['Sektion 2', 'Vägg 3'], ['Sektion 3', 'Vägg 1'], ['Sektion 3', 'Vägg 3']];
+    const towers = [
+      ['Sektion 2', 'Vägg 1'],
+      ['Sektion 2', 'Vägg 3'],
+      ['Sektion 3', 'Vägg 1'],
+      ['Sektion 3', 'Vägg 3'],
+    ];
     expect(combinePartPaths(towers)).toBe('Sektion 2 och 3 › Vägg 1 och 3');
-    expect(combinePartPaths([['Sektion 1', 'Vägg 1'], ['Sektion 2', 'Vägg 3'], ['Sektion 4', 'Vägg 3']])).toBe('Sektion 1 › Vägg 1; Sektion 2 och 4 › Vägg 3');
+    expect(
+      combinePartPaths([
+        ['Sektion 1', 'Vägg 1'],
+        ['Sektion 2', 'Vägg 3'],
+        ['Sektion 4', 'Vägg 3'],
+      ]),
+    ).toBe('Sektion 1 › Vägg 1; Sektion 2 och 4 › Vägg 3');
   });
 });
 

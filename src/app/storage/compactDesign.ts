@@ -7,10 +7,27 @@ import { packCameraView, readCameraView } from '../state/cameraView';
  * Ett objekt som en kort lista: id, typ, fält, kopplingspunkt, u, v, vridning
  * och barn. Värden som är tomma eller noll i slutet tas bort.
  */
-type PackedInstance = [id: string, type: string, params?: Record<string, unknown> | 0, socketId?: string | 0, u?: number, v?: number, rotationDegrees?: number, children?: PackedInstance[]];
+type PackedInstance = [
+  id: string,
+  type: string,
+  params?: Record<string, unknown> | 0,
+  socketId?: string | 0,
+  u?: number,
+  v?: number,
+  rotationDegrees?: number,
+  children?: PackedInstance[],
+];
 
 /** En design som en kort lista: schemaversion, domänversion, material, tjocklek, roten, husets namn (0 utan namn) och kamerans vinkel. */
-export type PackedDesign = [version: number, domainVersion: number, materialId: string, thickness: number, root: PackedInstance, name?: string | 0, view?: number[]];
+export type PackedDesign = [
+  version: number,
+  domainVersion: number,
+  materialId: string,
+  thickness: number,
+  root: PackedInstance,
+  name?: string | 0,
+  view?: number[],
+];
 
 /**
  * Packar designen så kort som möjligt för en länk: fält med standardvärdet

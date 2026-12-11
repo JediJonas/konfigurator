@@ -62,7 +62,10 @@ function findFailingInstances(rule: Rule, entries: PlacedInstance[], design: Des
     case 'withinSocketBounds':
       return entries.filter((entry) => entry.socket && !isWithinSocket(entry, entry.socket)).map((entry) => entry.instance.id);
     case 'noOverlap':
-      return findOverlapping(entries, design.placed.filter((entry) => entry.instance.type === rule.objectType || rule.againstObjectTypes?.includes(entry.instance.type)));
+      return findOverlapping(
+        entries,
+        design.placed.filter((entry) => entry.instance.type === rule.objectType || rule.againstObjectTypes?.includes(entry.instance.type)),
+      );
     case 'paramLimit':
       return entries.filter((entry) => exceedsLimit(rule, entry)).map((entry) => entry.instance.id);
     case 'allowedParamValues':
@@ -107,7 +110,10 @@ export function silhouetteInSocket(entry: PlacedInstance, socket: Socket): Vec2[
 /** Objektets topp i kopplingspunktens plan, som konvext hölje. Tom när objekttypen inte anger någon topp. */
 export function topSilhouetteInSocket(entry: PlacedInstance, socket: Socket): Vec2[] {
   const outline = entry.objectType.socketTopOutline?.(entry.params, entry.context) ?? [];
-  return projectHull(outline.map((point) => transformPoint(entry.matrix, point)), socket);
+  return projectHull(
+    outline.map((point) => transformPoint(entry.matrix, point)),
+    socket,
+  );
 }
 
 function projectHull(worldPoints: readonly Vec3[], socket: Socket): Vec2[] {

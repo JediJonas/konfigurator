@@ -5,7 +5,11 @@ import { openWall } from './panelSections';
 test('numrerar om sektionerna när en tas bort', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  for (const [wall, added] of [['Vägg 1', '2'], ['Vägg 2', '3'], ['Vägg 4', '4']] as const) {
+  for (const [wall, added] of [
+    ['Vägg 1', '2'],
+    ['Vägg 2', '3'],
+    ['Vägg 4', '4'],
+  ] as const) {
     await openSection(page, '1');
     await openWall(page, wall);
     await page.getByRole('button', { name: 'Lägg till sektion' }).click();
@@ -30,4 +34,3 @@ async function openSection(page: Page, id: string) {
   const section = sectionButton(page, id);
   if ((await section.getAttribute('aria-expanded')) !== 'true') await section.click();
 }
-

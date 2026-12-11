@@ -105,7 +105,11 @@ function eaveDistanceBelowRidge(upSlope: Mm, belowRidge: Mm): Mm {
 function listWallCandidates(inherited: Record<string, unknown>): Record<string, unknown>[] {
   const candidates = PROPOSED_SIZES_MM.map((size) => ({ eaveDistance: 0, width: size, depth: size, height: PROPOSED_HEIGHT_MM }));
   if (Object.keys(inherited).length === 0) return candidates;
-  return [{ ...candidates[0], ...inherited, eaveDistance: 0 }, ...listShrunkInherited(inherited).map((candidate) => ({ ...candidate, eaveDistance: 0 })), ...candidates];
+  return [
+    { ...candidates[0], ...inherited, eaveDistance: 0 },
+    ...listShrunkInherited(inherited).map((candidate) => ({ ...candidate, eaveDistance: 0 })),
+    ...candidates,
+  ];
 }
 
 /** Den ärvda skorstenen med smalare och grundare form i steg, och samma höjd och avstånd, innan förslagen från takfallet prövas. */

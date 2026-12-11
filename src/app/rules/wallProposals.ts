@@ -51,7 +51,12 @@ export function computeWallProposals(request: WallProposalRequest, domain: Domai
   const states =
     entry && wall
       ? listWallObjectTypes(domain, entry, wall).map((objectType) => {
-          const prepared = prepareChild(request.design, domain, { parentId: request.parentId, socketId: request.socketId, objectTypeId: objectType.id }, resolveLabel);
+          const prepared = prepareChild(
+            request.design,
+            domain,
+            { parentId: request.parentId, socketId: request.socketId, objectTypeId: objectType.id },
+            resolveLabel,
+          );
           return { objectTypeId: objectType.id, canAdd: prepared.instance !== undefined, ...prepared };
         })
       : [];

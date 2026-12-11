@@ -64,7 +64,9 @@ describe('tillbyggnad vars väggar går upp över värdens vägg (ägarens önsk
 
   it('har tillbyggnadens tak rakt intill väggen utan hack när urtaget sitter i husets tak (ägarens önskan)', () => {
     const flush = { ...ABOVE_HOST_WALL, roofPitch: 45, eaveOverhang: 0, gableOverhang: 0 };
-    const roof = worldCorners(buildParts(designWithExtensions(extension('side-right', flush)), gingerbreadDomain).find((part) => part.id === 'S2/roof-right') as Part);
+    const roof = worldCorners(
+      buildParts(designWithExtensions(extension('side-right', flush)), gingerbreadDomain).find((part) => part.id === 'S2/roof-right') as Part,
+    );
     const hostWallX = HOST_PARAMS.width / 2;
     // Rakt vid väggen och sedan snett upp: inget hörn strax utanför väggen.
     expect(roof.filter((corner) => corner.x > hostWallX + 0.5 && corner.x < hostWallX + 10)).toEqual([]);

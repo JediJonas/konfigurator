@@ -15,7 +15,12 @@ export interface OpenInstanceIdChange {
  * rubrik byter man till det. Byter objekten id, t.ex. när numren flyttas ner
  * efter en borttagning, står samma objekt öppet (`idChange`).
  */
-export function useOpenInstance(instanceIds: string[], focus: PanelFocus | undefined, idChange: OpenInstanceIdChange | undefined, startingOpenId: string | undefined) {
+export function useOpenInstance(
+  instanceIds: string[],
+  focus: PanelFocus | undefined,
+  idChange: OpenInstanceIdChange | undefined,
+  startingOpenId: string | undefined,
+) {
   const focusedId = focus?.instanceId;
   const focusKey = focus?.key;
   const idsKey = instanceIds.join(' ');

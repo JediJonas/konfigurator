@@ -172,7 +172,15 @@ export function RemoveButton({ instance }: { instance: Instance }) {
 }
 
 function offsetField(range: OffsetRange) {
-  return { kind: 'number', key: 'u', meta: { labelKey: 'u', unit: 'mm', step: SNAP_STEP_MM }, min: range.min, max: range.max, gaps: range.gaps, defaultValue: 0 } as const;
+  return {
+    kind: 'number',
+    key: 'u',
+    meta: { labelKey: 'u', unit: 'mm', step: SNAP_STEP_MM },
+    min: range.min,
+    max: range.max,
+    gaps: range.gaps,
+    defaultValue: 0,
+  } as const;
 }
 
 /**

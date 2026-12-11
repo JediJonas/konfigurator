@@ -32,7 +32,11 @@ export function describeVerandaSurface(params: VerandaParams, context: BuildCont
     ...[...underside].reverse().map((point) => vec2(point.x, point.y + slabHeight + CLEARANCE_MM)),
   ];
   const foot = (sign: 1 | -1) => toBack(box(sign * inner, sign * half, 0, context.thickness));
-  const side = (sign: 1 | -1): SurfaceArea => ({ targetPartId, solidRegion: foot(sign), coveredRegion: toBack(box(sign * (inner - CLEARANCE_MM), sign * (half + CLEARANCE_MM), 0, top)) });
+  const side = (sign: 1 | -1): SurfaceArea => ({
+    targetPartId,
+    solidRegion: foot(sign),
+    coveredRegion: toBack(box(sign * (inner - CLEARANCE_MM), sign * (half + CLEARANCE_MM), 0, top)),
+  });
   // Taket behöver ingen egen hel vägg; sidans fot räknas igen, eftersom varje yta har en.
   return [side(1), side(-1), { targetPartId, solidRegion: foot(1), coveredRegion: toBack(roofBand) }];
 }

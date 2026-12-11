@@ -57,14 +57,24 @@ export function SavedHouses({ onOpened, onSaved }: { onOpened?: () => void; onSa
     <div className="saved-houses-content">
       {store ? (
         <>
-          <SaveHouseForm store={store} houses={houses} onSaved={() => {
+          <SaveHouseForm
+            store={store}
+            houses={houses}
+            onSaved={() => {
               void reload();
               onSaved?.();
-            }} />
+            }}
+          />
           {houses.length > 0 ? (
             <ul className="saved-houses" aria-label={uiStrings.savedHouseList}>
               {houses.map((house) => (
-                <SavedHouseItem key={house.id} house={house} onOpen={() => void handleOpen(house)} onRename={(name) => handleRename(house, name)} onRemove={() => void handleRemove(house)} />
+                <SavedHouseItem
+                  key={house.id}
+                  house={house}
+                  onOpen={() => void handleOpen(house)}
+                  onRename={(name) => handleRename(house, name)}
+                  onRemove={() => void handleRemove(house)}
+                />
               ))}
             </ul>
           ) : (
@@ -76,7 +86,7 @@ export function SavedHouses({ onOpened, onSaved }: { onOpened?: () => void; onSa
         </>
       ) : (
         <p className="field-hint">{uiStrings.saveFailed}</p>
-        )}
+      )}
     </div>
   );
 }

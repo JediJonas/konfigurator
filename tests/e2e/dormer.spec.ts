@@ -52,4 +52,3 @@ test('lägger en takkupa på taket och visar den under Tak', async ({ page }) =>
   await page.getByRole('button', { name: 'Ja, ta bort takkupa 1' }).click();
   await expect(page.getByRole('heading', { name: 'Takkupa 1' })).toHaveCount(0);
 });
-

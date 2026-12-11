@@ -172,7 +172,10 @@ function describeIdChange(current: Design, next: Design): InstanceIdChange | und
  */
 function keepSelections(state: DesignState, design: Design, change: InstanceIdChange | undefined): DesignStateUpdate {
   const isKept = (instanceId: string | undefined) =>
-    instanceId !== undefined && !change?.renames.has(instanceId) && !change?.removedIds.includes(instanceId) && findInstance(design.root, instanceId) !== undefined;
+    instanceId !== undefined &&
+    !change?.renames.has(instanceId) &&
+    !change?.removedIds.includes(instanceId) &&
+    findInstance(design.root, instanceId) !== undefined;
   return {
     instanceIdChange: change,
     selectedSocket: isKept(state.selectedSocket?.instanceId) ? state.selectedSocket : undefined,
@@ -213,8 +216,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   history: EMPTY_HISTORY,
   setParam: (instanceId, key, value) =>
     set((state) => changeDesign(state, setParamWithinRules(state.design, activeDomain, { instanceId, key, value }), `param:${instanceId}:${key}`)),
-  setThickness: (thickness) =>
-    set((state) => changeDesign(state, { ...state.design, material: { ...state.design.material, thickness } }, 'thickness')),
+  setThickness: (thickness) => set((state) => changeDesign(state, { ...state.design, material: { ...state.design.material, thickness } }, 'thickness')),
   setPaper: (paper) => set({ paper }),
   isOpenInstanceHighlighted: true,
   selectSocket: (socket) =>
@@ -237,7 +239,9 @@ export const useDesignStore = create<DesignState>((set, get) => ({
     set((state) =>
       changeDesign(
         state,
-        prepared?.basedOn === state.design ? addProposedInstance(state.design, request.parentId, prepared.instance) : addProposedChild(state.design, activeDomain, request),
+        prepared?.basedOn === state.design
+          ? addProposedInstance(state.design, request.parentId, prepared.instance)
+          : addProposedChild(state.design, activeDomain, request),
       ),
     ),
   removeChild: (instanceId) => set((state) => removeFromDesign(state, instanceId)),
@@ -268,10 +272,24 @@ export const useDesignStore = create<DesignState>((set, get) => ({
     })),
   viewRequest: { count: 0 },
   openDesign: (design, houseName, view, isGliding) =>
-    set((state) => ({ ...changeDesign(state, design), houseName, viewRequest: { count: state.viewRequest.count + 1, view, ...(isGliding ? { isGliding } : {}) }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
+    set((state) => ({
+      ...changeDesign(state, design),
+      houseName,
+      viewRequest: { count: state.viewRequest.count + 1, view, ...(isGliding ? { isGliding } : {}) },
+      selectedSocket: undefined,
+      focusedInstance: undefined,
+      selectedGroupSocket: undefined,
+    })),
   setHouseName: (houseName) => set({ houseName }),
   resetDesign: () =>
-    set((state) => ({ ...changeDesign(state, createStartDesign()), houseName: undefined, viewRequest: { count: state.viewRequest.count + 1, isFromStart: true }, selectedSocket: undefined, focusedInstance: undefined, selectedGroupSocket: undefined })),
+    set((state) => ({
+      ...changeDesign(state, createStartDesign()),
+      houseName: undefined,
+      viewRequest: { count: state.viewRequest.count + 1, isFromStart: true },
+      selectedSocket: undefined,
+      focusedInstance: undefined,
+      selectedGroupSocket: undefined,
+    })),
   undo: () => set((state) => showDesignFromHistory(state, undoChange(state.history, state.design))),
   redo: () => set((state) => showDesignFromHistory(state, redoChange(state.history, state.design))),
 }));

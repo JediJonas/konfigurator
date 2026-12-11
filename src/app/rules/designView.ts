@@ -36,7 +36,10 @@ export function computeDesignView(request: DesignViewRequest, domain: Domain, re
     const { parts, violations } = evaluateDesign(request.design, domain, resolveLabel);
     const { edgeBead } = request;
     const bead = edgeBead
-      ? buildBeadGeometry(listOuterEdges(parts, { mergeDistance: edgeBead.mergeDistance, holeMargin: edgeBead.radius, cornerRadius: edgeBead.cornerRadius }), edgeBead.radius)
+      ? buildBeadGeometry(
+          listOuterEdges(parts, { mergeDistance: edgeBead.mergeDistance, holeMargin: edgeBead.radius, cornerRadius: edgeBead.cornerRadius }),
+          edgeBead.radius,
+        )
       : undefined;
     return { requestId: request.id, parts, violations, bead };
   } catch (error) {

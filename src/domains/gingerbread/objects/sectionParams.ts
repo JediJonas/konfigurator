@@ -65,7 +65,12 @@ export const sectionParams = z.object({
     .boolean()
     .default(false)
     .meta({ labelKey: 'param.isRoofTurned', visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
-  roofPitch: z.number().min(10).max(60).default(STANDARD_ROOF_PITCH_DEGREES).meta({ labelKey: 'param.roofPitch', unit: '°', step: 1, visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
+  roofPitch: z
+    .number()
+    .min(10)
+    .max(60)
+    .default(STANDARD_ROOF_PITCH_DEGREES)
+    .meta({ labelKey: 'param.roofPitch', unit: '°', step: 1, visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
   mansardLowerPitch: z
     .number()
     .min(50)
@@ -78,8 +83,18 @@ export const sectionParams = z.object({
     .max(150)
     .default(40)
     .meta({ labelKey: 'param.mansardBreakHeight', hintKey: 'hint.mansardBreakHeight', unit: 'mm', step: 5, visibleWhen: { roof: ['mansard'] }, ...roofField }),
-  spirePitch: z.number().min(45).max(80).default(STANDARD_SPIRE_PITCH_DEGREES).meta({ labelKey: 'param.spirePitch', unit: '°', step: 1, visibleWhen: { roof: SPIRES }, ...roofField }),
-  rimHeight: z.number().min(5).max(40).default(15).meta({ labelKey: 'param.rimHeight', unit: 'mm', step: 1, visibleWhen: { roof: ['flat'] }, ...roofField }),
+  spirePitch: z
+    .number()
+    .min(45)
+    .max(80)
+    .default(STANDARD_SPIRE_PITCH_DEGREES)
+    .meta({ labelKey: 'param.spirePitch', unit: '°', step: 1, visibleWhen: { roof: SPIRES }, ...roofField }),
+  rimHeight: z
+    .number()
+    .min(5)
+    .max(40)
+    .default(15)
+    .meta({ labelKey: 'param.rimHeight', unit: 'mm', step: 1, visibleWhen: { roof: ['flat'] }, ...roofField }),
   eaveOverhang: z
     .number()
     .min(0)

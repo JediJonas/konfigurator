@@ -8,14 +8,20 @@ const TOLERANCE_MM = 0.05;
 /** En liggande platta 10 × 10 mm och 1 mm tjock, med undersidan på höjden `y`. */
 function flatSlab(x: number, y: number, z: number) {
   const bottom: Vec3[] = [vec3(x, y, z), vec3(x + 10, y, z), vec3(x + 10, y, z + 10), vec3(x, y, z + 10)];
-  return slabFromFaces(bottom, bottom.map((point) => vec3(point.x, point.y + 1, point.z)));
+  return slabFromFaces(
+    bottom,
+    bottom.map((point) => vec3(point.x, point.y + 1, point.z)),
+  );
 }
 
 /** En platta som lutar 45° längs x. */
 function tiltedSlab(y: number) {
   const bottom: Vec3[] = [vec3(0, y, 0), vec3(0, y, 10), vec3(10, y + 10, 10), vec3(10, y + 10, 0)];
   const lift = Math.SQRT1_2;
-  return slabFromFaces(bottom, bottom.map((point) => vec3(point.x - lift, point.y + lift, point.z)));
+  return slabFromFaces(
+    bottom,
+    bottom.map((point) => vec3(point.x - lift, point.y + lift, point.z)),
+  );
 }
 
 describe('plattor som går in i varandra', () => {

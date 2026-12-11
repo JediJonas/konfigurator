@@ -51,7 +51,9 @@ export function createAutosave(store: ProjectStore, now: () => Date = () => new 
     // Går det inte att spara, t.ex. i privat läge, fortsätter appen utan.
     if (house) {
       const { design, name, view } = house;
-      void store.save({ id: OPEN_PROJECT_ID, name, domain: design.domain, updatedAt: now().toISOString(), design, ...(view ? { view } : {}) }).catch(() => undefined);
+      void store
+        .save({ id: OPEN_PROJECT_ID, name, domain: design.domain, updatedAt: now().toISOString(), design, ...(view ? { view } : {}) })
+        .catch(() => undefined);
     }
   };
   return {

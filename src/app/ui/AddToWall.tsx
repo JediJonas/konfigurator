@@ -55,9 +55,15 @@ export function AddButtons({ entry, wall, placeLabel }: AddToWallProps) {
               type="button"
               className="secondary-button add-button"
               aria-disabled={canAdd ? undefined : true}
-              aria-label={placeLabel ? uiStrings.addObjectAt(addLabel(objectType.id, objectType.labelKey), placeLabel) : addLabel(objectType.id, objectType.labelKey)}
+              aria-label={
+                placeLabel ? uiStrings.addObjectAt(addLabel(objectType.id, objectType.labelKey), placeLabel) : addLabel(objectType.id, objectType.labelKey)
+              }
               aria-describedby={canAdd ? undefined : tipId}
-              onClick={() => (canAdd ? addPrepared({ parentId: instanceId, socketId: wall.id, objectTypeId: objectType.id }) : setShownTipId(isTipShown ? undefined : objectType.id))}
+              onClick={() =>
+                canAdd
+                  ? addPrepared({ parentId: instanceId, socketId: wall.id, objectTypeId: objectType.id })
+                  : setShownTipId(isTipShown ? undefined : objectType.id)
+              }
               onBlur={() => isTipShown && setShownTipId(undefined)}
             >
               <Plus aria-hidden="true" size={18} />
@@ -65,7 +71,8 @@ export function AddButtons({ entry, wall, placeLabel }: AddToWallProps) {
             </button>
             {canAdd ? null : (
               <span role="tooltip" id={tipId} className="button-tip" data-shown={isTipShown}>
-                {placeLabel ? uiStrings.objectAt(translate(objectType.labelKey), placeLabel) : translate(objectType.labelKey)}: {blockingMessage ?? noRoomMessage(wall, objectType.id)}
+                {placeLabel ? uiStrings.objectAt(translate(objectType.labelKey), placeLabel) : translate(objectType.labelKey)}:{' '}
+                {blockingMessage ?? noRoomMessage(wall, objectType.id)}
               </span>
             )}
           </span>

@@ -46,7 +46,14 @@ export function ToolbarActions() {
 
   return (
     <div className="toolbar-actions" ref={areaRef}>
-      <button ref={housesButtonRef} type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'houses'} aria-controls={open === 'houses' ? housesId : undefined} onClick={() => toggle('houses')}>
+      <button
+        ref={housesButtonRef}
+        type="button"
+        className="toolbar-button toolbar-button-outlined toolbar-wide"
+        aria-expanded={open === 'houses'}
+        aria-controls={open === 'houses' ? housesId : undefined}
+        onClick={() => toggle('houses')}
+      >
         <House aria-hidden="true" size={18} />
         {uiStrings.savedHouses}
       </button>
@@ -54,11 +61,26 @@ export function ToolbarActions() {
         <Link aria-hidden="true" size={18} />
         {uiStrings.shareLink}
       </button>
-      <button ref={settingsButtonRef} type="button" className="toolbar-button toolbar-button-outlined toolbar-wide" aria-expanded={open === 'settings'} aria-controls={open === 'settings' ? settingsId : undefined} onClick={() => toggle('settings')}>
+      <button
+        ref={settingsButtonRef}
+        type="button"
+        className="toolbar-button toolbar-button-outlined toolbar-wide"
+        aria-expanded={open === 'settings'}
+        aria-controls={open === 'settings' ? settingsId : undefined}
+        onClick={() => toggle('settings')}
+      >
         <SlidersHorizontal aria-hidden="true" size={18} />
         {uiStrings.settings}
       </button>
-      <button ref={menuButtonRef} type="button" className="toolbar-button toolbar-narrow" aria-label={uiStrings.moreMenu} aria-expanded={open === 'menu'} aria-controls={open === 'menu' ? menuId : undefined} onClick={() => toggle('menu')}>
+      <button
+        ref={menuButtonRef}
+        type="button"
+        className="toolbar-button toolbar-narrow"
+        aria-label={uiStrings.moreMenu}
+        aria-expanded={open === 'menu'}
+        aria-controls={open === 'menu' ? menuId : undefined}
+        onClick={() => toggle('menu')}
+      >
         <Ellipsis aria-hidden="true" size={20} />
       </button>
       {open === 'houses' ? (

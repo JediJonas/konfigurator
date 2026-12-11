@@ -17,7 +17,8 @@ export function frameV(frame: Frame3): Vec3 {
 /** Flyttar en kopplingspunkts koordinatsystem med en placering, t.ex. från ägarens koordinater till världen. */
 export function transformFrame(matrix: Matrix4, frame: Frame3): Frame3 {
   const origin = transformPoint(matrix, frame.origin);
-  const along = (direction: Vec3) => subtract3(transformPoint(matrix, { x: frame.origin.x + direction.x, y: frame.origin.y + direction.y, z: frame.origin.z + direction.z }), origin);
+  const along = (direction: Vec3) =>
+    subtract3(transformPoint(matrix, { x: frame.origin.x + direction.x, y: frame.origin.y + direction.y, z: frame.origin.z + direction.z }), origin);
   return { origin, u: along(frame.u), normal: along(frame.normal) };
 }
 

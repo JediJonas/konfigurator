@@ -20,7 +20,12 @@ describe('takkupor under Tak i panelen', () => {
 
   it('visar takfallen under takets grupp och inte som väggar', () => {
     if (!house) throw new Error('S1 saknas');
-    expect(listPanelWalls(house.entry, house.nested).map((wall) => wall.socket.labelKey)).toEqual(['socket.wall1', 'socket.wall2', 'socket.wall3', 'socket.wall4']);
+    expect(listPanelWalls(house.entry, house.nested).map((wall) => wall.socket.labelKey)).toEqual([
+      'socket.wall1',
+      'socket.wall2',
+      'socket.wall3',
+      'socket.wall4',
+    ]);
     const group = listGroupSockets(house.entry, house.nested, 'group.roof');
     expect(group.sockets.map((socket) => socket.labelKey)).toEqual(['socket.roofFace1', 'socket.roofFace2']);
     expect(group.nested.map((child) => child.instance.id)).toEqual(['K1']);

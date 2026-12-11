@@ -39,7 +39,22 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMode = false, drawing, onShowBuild = () => undefined }: SettingsPanelProps) {
-  const { design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } = useDesignStore(useShallow(({ design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange }) => ({ design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange })));
+  const { design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange } =
+    useDesignStore(
+      useShallow(
+        ({ design, paper, selectSocket, selectedSocket, selectedGroupSocket, focusedInstance, focusInstance, setOpenInstanceId, instanceIdChange }) => ({
+          design,
+          paper,
+          selectSocket,
+          selectedSocket,
+          selectedGroupSocket,
+          focusedInstance,
+          focusInstance,
+          setOpenInstanceId,
+          instanceIdChange,
+        }),
+      ),
+    );
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
   // Öppnades appen med en länk står ingen sektion öppen och inget är markerat.
@@ -87,7 +102,12 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   // Ett öppet fönster eller en öppen dörr håller sin vägg utfälld, och en öppen takkupa, eller fönstret i den, taket.
   const openPart = openLeaf ? describeNestedPart(evaluation.placed, openLeaf) : storedPart;
   const focusedInstanceId = focus?.instanceId;
-  const focusedGroupKey = selectedSocket ? findOwnerPartId(evaluation.placed.find((entry) => entry.instance.id === selectedSocket.instanceId), selectedSocket.socketId) : focusedInstance?.groupKey;
+  const focusedGroupKey = selectedSocket
+    ? findOwnerPartId(
+        evaluation.placed.find((entry) => entry.instance.id === selectedSocket.instanceId),
+        selectedSocket.socketId,
+      )
+    : focusedInstance?.groupKey;
   // Är arket i mobilen nerfällt rullar panelen först när man fäller upp det, till det man tryckte på eller lade till senast.
   const pendingScrollRef = useRef<() => void>(undefined);
   function scrollWhenShown(scroll: () => void) {
@@ -167,7 +187,14 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
       // Den valda väggen visas i en annan färg och ska inte synas i ritningens översiktsbild.
       selectSocket(undefined);
       await waitForRedraw();
-      const request = createDrawingRequest({ design, parts: evaluation.parts, placed: evaluation.placed, paper: PAPER_FORMATS[paper], overviewImage: captureOverview.current?.(), houseName });
+      const request = createDrawingRequest({
+        design,
+        parts: evaluation.parts,
+        placed: evaluation.placed,
+        paper: PAPER_FORMATS[paper],
+        overviewImage: captureOverview.current?.(),
+        houseName,
+      });
       await downloadDrawingPdf(buildDrawingPages(request), PAPER_FORMATS[paper], uiStrings.pdfFileName);
       setPdfState('idle');
     } catch (pdfError) {
@@ -185,7 +212,13 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
       {isDrawingMode ? (
         <div className="panel-content" id={contentId}>
           {drawing ? (
-            <DrawingSummary pageCount={drawing.pages.length} partCount={drawing.partCount} steps={drawing.steps} hasErrors={!canDownload} onShowBuild={onShowBuild} />
+            <DrawingSummary
+              pageCount={drawing.pages.length}
+              partCount={drawing.partCount}
+              steps={drawing.steps}
+              hasErrors={!canDownload}
+              onShowBuild={onShowBuild}
+            />
           ) : (
             <p className="design-error" role="alert">
               {uiStrings.invalidDesign} {error}
@@ -256,7 +289,11 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
  * Vad ett tryck i 3D-vyn fäller ut inuti sin sektion: väggen man tryckte på,
  * taket, eller väggen som fönstret eller dörren sitter på.
  */
-function describeFocusedPart(placed: readonly PlacedInstance[], selectedSocket: SocketRef | undefined, focusedInstance: FocusedInstance | undefined): { instanceId?: string; part: OpenPart } | undefined {
+function describeFocusedPart(
+  placed: readonly PlacedInstance[],
+  selectedSocket: SocketRef | undefined,
+  focusedInstance: FocusedInstance | undefined,
+): { instanceId?: string; part: OpenPart } | undefined {
   if (selectedSocket) {
     const entry = placed.find((candidate) => candidate.instance.id === selectedSocket.instanceId);
     return { instanceId: selectedSocket.instanceId, part: { wallPartId: findOwnerPartId(entry, selectedSocket.socketId) } };

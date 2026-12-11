@@ -17,7 +17,10 @@ export default tseslint.config(
       // Utan väljare ritas komponenten om vid varje ändring i storen, även när bara markeringen ändras.
       'no-restricted-syntax': [
         'error',
-        { selector: "CallExpression[callee.name='useDesignStore'][arguments.length=0]", message: 'Läs bara det som behövs ur storen, t.ex. useDesignStore((state) => state.design) eller med useShallow.' },
+        {
+          selector: "CallExpression[callee.name='useDesignStore'][arguments.length=0]",
+          message: 'Läs bara det som behövs ur storen, t.ex. useDesignStore((state) => state.design) eller med useShallow.',
+        },
       ],
     },
   },
@@ -39,10 +42,7 @@ export default tseslint.config(
   {
     files: ['src/domains/**/*.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ group: ['**/app/**'], message: 'domains får bara importera från core.' }] },
-      ],
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/app/**'], message: 'domains får bara importera från core.' }] }],
     },
   },
 );

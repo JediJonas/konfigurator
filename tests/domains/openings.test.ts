@@ -95,8 +95,9 @@ describe('fönster', () => {
     const top = outline.find((point) => Math.abs(point.y - 80) < 1e-6);
     expect(top?.x).toBeCloseTo(0);
     // Varje båge har radien lika med bredden, med medelpunkten i motsatta hörnet på bågens fot.
-    const spring = 80 - 30 * Math.sqrt(3) / 2;
-    for (const point of outline.filter((point) => point.y > spring + 1e-6 && point.x > 0.01)) expect(Math.hypot(point.x + 15, point.y - spring)).toBeCloseTo(30);
+    const spring = 80 - (30 * Math.sqrt(3)) / 2;
+    for (const point of outline.filter((point) => point.y > spring + 1e-6 && point.x > 0.01))
+      expect(Math.hypot(point.x + 15, point.y - spring)).toBeCloseTo(30);
   });
 
   it('spetsbåge som är lägre än bågen trycks ihop så att spetsen når höjden', () => {
@@ -120,7 +121,10 @@ describe('fönster', () => {
     const slanted = openingOutline({ shape: 'slanted', width: 30, height: 40, bottom: 20, isInverted: true });
     expect(slanted.find((point) => point.x === 15 && point.y > 20)?.y).toBe(45);
     for (const outline of [triangle, slanted]) {
-      const area = outline.reduce((sum, point, index) => sum + point.x * outline[(index + 1) % outline.length]!.y - outline[(index + 1) % outline.length]!.x * point.y, 0);
+      const area = outline.reduce(
+        (sum, point, index) => sum + point.x * outline[(index + 1) % outline.length]!.y - outline[(index + 1) % outline.length]!.x * point.y,
+        0,
+      );
       expect(area).toBeGreaterThan(0);
     }
   });
@@ -139,7 +143,9 @@ describe('fönster', () => {
 
   it('rutorna på snedskuret går ända upp till den sneda överkanten, utan band av vägg', () => {
     const size = { shape: 'slanted' as const, width: 60, height: 90, bottom: 10 };
-    const [leftPane, rightPane] = listPanes(size, 'two').map(boundsOf).sort((a, b) => a.minX - b.minX);
+    const [leftPane, rightPane] = listPanes(size, 'two')
+      .map(boundsOf)
+      .sort((a, b) => a.minX - b.minX);
     expect(rightPane?.maxY).toBeCloseTo(100);
     expect(leftPane?.maxY).toBeCloseTo(83.75);
   });
@@ -149,7 +155,10 @@ describe('fönster', () => {
       const size = { shape: 'triangle' as const, width: 60, height: 90, bottom: 10, isInverted };
       const sideX = isInverted ? -30 : 30;
       const panes = listPanes(size, 'six').filter((pane) => pane.some((point) => Math.abs(point.x - sideX) < 1e-6));
-      const heights = panes.map((pane) => pane.filter((point) => Math.abs(point.x - sideX) < 1e-6).map((point) => point.y)).map((ys) => [Math.min(...ys), Math.max(...ys)]).sort((a, b) => a[0]! - b[0]!);
+      const heights = panes
+        .map((pane) => pane.filter((point) => Math.abs(point.x - sideX) < 1e-6).map((point) => point.y))
+        .map((ys) => [Math.min(...ys), Math.max(...ys)])
+        .sort((a, b) => a[0]! - b[0]!);
       expect(heights[0]![0]).toBeCloseTo(10);
       // Understa spröjsen ligger en fjärdedel från botten, som med fyra rutor.
       expect(heights[0]![1]! + 2.5).toBeCloseTo(10 + 90 / 4);
@@ -196,7 +205,12 @@ describe('fönster', () => {
   it('två rutor har en lodrät spröjs i mitten, sex rutor två vågräta till', () => {
     const size = { shape: 'rect' as const, width: 40, height: 60, bottom: 10 };
     const two = listPanes(size, 'two').map(boundsOf);
-    expect(two.map((pane) => [pane.minX, pane.maxX])).toEqual([[-20, -2.5], [2.5, 20]].map((pair) => pair.map((value) => expect.closeTo(value))));
+    expect(two.map((pane) => [pane.minX, pane.maxX])).toEqual(
+      [
+        [-20, -2.5],
+        [2.5, 20],
+      ].map((pair) => pair.map((value) => expect.closeTo(value))),
+    );
     expect(two.every((pane) => pane.minY === 10 && pane.maxY === 70)).toBe(true);
     const six = listPanes(size, 'six');
     expect(six).toHaveLength(6);
@@ -210,26 +224,37 @@ describe('fönster', () => {
 
   it('tre rutor ligger ovanpå varandra över hela bredden, med två vågräta spröjs', () => {
     const size = { shape: 'rect' as const, width: 40, height: 60, bottom: 10 };
-    const three = listPanes(size, 'three').map(boundsOf).sort((a, b) => a.minY - b.minY);
+    const three = listPanes(size, 'three')
+      .map(boundsOf)
+      .sort((a, b) => a.minY - b.minY);
     expect(three).toHaveLength(3);
     expect(three.every((pane) => pane.minX === -20 && pane.maxX === 20)).toBe(true);
-    expect(three.map((pane) => [pane.minY, pane.maxY])).toEqual([[10, 27.5], [32.5, 47.5], [52.5, 70]].map((pair) => pair.map((value) => expect.closeTo(value))));
+    expect(three.map((pane) => [pane.minY, pane.maxY])).toEqual(
+      [
+        [10, 27.5],
+        [32.5, 47.5],
+        [52.5, 70],
+      ].map((pair) => pair.map((value) => expect.closeTo(value))),
+    );
   });
 
-  it.each(['pointed', 'triangle', 'slanted', 'circle', 'halfMoon', 'arch'] as const)('%s går att sätta spröjs i, och rutorna ligger inom öppningen', (shape) => {
-    const size = { shape, width: 40, height: 60, bottom: 10 };
-    const outline = boundsOf(openingOutline(size));
-    for (const style of ['two', 'three', 'four', 'six'] as const) {
-      const panes = listPanes(size, style);
-      expect(panes.length).toBeGreaterThan(0);
-      for (const pane of panes.map(boundsOf)) {
-        expect(pane.minX).toBeGreaterThanOrEqual(outline.minX - 1e-9);
-        expect(pane.maxX).toBeLessThanOrEqual(outline.maxX + 1e-9);
-        expect(pane.minY).toBeGreaterThanOrEqual(outline.minY - 1e-9);
-        expect(pane.maxY).toBeLessThanOrEqual(outline.maxY + 1e-9);
+  it.each(['pointed', 'triangle', 'slanted', 'circle', 'halfMoon', 'arch'] as const)(
+    '%s går att sätta spröjs i, och rutorna ligger inom öppningen',
+    (shape) => {
+      const size = { shape, width: 40, height: 60, bottom: 10 };
+      const outline = boundsOf(openingOutline(size));
+      for (const style of ['two', 'three', 'four', 'six'] as const) {
+        const panes = listPanes(size, style);
+        expect(panes.length).toBeGreaterThan(0);
+        for (const pane of panes.map(boundsOf)) {
+          expect(pane.minX).toBeGreaterThanOrEqual(outline.minX - 1e-9);
+          expect(pane.maxX).toBeLessThanOrEqual(outline.maxX + 1e-9);
+          expect(pane.minY).toBeGreaterThanOrEqual(outline.minY - 1e-9);
+          expect(pane.maxY).toBeLessThanOrEqual(outline.maxY + 1e-9);
+        }
       }
-    }
-  });
+    },
+  );
 
   it('hoppar över rutor som är för små att skära, t.ex. i spetsen på ett trekantigt fönster', () => {
     const size = { shape: 'triangle' as const, width: 40, height: 60, bottom: 10 };
@@ -239,7 +264,10 @@ describe('fönster', () => {
 
   it('nya former bygger delar med hål och luckor i väggen', () => {
     for (const shape of ['pointed', 'triangle', 'slanted'] as const) {
-      const parts = buildParts(designWithExtensions(windowOn('side-right', { shape, mullions: 'six', hasShutters: true, width: 60, height: 90, sillHeight: 10 })), gingerbreadDomain);
+      const parts = buildParts(
+        designWithExtensions(windowOn('side-right', { shape, mullions: 'six', hasShutters: true, width: 60, height: 90, sillHeight: 10 })),
+        gingerbreadDomain,
+      );
       expect(partById(parts, 'S1/side-right').holes.length).toBeGreaterThan(1);
       expect(parts.filter((part) => part.id.startsWith('F1/shutter'))).toHaveLength(2);
     }

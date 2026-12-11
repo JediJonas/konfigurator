@@ -178,7 +178,13 @@ describe('skorsten mot väggen', () => {
   });
 
   it('får inte täcka ett fönster', () => {
-    const window = { id: 'F1', type: 'gb.window', params: { width: 20, height: 25, sillHeight: 40 }, attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+    const window = {
+      id: 'F1',
+      type: 'gb.window',
+      params: { width: 20, height: 25, sillHeight: 40 },
+      attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 },
+      children: [],
+    };
     expect(errorKeys(designWithExtensions(window, onWall()))).toContain('rule.chimneyOnRoof');
   });
 

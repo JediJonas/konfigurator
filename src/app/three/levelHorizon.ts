@@ -21,4 +21,3 @@ export function levelCameraHorizon(camera: Camera, target: Vector3): boolean {
   camera.updateMatrixWorld();
   return true;
 }
-

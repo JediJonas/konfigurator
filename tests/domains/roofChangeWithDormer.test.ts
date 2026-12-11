@@ -11,7 +11,13 @@ import { dormerOn } from './dormerFixtures';
 /** Mallens hus med en takkupa med fönster på högra takfallet och en skorsten på det vänstra. */
 function houseWithDormerAndChimney(): Design {
   const design = simpleHousePreset.create();
-  const window: Instance = { id: 'F1', type: 'gb.window', params: { width: 15, height: 15, sillHeight: 5 }, attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+  const window: Instance = {
+    id: 'F1',
+    type: 'gb.window',
+    params: { width: 15, height: 15, sillHeight: 5 },
+    attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 },
+    children: [],
+  };
   design.root.children[0]?.children.push({ ...dormerOn('roof-right'), children: [window] }, chimneyOn('roof-left'));
   return design;
 }

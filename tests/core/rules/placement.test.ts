@@ -96,7 +96,11 @@ describe('nya objekt i en kopplingspunkt', () => {
 
   it('släpper gränserna när designen redan har fel, så att man kan ändra sig ur felet', () => {
     const design = designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, wallHeight: 120 }));
-    expect(findAllowedParamRange(design, gingerbreadDomain, { instanceId: 'S2', param: 'wallHeight', current: 120, step: 5, min: 40, max: 300 })).toEqual({ min: 40, max: 300, gaps: [] });
+    expect(findAllowedParamRange(design, gingerbreadDomain, { instanceId: 'S2', param: 'wallHeight', current: 120, step: 5, min: 40, max: 300 })).toEqual({
+      min: 40,
+      max: 300,
+      gaps: [],
+    });
   });
 });
 

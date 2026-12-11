@@ -115,7 +115,10 @@ function pointedOutline(half: Mm, bottom: Mm, top: Mm): Vec2[] {
     const angle = (sweep * index) / (ARCH_SEGMENTS / 2);
     return vec2(-half + width * Math.cos(angle), spring + width * Math.sin(angle) * squash);
   });
-  const left = right.slice(0, -1).reverse().map((point) => vec2(-point.x, point.y));
+  const left = right
+    .slice(0, -1)
+    .reverse()
+    .map((point) => vec2(-point.x, point.y));
   const arch = [...right, ...left];
   // Bågen går från höger hörn över spetsen till vänster hörn. Är öppningen bara båge sluter nederkanten den.
   return spring > bottom ? [vec2(-half, bottom), vec2(half, bottom), ...arch] : arch;

@@ -28,4 +28,3 @@ test('lägger en veranda framför dörren och visar den under väggen', async ({
   await page.getByRole('button', { name: 'Ja, ta bort veranda 1' }).click();
   await expect(page.getByRole('heading', { name: 'Veranda 1' })).toHaveCount(0);
 });
-

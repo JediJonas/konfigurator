@@ -26,7 +26,9 @@ import { uiStrings } from './strings.sv';
  * i panelen, utom Kopiera och Klistra in; här slipper man leta efter dem.
  */
 export function QuickActions({ target }: { target: SelectionTarget | undefined }) {
-  const { design, removeChild, copiedInstance, copyInstance, pasteInto } = useDesignStore(useShallow(({ design, removeChild, copiedInstance, copyInstance, pasteInto }) => ({ design, removeChild, copiedInstance, copyInstance, pasteInto })));
+  const { design, removeChild, copiedInstance, copyInstance, pasteInto } = useDesignStore(
+    useShallow(({ design, removeChild, copiedInstance, copyInstance, pasteInto }) => ({ design, removeChild, copiedInstance, copyInstance, pasteInto })),
+  );
   // Ett nytt objekt varje gång, så att samma text visas igen och tiden börjar om.
   const [status, setStatus] = useState<{ text: string }>();
   useEffect(() => {
@@ -36,7 +38,8 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   }, [status]);
   const showStatus = (text: string) => setStatus({ text });
   const copiedType = copiedInstance ? activeDomain.objectTypes.find((objectType) => objectType.id === copiedInstance.type) : undefined;
-  const pasteSocket = target?.kind === 'socket' && copiedType && listWallObjectTypes(activeDomain, target.entry, target.socket).includes(copiedType) ? target.socket : undefined;
+  const pasteSocket =
+    target?.kind === 'socket' && copiedType && listWallObjectTypes(activeDomain, target.entry, target.socket).includes(copiedType) ? target.socket : undefined;
   const copiedName = copiedType ? translate(copiedType.labelKey) : '';
   const actions = {
     remove: target?.kind === 'object' || (target?.kind === 'section' && target.isRemovable) ? target.entry.instance.id : undefined,

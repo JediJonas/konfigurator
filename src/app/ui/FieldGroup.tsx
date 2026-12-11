@@ -30,7 +30,13 @@ export function FieldGroup({ label, headingLevel = 3, children, groupKey, isOpen
   return (
     <div className="field-group" data-group-key={groupKey}>
       <Heading>
-        <button type="button" className="disclosure" aria-expanded={isOpen} aria-controls={bodyId} onClick={() => (onToggle ? onToggle() : setOwnIsOpen(!isOpen))}>
+        <button
+          type="button"
+          className="disclosure"
+          aria-expanded={isOpen}
+          aria-controls={bodyId}
+          onClick={() => (onToggle ? onToggle() : setOwnIsOpen(!isOpen))}
+        >
           <ChevronRight className="disclosure-icon" aria-hidden="true" size={iconSize} />
           <span className="disclosure-label">{label}</span>
           {hasError ? <ErrorBadge /> : null}

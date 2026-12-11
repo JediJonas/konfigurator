@@ -39,4 +39,3 @@ describe('tak som ansluter hela vägen', () => {
     expect(Math.min(...corners.filter((corner) => corner.y > HOST_PARAMS.wallHeight + 1).map((corner) => corner.x))).toBeCloseTo(plateEdgeX, 1);
   });
 });
-

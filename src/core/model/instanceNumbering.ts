@@ -55,7 +55,9 @@ export function renumberInstances(root: Instance): { root: Instance; renames: Ma
   visit(root, root);
   const numbers = new Map<string, number>();
   for (const members of groups.values()) {
-    [...members].sort((a, b) => (readLastName(a.id)?.number ?? 0) - (readLastName(b.id)?.number ?? 0)).forEach((member, index) => numbers.set(member.id, index + 1));
+    [...members]
+      .sort((a, b) => (readLastName(a.id)?.number ?? 0) - (readLastName(b.id)?.number ?? 0))
+      .forEach((member, index) => numbers.set(member.id, index + 1));
   }
   // Föräldrarna kommer före barnen i trädordningen, så sektionens nya id är känt när fönstret får sitt.
   const renamed = new Map<string, string>([[root.id, root.id]]);

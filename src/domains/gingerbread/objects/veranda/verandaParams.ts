@@ -23,7 +23,10 @@ const shape = sectionParams.shape;
 
 /** Sektionens fält med ett annat standardvärde och mer i beskrivningen, t.ex. verandans takgrupp. */
 function withDefault(field: z.ZodDefault<z.ZodNumber>, value: number, extra: Record<string, unknown> = {}) {
-  return field.unwrap().default(value).meta({ ...field.meta(), ...extra });
+  return field
+    .unwrap()
+    .default(value)
+    .meta({ ...field.meta(), ...extra });
 }
 
 /**
@@ -37,7 +40,12 @@ export const verandaParams = z.object({
   depth: withDefault(shape.depth, 50, { labelKey: 'param.verandaDepth' }),
   wallHeight: withDefault(shape.wallHeight, 60),
   // Räcket står direkt efter måtten och före taket, som hör till en egen grupp.
-  railingHeight: z.number().min(0).max(MAX_RAILING_HEIGHT_MM).default(STANDARD_RAILING_HEIGHT_MM).meta({ labelKey: 'param.railingHeight', hintKey: 'hint.railingHeight', unit: 'mm', step: 5 }),
+  railingHeight: z
+    .number()
+    .min(0)
+    .max(MAX_RAILING_HEIGHT_MM)
+    .default(STANDARD_RAILING_HEIGHT_MM)
+    .meta({ labelKey: 'param.railingHeight', hintKey: 'hint.railingHeight', unit: 'mm', step: 5 }),
   entranceWidth: z
     .number()
     .min(0)
@@ -53,7 +61,10 @@ export const verandaParams = z.object({
       valuesWhenChosen: ROOF_VALUES_WHEN_CHOSEN,
       ...roofField,
     }),
-  isRoofTurned: z.boolean().default(false).meta({ labelKey: 'param.isRoofTurned', visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
+  isRoofTurned: z
+    .boolean()
+    .default(false)
+    .meta({ labelKey: 'param.isRoofTurned', visibleWhen: { roof: SLOPED_ROOFS }, ...roofField }),
   roofPitch: withDefault(shape.roofPitch, SHED_ROOF_PITCH_DEGREES, roofField),
   mansardLowerPitch: withDefault(shape.mansardLowerPitch, 70, roofField),
   mansardBreakHeight: withDefault(shape.mansardBreakHeight, 40, roofField),

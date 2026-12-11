@@ -43,7 +43,14 @@ export const roofWindowParams = z.object({
     .min(MIN_WINDOW_SIZE_MM)
     .max(250)
     .default(30)
-    .meta({ labelKey: 'param.openingHeight', hintKey: 'hint.roofWindowHeight', unit: 'mm', step: 5, isInherited: true, visibleWhen: { shape: SHAPES_WITH_HEIGHT } }),
+    .meta({
+      labelKey: 'param.openingHeight',
+      hintKey: 'hint.roofWindowHeight',
+      unit: 'mm',
+      step: 5,
+      isInherited: true,
+      visibleWhen: { shape: SHAPES_WITH_HEIGHT },
+    }),
   shape: z
     .enum(WINDOW_SHAPES)
     .default('rect')
@@ -52,7 +59,10 @@ export const roofWindowParams = z.object({
     .enum(MULLION_STYLES)
     .default('none')
     .meta({ labelKey: 'param.mullions', isInherited: true, optionLabelKeys: Object.fromEntries(MULLION_STYLES.map((style) => [style, `mullions.${style}`])) }),
-  isInverted: z.boolean().default(false).meta({ labelKey: 'param.isInverted', isInherited: true, visibleWhen: { shape: SHAPES_WITH_INVERT } }),
+  isInverted: z
+    .boolean()
+    .default(false)
+    .meta({ labelKey: 'param.isInverted', isInherited: true, visibleWhen: { shape: SHAPES_WITH_INVERT } }),
 });
 
 export type RoofWindowParams = z.infer<typeof roofWindowParams>;
@@ -84,7 +94,13 @@ export const roofWindowType: ObjectType<RoofWindowParams> = {
 /** Öppningen i takfallets plan, med höjden ur bredden för runda fönster och halvmånar. */
 export function roofWindowSizeOf(params: RoofWindowParams): OpeningSize {
   const isInverted = SHAPES_WITH_INVERT.includes(params.shape) && params.isInverted;
-  return { shape: params.shape, width: params.width, height: windowOpeningHeight(params.shape, params.width, params.height), bottom: params.eaveDistance, isInverted };
+  return {
+    shape: params.shape,
+    width: params.width,
+    height: windowOpeningHeight(params.shape, params.width, params.height),
+    bottom: params.eaveDistance,
+    isInverted,
+  };
 }
 
 function buildRoofWindowOpening(params: RoofWindowParams, targetPartId: string | undefined): Modifier[] {

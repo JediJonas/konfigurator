@@ -21,7 +21,8 @@ export function reattachDetachedChildren(before: Design, after: Design, domain: 
   if (!hasDetachedChild(after.root, placedIds)) return after;
   const socketsBefore = mapSocketsByInstance(placeInstances(before, domain, { isSkippingDetached: true }));
   const socketsAfter = mapSocketsByInstance(placedAfter);
-  const findReplacement = (child: Instance, parentId: string) => findReplacementSocket(child, socketsBefore.get(parentId) ?? [], socketsAfter.get(parentId) ?? []);
+  const findReplacement = (child: Instance, parentId: string) =>
+    findReplacementSocket(child, socketsBefore.get(parentId) ?? [], socketsAfter.get(parentId) ?? []);
   return { ...after, root: reattachChildren(after.root, placedIds, findReplacement) };
 }
 

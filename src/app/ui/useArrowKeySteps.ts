@@ -8,7 +8,8 @@ import type { SelectionTarget } from './selectionTarget';
 import { hintUsedBy } from './viewportHint';
 
 /** Gränssnitt där piltangenterna redan betyder något: listor, menyer, flikar och reglage. */
-const ARROW_WIDGET_SELECTOR = 'select, input, [role="tablist"], [role="listbox"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="slider"], [role="tree"], [role="grid"]';
+const ARROW_WIDGET_SELECTOR =
+  'select, input, [role="tablist"], [role="listbox"], [role="menu"], [role="menubar"], [role="radiogroup"], [role="slider"], [role="tree"], [role="grid"]';
 
 /**
  * Piltangenterna flyttar det markerade objektet och ändrar dess storlek med

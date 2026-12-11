@@ -67,7 +67,14 @@ export function App() {
   const pickAreas = useMemo(() => listPickAreas(evaluation.placed), [evaluation.placed]);
   const material = activeDomain.materials.find((candidate) => candidate.id === design.material.id);
   const highlight = useMemo(
-    () => describeHighlight(evaluation.placed, evaluation.parts, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket }),
+    () =>
+      describeHighlight(evaluation.placed, evaluation.parts, {
+        selectedSocket,
+        focusedInstance,
+        openInstanceId,
+        isOpenInstanceHighlighted,
+        selectedGroupSocket,
+      }),
     [evaluation, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
 
@@ -114,7 +121,10 @@ export function App() {
   }, [mode, error, evaluation.parts]);
 
   const selectionTarget = useMemo(
-    () => (error ? undefined : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket })),
+    () =>
+      error
+        ? undefined
+        : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket }),
     [error, evaluation.placed, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
@@ -149,7 +159,8 @@ export function App() {
               const part = evaluation.parts.find((candidate) => candidate.id === partId);
               const socket = findSocketOwnedBy(evaluation.placed, partId);
               // Taket öppnar takets fält på sektionen det hör till och väljer takfallet man tryckte på; en vägg väljs och öppnas i panelen.
-              if (!socket && part?.paramGroupKey) return focusInstance(part.sourceInstanceId, part.paramGroupKey, findGroupSocketOwning(evaluation.placed, part)?.socketId);
+              if (!socket && part?.paramGroupKey)
+                return focusInstance(part.sourceInstanceId, part.paramGroupKey, findGroupSocketOwning(evaluation.placed, part)?.socketId);
               selectSocket(socket);
             }}
             pickAreas={error ? [] : pickAreas}
@@ -172,15 +183,26 @@ export function App() {
           {drawing ? <DrawingPreview pages={drawing.pages} /> : null}
           <div className="view-actions" data-covers-view="top">
             <HouseNotice />
-            <ViolationSummary violations={error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
+            <ViolationSummary
+              violations={error ? [] : evaluation.violations}
+              root={design.root}
+              onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))}
+            />
             <HistoryButtons />
             <button type="button" className="view-button" onClick={() => fitRef.current?.()} title={uiStrings.fitView}>
               <Focus aria-hidden="true" size={20} />
-            <span className="view-button-label">{uiStrings.fitView}</span>
+              <span className="view-button-label">{uiStrings.fitView}</span>
             </button>
           </div>
         </section>
-        <SettingsPanel evaluation={evaluation} error={error} captureOverview={captureRef} isDrawingMode={mode === 'drawing'} drawing={drawing} onShowBuild={() => void chooseMode('build')} />
+        <SettingsPanel
+          evaluation={evaluation}
+          error={error}
+          captureOverview={captureRef}
+          isDrawingMode={mode === 'drawing'}
+          drawing={drawing}
+          onShowBuild={() => void chooseMode('build')}
+        />
       </main>
       <ViewportProbe />
     </div>

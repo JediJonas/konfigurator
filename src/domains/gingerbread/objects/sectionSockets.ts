@@ -44,7 +44,12 @@ const OPENING_WORK_AREA_MM = 2000;
  * väggar delar längd. Vägghöjden står på varje vägg och ändrar alla väggar i
  * sektionen (ägarens val), så att sektionen inte har något eget fält.
  */
-const WALL_HEIGHT_PARAM: PartParam & { key: keyof SectionParams } = { key: 'wallHeight', labelKey: 'param.wallHeight', hintKey: 'hint.wallHeight', keyboardDimension: 'height' };
+const WALL_HEIGHT_PARAM: PartParam & { key: keyof SectionParams } = {
+  key: 'wallHeight',
+  labelKey: 'param.wallHeight',
+  hintKey: 'hint.wallHeight',
+  keyboardDimension: 'height',
+};
 const WALL_PARAMS: Record<WallSide['pair'], (PartParam & { key: keyof SectionParams })[]> = {
   side: [{ key: 'depth', labelKey: 'wall.length', hintKey: 'hint.wallLength', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
   gable: [{ key: 'width', labelKey: 'wall.length', hintKey: 'hint.wallLength', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
@@ -82,7 +87,9 @@ export function buildSectionSockets(instance: Instance, params: SectionParams, c
 
 /** Väggen får takfallen ovanför sig som alternativ, så att en skorsten mot väggen kan flyttas upp på taket igen. */
 function withRoofsAbove(wall: Socket, roofs: readonly Socket[]): Socket {
-  const above = roofs.filter((roof) => wall.ownerPartId !== undefined && roof.alternativePartIds?.includes(wall.ownerPartId)).flatMap((roof) => roof.ownerPartId ?? []);
+  const above = roofs
+    .filter((roof) => wall.ownerPartId !== undefined && roof.alternativePartIds?.includes(wall.ownerPartId))
+    .flatMap((roof) => roof.ownerPartId ?? []);
   return above.length > 0 ? { ...wall, alternativePartIds: above } : wall;
 }
 
@@ -135,7 +142,8 @@ function interpolateTop(points: readonly Vec2[], u: Mm): Mm {
   for (let index = 0; index < sorted.length - 1; index++) {
     const left = sorted[index];
     const right = sorted[index + 1];
-    if (left && right && u >= left.x && u <= right.x) return right.x === left.x ? Math.max(left.y, right.y) : left.y + ((u - left.x) / (right.x - left.x)) * (right.y - left.y);
+    if (left && right && u >= left.x && u <= right.x)
+      return right.x === left.x ? Math.max(left.y, right.y) : left.y + ((u - left.x) / (right.x - left.x)) * (right.y - left.y);
   }
   return Math.min(...points.map((point) => point.y));
 }

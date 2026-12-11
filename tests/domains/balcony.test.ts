@@ -84,7 +84,9 @@ describe('balkong', () => {
 
   it('får ha ett fönster mellan sidorna ovanför golvet, men inte för nära golvet', () => {
     expect(errorKeys(designWithExtensions(windowOn('side-right', { sillHeight: 75 }), balconyOn('side-right', {}, 0, 'B1')), 'B1')).toEqual([]);
-    expect(errorKeys(designWithExtensions(windowOn('side-right', { sillHeight: 72 }), balconyOn('side-right', {}, 0, 'B1')), 'B1')).toEqual(['rule.balconyOnWall']);
+    expect(errorKeys(designWithExtensions(windowOn('side-right', { sillHeight: 72 }), balconyOn('side-right', {}, 0, 'B1')), 'B1')).toEqual([
+      'rule.balconyOnWall',
+    ]);
   });
 
   it('kan inte sitta över en dörr eller gå upp över väggen', () => {

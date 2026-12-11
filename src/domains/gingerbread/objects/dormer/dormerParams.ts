@@ -23,9 +23,19 @@ export const DORMER_MANSARD_BREAK_HEIGHT_MM = 15;
  * ut: kupan går in tills dess tak möter husets tak.
  */
 export const dormerParams = z.object({
-  eaveDistance: z.number().min(0).max(300).default(20).meta({ labelKey: 'param.eaveDistance', hintKey: 'hint.dormerEaveDistance', unit: 'mm', step: 5, isInherited: true }),
+  eaveDistance: z
+    .number()
+    .min(0)
+    .max(300)
+    .default(20)
+    .meta({ labelKey: 'param.eaveDistance', hintKey: 'hint.dormerEaveDistance', unit: 'mm', step: 5, isInherited: true }),
   width: z.number().min(MIN_DORMER_WIDTH_MM).max(200).default(50).meta({ labelKey: 'param.width', unit: 'mm', step: 5, isInherited: true }),
-  wallHeight: z.number().min(MIN_DORMER_WALL_HEIGHT_MM).max(150).default(25).meta({ labelKey: 'param.wallHeight', hintKey: 'hint.dormerWallHeight', unit: 'mm', step: 5, isInherited: true }),
+  wallHeight: z
+    .number()
+    .min(MIN_DORMER_WALL_HEIGHT_MM)
+    .max(150)
+    .default(25)
+    .meta({ labelKey: 'param.wallHeight', hintKey: 'hint.dormerWallHeight', unit: 'mm', step: 5, isInherited: true }),
   roof: z
     .enum(DORMER_ROOF_TYPES)
     .default('gable')
@@ -35,7 +45,12 @@ export const dormerParams = z.object({
       valuesWhenChosen: ROOF_VALUES_WHEN_CHOSEN,
       ...roofField,
     }),
-  roofPitch: z.number().min(10).max(60).default(STANDARD_ROOF_PITCH_DEGREES).meta({ labelKey: 'param.roofPitch', unit: '°', step: 1, ...roofField }),
+  roofPitch: z
+    .number()
+    .min(10)
+    .max(60)
+    .default(STANDARD_ROOF_PITCH_DEGREES)
+    .meta({ labelKey: 'param.roofPitch', unit: '°', step: 1, ...roofField }),
   mansardLowerPitch: z
     .number()
     .min(50)
@@ -48,8 +63,18 @@ export const dormerParams = z.object({
     .max(100)
     .default(DORMER_MANSARD_BREAK_HEIGHT_MM)
     .meta({ labelKey: 'param.mansardBreakHeight', hintKey: 'hint.mansardBreakHeight', unit: 'mm', step: 5, visibleWhen: { roof: ['mansard'] }, ...roofField }),
-  eaveOverhang: z.number().min(0).max(20).default(5).meta({ labelKey: 'param.eaveOverhang', hintKey: 'hint.eaveOverhang', unit: 'mm', step: 1, ...roofField }),
-  gableOverhang: z.number().min(0).max(20).default(5).meta({ labelKey: 'param.gableOverhang', unit: 'mm', step: 1, ...roofField }),
+  eaveOverhang: z
+    .number()
+    .min(0)
+    .max(20)
+    .default(5)
+    .meta({ labelKey: 'param.eaveOverhang', hintKey: 'hint.eaveOverhang', unit: 'mm', step: 1, ...roofField }),
+  gableOverhang: z
+    .number()
+    .min(0)
+    .max(20)
+    .default(5)
+    .meta({ labelKey: 'param.gableOverhang', unit: 'mm', step: 1, ...roofField }),
 });
 
 export type DormerParams = z.infer<typeof dormerParams>;

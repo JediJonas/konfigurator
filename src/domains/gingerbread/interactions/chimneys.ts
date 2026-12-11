@@ -66,7 +66,9 @@ function findOverhangConflicts(placed: readonly PlacedInstance[], entry: PlacedI
   const host = placed.find((candidate) => candidate.instance.id === entry.parentId);
   if (host?.instance.type !== SECTION_TYPE_ID) return [];
   const plan: Polygon = hostWallPlan(host);
-  const footprint = chimneyFootprintOnRoof(entry.params as ChimneyParams, measureHostPitch(entry.context), 0).map((point) => transformPoint(entry.matrix, point));
+  const footprint = chimneyFootprintOnRoof(entry.params as ChimneyParams, measureHostPitch(entry.context), 0).map((point) =>
+    transformPoint(entry.matrix, point),
+  );
   const isOverWalls = footprint.every((point) => isPointInPolygon(vec2(point.x, point.z), plan, WALL_PLAN_TOLERANCE_MM));
   return isOverWalls ? [] : [{ instanceId: entry.instance.id, messageKey: 'rule.chimneyOverWalls' }];
 }
@@ -74,7 +76,9 @@ function findOverhangConflicts(placed: readonly PlacedInstance[], entry: PlacedI
 function findChimneyConflicts(placed: readonly PlacedInstance[], entry: PlacedInstance): InteractionConflict[] {
   if (entry.instance.type !== CHIMNEY_TYPE_ID || !entry.socket) return [];
   const body = describeBody(entry);
-  const others = placed.filter((other) => other !== entry && other.instance.id !== entry.parentId).flatMap((other) => other.parts.filter((part) => !isTrimmedAwayFrom(entry, other, part)));
+  const others = placed
+    .filter((other) => other !== entry && other.instance.id !== entry.parentId)
+    .flatMap((other) => other.parts.filter((part) => !isTrimmedAwayFrom(entry, other, part)));
   const hits = others.some((part) => {
     const region = regionThroughPart(part, body);
     return region.length >= 3 && overlapArea(region, part.outline) > CONFLICT_AREA_MM2;

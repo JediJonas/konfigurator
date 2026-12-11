@@ -18,14 +18,24 @@ const request = {
 describe('fältens gränser vid sidan av', () => {
   it('ger läget först och sedan fälten i ordning, ett i taget', async () => {
     const results: RangeResult[] = [];
-    await computeRanges(request, gingerbreadDomain, (result) => results.push(result), async () => false);
+    await computeRanges(
+      request,
+      gingerbreadDomain,
+      (result) => results.push(result),
+      async () => false,
+    );
     expect(results.map((result) => result.key)).toEqual([OFFSET_KEY, 'wallHeight', 'width']);
     expect(results[0]?.range).toEqual({ min: -125, max: 125, gaps: [] });
   });
 
   it('slutar när en ny begäran tar över', async () => {
     const results: RangeResult[] = [];
-    await computeRanges(request, gingerbreadDomain, (result) => results.push(result), async () => true);
+    await computeRanges(
+      request,
+      gingerbreadDomain,
+      (result) => results.push(result),
+      async () => true,
+    );
     expect(results.map((result) => result.key)).toEqual([OFFSET_KEY]);
   });
 

@@ -14,7 +14,10 @@ export function keepUnchangedShapes(previous: readonly Part[], next: readonly Pa
     const before = previousById.get(part.id);
     if (!before || (before.outline === part.outline && before.holes === part.holes)) return part;
     const outline = arePolygonsEqual(before.outline, part.outline) ? before.outline : part.outline;
-    const holes = part.holes.length === before.holes.length && part.holes.every((hole, index) => arePolygonsEqual(before.holes[index] ?? [], hole)) ? before.holes : part.holes;
+    const holes =
+      part.holes.length === before.holes.length && part.holes.every((hole, index) => arePolygonsEqual(before.holes[index] ?? [], hole))
+        ? before.holes
+        : part.holes;
     return outline === part.outline && holes === part.holes ? part : { ...part, outline, holes };
   });
 }

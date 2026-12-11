@@ -116,7 +116,9 @@ function describeHole(piece: Part, keeperPieces: readonly Part[], sides: { keepe
     const point = transformPoint(toPiece, world);
     return vec2(point.x, point.y);
   };
-  const keeperOutline = convexHull(keeperPieces.flatMap((part) => part.outline.map((point) => local(transformPoint(part.transform, vec3(point.x, point.y, 0))))));
+  const keeperOutline = convexHull(
+    keeperPieces.flatMap((part) => part.outline.map((point) => local(transformPoint(part.transform, vec3(point.x, point.y, 0))))),
+  );
   const [keeperStart, keeperEnd] = sortByX(local(sides.keeper.start), local(sides.keeper.end));
   const [loserStart, loserEnd] = sortByX(local(sides.loser.start), local(sides.loser.end));
   const thickness = keeperPieces[0]?.thickness ?? piece.thickness;
@@ -182,7 +184,10 @@ function extendWallsAtCorner(parts: Part[], loser: WallOfSection, corner: Vec3, 
     const xs = part.outline.map((point) => point.x);
     const nearestEnd = [Math.min(...xs), Math.max(...xs)].reduce((best, x) => (Math.abs(x - cornerX) < Math.abs(best - cornerX) ? x : best));
     if (Math.abs(Math.abs(nearestEnd - cornerX) - thickness) > CORNER_TOLERANCE_MM) return part;
-    const height = topAtEnd(part.outline.filter((point) => Math.abs(point.x - nearestEnd) < CORNER_TOLERANCE_MM), 'min');
+    const height = topAtEnd(
+      part.outline.filter((point) => Math.abs(point.x - nearestEnd) < CORNER_TOLERANCE_MM),
+      'min',
+    );
     const [left, right] = [Math.min(nearestEnd, cornerX), Math.max(nearestEnd, cornerX)];
     const extension = [vec2(left, 0), vec2(right, 0), vec2(right, height), vec2(left, height)];
     return { ...part, ...addRegion(part, extension) };

@@ -162,7 +162,10 @@ export function listRoofClashes(sections: readonly SectionInBuilding[]): Interac
   const pairs = listPairsAcrossBuildings(sections);
   let cutParts: Part[] | undefined;
   const cutRoofPartsOf = (instanceId: string) => {
-    cutParts ??= cutRoofsAtNeighbors(sections, sections.flatMap((section) => section.entry.parts));
+    cutParts ??= cutRoofsAtNeighbors(
+      sections,
+      sections.flatMap((section) => section.entry.parts),
+    );
     return cutParts.filter((part) => isRoofPartOf(part, instanceId));
   };
   const doRawRoofsMeet = (first: PlacedInstance, second: PlacedInstance) =>

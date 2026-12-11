@@ -15,9 +15,11 @@ export interface PickArea {
  * så det får en osynlig yta. Luckor och dörrblad är delar och väljs som andra delar.
  */
 export function listPickAreas(placed: readonly PlacedInstance[]): PickArea[] {
-  return placed.filter(isLeafInstance).flatMap((entry) =>
-    entry.modifiers.flatMap((modifier) => (modifier.kind === 'removeRegion' ? [{ instanceId: entry.instance.id, region: modifier.region }] : [])),
-  );
+  return placed
+    .filter(isLeafInstance)
+    .flatMap((entry) =>
+      entry.modifiers.flatMap((modifier) => (modifier.kind === 'removeRegion' ? [{ instanceId: entry.instance.id, region: modifier.region }] : [])),
+    );
 }
 
 /** Trianglarna för en plan yta i rymden, som hörnindex tre och tre. */

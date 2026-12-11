@@ -12,7 +12,11 @@ const MERGE_DISTANCE_MM = 7;
 const HOLE_MARGIN_MM = 2.2;
 const rectangle = (x: number, y: number, width: number, height: number) => [vec2(x, y), vec2(x + width, y), vec2(x + width, y + height), vec2(x, y + height)];
 
-function plate(id: string, outline: ReturnType<typeof rectangle>, options: { holes?: ReturnType<typeof rectangle>[]; transform?: Matrix4; hasInsideAtZero?: boolean } = {}): Part {
+function plate(
+  id: string,
+  outline: ReturnType<typeof rectangle>,
+  options: { holes?: ReturnType<typeof rectangle>[]; transform?: Matrix4; hasInsideAtZero?: boolean } = {},
+): Part {
   return {
     id,
     sourceInstanceId: 'S1',
@@ -54,7 +58,13 @@ describe('ytterkanter', () => {
     expect(edges([lone])).toEqual([]);
     // B ligger på A:s överkant och går ut över den, så att överkanten är dold även om B själv saknar rand.
     const wallA = plate('A', rectangle(0, 10, 100, 50), { hasInsideAtZero: false });
-    const coverOnTop = { ...plate('B', rectangle(-10, -10, 120, 24), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, -1, 0), vec3(0, 60 + THICKNESS_MM, 0)), hasInsideAtZero: false }), edgeBeadEdges: [] };
+    const coverOnTop = {
+      ...plate('B', rectangle(-10, -10, 120, 24), {
+        transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, -1, 0), vec3(0, 60 + THICKNESS_MM, 0)),
+        hasInsideAtZero: false,
+      }),
+      edgeBeadEdges: [],
+    };
     const isTopEdge = ({ start, end }: Segment) => Math.abs(start.y - 60) < 0.5 && Math.abs(end.y - 60) < 0.5 && Math.abs(start.x - end.x) > 50;
     expect(segmentsOf(edges([wallA])).some(isTopEdge)).toBe(true);
     expect(segmentsOf(edges([wallA, coverOnTop])).some(isTopEdge)).toBe(false);
@@ -105,7 +115,9 @@ describe('ytterkanter', () => {
   it('ger hörnet där en del ligger rygg mot rygg mot en annan en kant ut från kanten, inte inbäddad mellan delarna', () => {
     // Remsan (z 0–4) har sin utsida mot z = 4; bakväggen (z 4–8) har sin utsida mot z = 4 och slutar vid x = 45, där remsan fortsätter.
     const strip = plate('strip', rectangle(41, 10, 29, 50));
-    const backWall = plate('back', rectangle(0, 10, 90, 50), { transform: basisMatrix(vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(45, 0, 2 * THICKNESS_MM)) });
+    const backWall = plate('back', rectangle(0, 10, 90, 50), {
+      transform: basisMatrix(vec3(-1, 0, 0), vec3(0, 1, 0), vec3(0, 0, -1), vec3(45, 0, 2 * THICKNESS_MM)),
+    });
     const corner = vec3(45 + HOLE_MARGIN_MM, 0, THICKNESS_MM + HOLE_MARGIN_MM);
     // Strängen ligger an mot båda ytorna: en strängradie ut från bakväggens ände och från remsans yta.
     expect(verticalPlacesNear(edges([strip, backWall]), corner, 0.5)).toHaveLength(1);
@@ -135,7 +147,9 @@ describe('ytterkanter', () => {
     // En skiva ligger tvärs över väggens överkant; väggens hörnkant ska gå ända upp till den.
     const wall = plate('wall', rectangle(0, 10, 100, 53));
     const roof = plate('roof', rectangle(-10, -20, 120, 40), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, -1), vec3(0, 1, 0), vec3(0, 63, 0)) });
-    const corner = segmentsOf(edges([wall, roof])).filter(({ start, end }) => start.x === 0 && end.x === 0 && start.z === THICKNESS_MM && end.z === THICKNESS_MM);
+    const corner = segmentsOf(edges([wall, roof])).filter(
+      ({ start, end }) => start.x === 0 && end.x === 0 && start.z === THICKNESS_MM && end.z === THICKNESS_MM,
+    );
     expect(Math.max(...corner.flatMap(({ start, end }) => [start.y, end.y]))).toBeCloseTo(63, 1);
   });
 
@@ -162,7 +176,10 @@ describe('ytterkanter', () => {
       plate('lid', rectangle(0, 0, 100, 100), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, 1, 0), vec3(0, 60, 0)) }),
     ];
     // En del utan insida, t.ex. en takskiva, som hänger inne i huset; ett fönster öppnar inte huset.
-    const inner = plate('inner', rectangle(30, 20, 40, 20), { hasInsideAtZero: false, transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, 50)) });
+    const inner = plate('inner', rectangle(30, 20, 40, 20), {
+      hasInsideAtZero: false,
+      transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, 50)),
+    });
     const isNearInner = ({ start, end }: Segment) => [start, end].every((point) => point.z > 45 && point.z < 60 && point.x > 25 && point.x < 75);
     expect(segmentsOf(edges([inner])).some(isNearInner)).toBe(true);
     const windowed = { ...box[0], holes: [rectangle(40, 20, 20, 20)] } as Part;
@@ -173,7 +190,10 @@ describe('ytterkanter', () => {
 describe('ytterkanter i en öppen tillbyggnad', () => {
   it('ger ingen kant på värdens vägg inuti en tillbyggnad vars sidor slutar i väggens plan', () => {
     // Värdväggens utsida (z = 0) ligger inne i en tillbyggnad vars sidor (z 0–60), tak och framvägg står runt hålet.
-    const host = plate('host', rectangle(-50, 0, 100, 80), { holes: [rectangle(-10, 20, 20, 30)], transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, -THICKNESS_MM)) });
+    const host = plate('host', rectangle(-50, 0, 100, 80), {
+      holes: [rectangle(-10, 20, 20, 30)],
+      transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, -THICKNESS_MM)),
+    });
     const toFront = (x: number, z: number) => basisMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(1, 0, 0), vec3(x, 0, z));
     const parts = [
       host,
@@ -182,7 +202,9 @@ describe('ytterkanter i en öppen tillbyggnad', () => {
       plate('front', rectangle(-40, 0, 80, 70), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, 56)) }),
       plate('roof', rectangle(-40, 0, 80, 60), { transform: basisMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(0, -1, 0), vec3(0, 70, 0)) }),
     ];
-    const inside = segmentsOf(edges(parts)).filter(({ start, end }) => [start, end].every((point) => point.z > -1 && point.z < 55 && Math.abs(point.x) < 30 && point.y > 15 && point.y < 55));
+    const inside = segmentsOf(edges(parts)).filter(({ start, end }) =>
+      [start, end].every((point) => point.z > -1 && point.z < 55 && Math.abs(point.x) < 30 && point.y > 15 && point.y < 55),
+    );
     expect(inside).toHaveLength(0);
   });
 });
@@ -202,7 +224,13 @@ describe('ytterkanter på framsidan hålls för sig', () => {
   it('knyter inte en lucka till kanten på ett fönster som ligger några mm bredvid', () => {
     // Väggen har ett hål; luckan ligger över väggen precis intill hålet.
     const wall = plate('wall', rectangle(0, 0, 100, 80), { holes: [rectangle(40, 20, 20, 40)] });
-    const shutter = { ...plate('shutter', rectangle(60, 20, 10, 40), { hasInsideAtZero: false, transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, THICKNESS_MM)) }), hasEdgeBeadOnFront: true };
+    const shutter = {
+      ...plate('shutter', rectangle(60, 20, 10, 40), {
+        hasInsideAtZero: false,
+        transform: basisMatrix(vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1), vec3(0, 0, THICKNESS_MM)),
+      }),
+      hasEdgeBeadOnFront: true,
+    };
     const lines = edges([wall, shutter]);
     const shutterLines = lines.filter((line) => line.every((point) => Math.abs(point.z - (2 * THICKNESS_MM + HOLE_MARGIN_MM)) < 1e-9));
     expect(shutterLines).toHaveLength(1);
@@ -218,7 +246,9 @@ describe('del med hasSeparateEdgeBead', () => {
     // Bladet står i hålets plan med sin vänstra kant 1 mm från hålets rand: den kanten täcks av hålets rand, övriga kanter ligger kvar på bladet.
     const wall = plate('wall', rectangle(0, 0, 100, 80), { holes: [rectangle(40, 20, 20, 40)] });
     const leaf = { ...plate('leaf', rectangle(41, 30, 10, 20), { hasInsideAtZero: false }), hasSeparateEdgeBead: true };
-    const leafPoints = edges([wall, leaf]).flat().filter((point) => point.x >= 41 - 1e-9 && point.x <= 51 + 1e-9);
+    const leafPoints = edges([wall, leaf])
+      .flat()
+      .filter((point) => point.x >= 41 - 1e-9 && point.x <= 51 + 1e-9);
     expect(leafPoints.length).toBeGreaterThan(0);
     const leftEdge = leafPoints.filter((point) => Math.abs(point.x - 41) < 1e-6);
     // Inga punkter på den täckta vänsterkanten utom där den möter övriga kanter.
@@ -230,10 +260,14 @@ describe('del med hasSeparateEdgeBead', () => {
     // En ingång från golvet (x 40–60) och ett hål bredvid (x 70–90), båda upp till y = 50.
     const outline = [vec2(0, 0), vec2(40, 0), vec2(40, 50), vec2(60, 50), vec2(60, 0), vec2(100, 0), vec2(100, 80), vec2(0, 80)];
     const lines = edges([plate('wall', outline, { holes: [rectangle(70, 20, 20, 30)] })]);
-    const tops = segmentsOf(lines).filter(({ start, end }) => Math.abs(start.y - end.y) < 1e-6 && start.y > 40 && start.y < 60 && Math.abs(start.z - THICKNESS_MM) < 1e-6);
+    const tops = segmentsOf(lines).filter(
+      ({ start, end }) => Math.abs(start.y - end.y) < 1e-6 && start.y > 40 && start.y < 60 && Math.abs(start.z - THICKNESS_MM) < 1e-6,
+    );
     expect(tops.map(({ start }) => start.y)).toEqual([50 + HOLE_MARGIN_MM, 50 + HOLE_MARGIN_MM].map((y) => expect.closeTo(y, 6)));
     // Ingångens sidor ligger också ute på ytan, och kanten längs marken får ingen rand.
-    const sides = segmentsOf(lines).filter(({ start, end }) => Math.abs(start.x - end.x) < 1e-6 && start.x > 30 && start.x < 65 && Math.abs(start.z - THICKNESS_MM) < 1e-6);
+    const sides = segmentsOf(lines).filter(
+      ({ start, end }) => Math.abs(start.x - end.x) < 1e-6 && start.x > 30 && start.x < 65 && Math.abs(start.z - THICKNESS_MM) < 1e-6,
+    );
     expect(sides.map(({ start }) => start.x).sort((a, b) => a - b)).toEqual([40 - HOLE_MARGIN_MM, 60 + HOLE_MARGIN_MM].map((x) => expect.closeTo(x, 6)));
   });
 
@@ -249,7 +283,15 @@ describe('del med hasSeparateEdgeBead', () => {
     const diagonal = Math.SQRT1_2;
     const leafTransform = basisMatrix(vec3(diagonal, 0, diagonal), vec3(0, 1, 0), vec3(-diagonal, 0, diagonal), vec3(40, 0, THICKNESS_MM));
     const leaf = { ...plate('leaf', rectangle(0, 0, 20, 50), { hasInsideAtZero: false, transform: leafTransform }), hasSeparateEdgeBead: true };
-    const top = segmentsOf(edges([wall, left, right, roof, leaf])).filter(({ start, end }) => [start, end].every((point) => Math.abs(point.y - (50 + HOLE_MARGIN_MM)) < 0.5 && Math.abs(point.z - THICKNESS_MM) < 0.5 && point.x > 39 - HOLE_MARGIN_MM && point.x < 61 + HOLE_MARGIN_MM));
+    const top = segmentsOf(edges([wall, left, right, roof, leaf])).filter(({ start, end }) =>
+      [start, end].every(
+        (point) =>
+          Math.abs(point.y - (50 + HOLE_MARGIN_MM)) < 0.5 &&
+          Math.abs(point.z - THICKNESS_MM) < 0.5 &&
+          point.x > 39 - HOLE_MARGIN_MM &&
+          point.x < 61 + HOLE_MARGIN_MM,
+      ),
+    );
     const length = top.reduce((sum, { start, end }) => sum + Math.abs(end.x - start.x), 0);
     expect(length).toBeGreaterThan(19);
   });
@@ -257,7 +299,15 @@ describe('del med hasSeparateEdgeBead', () => {
   it('lägger randen på baksidan när delen har isEdgeBeadOnBack', () => {
     const leaf = { ...plate('leaf', rectangle(0, 0, 20, 40), { hasInsideAtZero: true }), hasSeparateEdgeBead: true, isEdgeBeadOnBack: true };
     const front = { ...leaf, isEdgeBeadOnBack: false };
-    expect(edges([leaf]).flat().every((point) => Math.abs(point.z) < 1e-9)).toBe(true);
-    expect(edges([front]).flat().every((point) => Math.abs(point.z - THICKNESS_MM) < 1e-9)).toBe(true);
+    expect(
+      edges([leaf])
+        .flat()
+        .every((point) => Math.abs(point.z) < 1e-9),
+    ).toBe(true);
+    expect(
+      edges([front])
+        .flat()
+        .every((point) => Math.abs(point.z - THICKNESS_MM) < 1e-9),
+    ).toBe(true);
   });
 });

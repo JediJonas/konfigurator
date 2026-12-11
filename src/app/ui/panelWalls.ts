@@ -48,7 +48,11 @@ export function listGroupSockets(entry: PlacedInstance, nested: readonly PlacedI
  * takfallet man tryckte på, annars den första, t.ex. takfallet mot Vägg 1
  * eller närmaste nummer efter. Saknas när gruppen inte har några.
  */
-export function findChosenGroupSocket(sockets: readonly Socket[], instanceId: string, selected: { instanceId: string; socketId: string } | undefined): Socket | undefined {
+export function findChosenGroupSocket(
+  sockets: readonly Socket[],
+  instanceId: string,
+  selected: { instanceId: string; socketId: string } | undefined,
+): Socket | undefined {
   const chosen = selected?.instanceId === instanceId ? sockets.find((socket) => socket.id === selected.socketId) : undefined;
   return chosen ?? sockets[0];
 }

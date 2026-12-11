@@ -39,7 +39,9 @@ describe('tillbyggnader på varandras gavlar', () => {
 
   it('får vara lika bred som gaveln men inte bredare', () => {
     const fitsOnGable = (params: Record<string, unknown>) =>
-      evaluateDesign(designWithExtensions(extension('gable-front', params)), gingerbreadDomain, (key) => key).violations.every((violation) => violation.level !== 'error');
+      evaluateDesign(designWithExtensions(extension('gable-front', params)), gingerbreadDomain, (key) => key).violations.every(
+        (violation) => violation.level !== 'error',
+      );
     expect(fitsOnGable({ ...EXTENSION_PARAMS, width: 120 })).toBe(true);
     expect(fitsOnGable({ ...EXTENSION_PARAMS, width: 140 })).toBe(true);
     expect(fitsOnGable({ ...EXTENSION_PARAMS, width: 145 })).toBe(false);
@@ -79,9 +81,11 @@ describe('tillbyggnader på varandras gavlar', () => {
 
   it('får inte gå med nocken över husets nock', () => {
     const fitsWith = (width: number) =>
-      evaluateDesign(designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, width, wallHeight: HOST_PARAMS.wallHeight })), gingerbreadDomain, (key) => key).violations.every(
-        (violation) => violation.level !== 'error',
-      );
+      evaluateDesign(
+        designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, width, wallHeight: HOST_PARAMS.wallHeight })),
+        gingerbreadDomain,
+        (key) => key,
+      ).violations.every((violation) => violation.level !== 'error');
     // Samma lutning och bredd som huset ger nockar på samma höjd (korstak).
     expect(fitsWith(HOST_PARAMS.width)).toBe(true);
     expect(fitsWith(HOST_PARAMS.width + 10)).toBe(false);

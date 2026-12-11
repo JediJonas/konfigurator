@@ -25,7 +25,10 @@ describe('delar, regler och kristyr räknade vid sidan av', () => {
 
   it('säger varför en design inte går att räkna, i stället för att kasta', () => {
     const design = designWithExtensions();
-    const broken = { ...design, root: { ...design.root, children: design.root.children.map((child) => ({ ...child, params: { ...child.params, width: 'bred' } })) } };
+    const broken = {
+      ...design,
+      root: { ...design.root, children: design.root.children.map((child) => ({ ...child, params: { ...child.params, width: 'bred' } })) },
+    };
     const result = computeDesignView({ id: 2, design: broken }, gingerbreadDomain, keyAsLabel);
     expect(result.error).toBeDefined();
     expect(result.parts).toEqual([]);

@@ -49,7 +49,13 @@ export function OverviewCapture({ partsRef, captureRef }: OverviewCaptureProps) 
       overviewCamera.aspect = OVERVIEW_ASPECT_RATIO;
       overviewCamera.fov = croppedVerticalFovDegrees(camera.fov, crop.height / canvas.height);
       const direction = camera.getWorldDirection(new Vector3()).negate();
-      const pose = overviewCameraPose({ center: sphere.center, radius: sphere.radius, verticalFovDegrees: overviewCamera.fov, aspectRatio: OVERVIEW_ASPECT_RATIO, direction });
+      const pose = overviewCameraPose({
+        center: sphere.center,
+        radius: sphere.radius,
+        verticalFovDegrees: overviewCamera.fov,
+        aspectRatio: OVERVIEW_ASPECT_RATIO,
+        direction,
+      });
       overviewCamera.position.set(pose.position.x, pose.position.y, pose.position.z);
       overviewCamera.lookAt(sphere.center);
       // Kameran ritar hela duken men bara den beskurna mitten används.

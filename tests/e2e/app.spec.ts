@@ -390,7 +390,10 @@ test.describe('pekskärm', () => {
     const before = await view.boundingBox();
     if (!before) throw new Error('3D-vyn saknas');
     await page.touchscreen.tap(before.x + before.width / 2, before.y + before.height * 0.6);
-    await page.getByRole('toolbar', { name: /^Snabbval för vägg/ }).getByRole('button', { name: 'Dörr' }).click();
+    await page
+      .getByRole('toolbar', { name: /^Snabbval för vägg/ })
+      .getByRole('button', { name: 'Dörr' })
+      .click();
     // Panelen står vid den nya dörren när man fäller upp arket.
     await page.getByRole('button', { name: 'Visa konfiguration' }).click();
     await expect.poll(() => measureHeadingGap(page, /^Dörr/)).toBeLessThanOrEqual(HEADING_GAP_PX);
@@ -406,7 +409,10 @@ test.describe('pekskärm', () => {
     await expect(heading).toHaveAttribute('aria-expanded', 'true');
     await expect
       .poll(async () => {
-        const [headingTop, contentTop] = await Promise.all([heading.evaluate((element) => element.getBoundingClientRect().top), content.evaluate((element) => element.getBoundingClientRect().top)]);
+        const [headingTop, contentTop] = await Promise.all([
+          heading.evaluate((element) => element.getBoundingClientRect().top),
+          content.evaluate((element) => element.getBoundingClientRect().top),
+        ]);
         return Math.abs(Math.round(headingTop - contentTop));
       })
       .toBeLessThanOrEqual(HEADING_GAP_PX);
@@ -463,14 +469,19 @@ test('centrerar huset igen efter att man zoomat ut', async ({ page }) => {
 
 /** Knappen − eller + bredvid ett måttfält. */
 function stepButton(page: Page, fieldLabel: string, name: 'Öka' | 'Minska') {
-  return page.getByLabel(new RegExp(`^${fieldLabel}`)).locator('..').getByRole('button', { name });
+  return page
+    .getByLabel(new RegExp(`^${fieldLabel}`))
+    .locator('..')
+    .getByRole('button', { name });
 }
 
 /** Fäller ut en vägg på den öppna sektionen, t.ex. "Vägg 1". */
 /** Hur långt rubriken står från panelens överkant, i px. */
 async function measureHeadingGap(page: Page, name: RegExp) {
   const heading = page.getByRole('button', { name });
-  const [headingTop, contentTop] = await Promise.all([heading.evaluate((element) => element.getBoundingClientRect().top), page.locator('.panel-content').evaluate((element) => element.getBoundingClientRect().top)]);
+  const [headingTop, contentTop] = await Promise.all([
+    heading.evaluate((element) => element.getBoundingClientRect().top),
+    page.locator('.panel-content').evaluate((element) => element.getBoundingClientRect().top),
+  ]);
   return Math.abs(Math.round(headingTop - contentTop));
 }
-

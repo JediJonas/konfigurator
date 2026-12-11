@@ -41,7 +41,14 @@ describe('id efter sektion', () => {
   });
 
   it('gör om löpnummer i hela huset till id efter sektion, i samma ordning', () => {
-    const old = node('plate', 'plate', [node('S1', 'section', [node('F3', 'window'), node('F1', 'window'), node('S2', 'section', [node('F2', 'window'), node('D1', 'door')]), node('K1', 'dormer', [node('F4', 'window')])])]);
+    const old = node('plate', 'plate', [
+      node('S1', 'section', [
+        node('F3', 'window'),
+        node('F1', 'window'),
+        node('S2', 'section', [node('F2', 'window'), node('D1', 'door')]),
+        node('K1', 'dormer', [node('F4', 'window')]),
+      ]),
+    ]);
     expect(idsOf(renumberInstances(old).root)).toEqual(['S1', 'S1:F2', 'S1:F1', 'S2', 'S2:F1', 'S2:D1', 'S1:K1', 'S1:K1:F1']);
   });
 });
@@ -50,7 +57,13 @@ describe('numrering efter borttagning', () => {
   it('flyttar ner numren efter den borttagna sektionen, S3 blir S2 och S4 blir S3 med sina fönster', () => {
     const removal = removeAndRenumber(root, 'S2');
     expect(idsOf(removal.root)).toEqual(['S1', 'S1:F1', 'S2', 'S3', 'S3:F1', 'S1:SK1']);
-    expect(removal.renames).toEqual(new Map([['S3', 'S2'], ['S4', 'S3'], ['S4:F1', 'S3:F1']]));
+    expect(removal.renames).toEqual(
+      new Map([
+        ['S3', 'S2'],
+        ['S4', 'S3'],
+        ['S4:F1', 'S3:F1'],
+      ]),
+    );
     expect(removal.removedIds).toEqual(['S2', 'S2:F1', 'S2:F2']);
   });
 

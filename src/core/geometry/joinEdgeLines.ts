@@ -186,7 +186,8 @@ function closestPointOnSegment(point: Vec3, start: Vec3, end: Vec3): Vec3 {
  */
 function clusterEnds(ends: readonly LineEnd[], distance: Mm): LineEnd[][] {
   const cellSize = Math.max(distance, SAME_POINT_MM);
-  const keyOf = (point: Vec3, dx = 0, dy = 0, dz = 0) => `${Math.floor(point.x / cellSize) + dx},${Math.floor(point.y / cellSize) + dy},${Math.floor(point.z / cellSize) + dz}`;
+  const keyOf = (point: Vec3, dx = 0, dy = 0, dz = 0) =>
+    `${Math.floor(point.x / cellSize) + dx},${Math.floor(point.y / cellSize) + dy},${Math.floor(point.z / cellSize) + dz}`;
   const cells = new Map<string, number[]>();
   ends.forEach((end, index) => {
     const key = keyOf(end.point);
@@ -209,7 +210,9 @@ function clusterEnds(ends: readonly LineEnd[], distance: Mm): LineEnd[][] {
     const joined = [...(members[groupA] as number[]), ...(members[groupB] as number[])];
     const lineIndices = joined.map((index) => (ends[index] as LineEnd).lineIndex);
     if (new Set(lineIndices).size < lineIndices.length) continue;
-    const isCompact = joined.every((first) => joined.every((second) => length3(subtract3((ends[first] as LineEnd).point, (ends[second] as LineEnd).point)) <= distance));
+    const isCompact = joined.every((first) =>
+      joined.every((second) => length3(subtract3((ends[first] as LineEnd).point, (ends[second] as LineEnd).point)) <= distance),
+    );
     if (!isCompact) continue;
     members[groupA] = joined;
     members[groupB] = [];

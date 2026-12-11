@@ -19,8 +19,16 @@ describe('knapparna under en vägg, räknade vid sidan av', () => {
   });
 
   it('säger varför en andra dörr inte går', () => {
-    const result = computeWallProposals({ id: 1, design: designWithExtensions(doorOn('gable-front')), parentId: 'S1', socketId: 'gable-front' }, gingerbreadDomain, (key) => key);
-    expect(result.states.find((state) => state.objectTypeId === 'gb.door')).toEqual({ objectTypeId: 'gb.door', canAdd: false, blockingMessage: 'rule.oneDoorPerWall' });
+    const result = computeWallProposals(
+      { id: 1, design: designWithExtensions(doorOn('gable-front')), parentId: 'S1', socketId: 'gable-front' },
+      gingerbreadDomain,
+      (key) => key,
+    );
+    expect(result.states.find((state) => state.objectTypeId === 'gb.door')).toEqual({
+      objectTypeId: 'gb.door',
+      canAdd: false,
+      blockingMessage: 'rule.oneDoorPerWall',
+    });
   });
 
   it('ger det färdiga objektet, samma som när det läggs till på huvudtråden', () => {
