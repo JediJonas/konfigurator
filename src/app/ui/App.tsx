@@ -38,6 +38,7 @@ import { Focus } from 'lucide-react';
 
 const VIEWPORT_HINT_TEXTS: Record<HintId, string> = {
   view: uiStrings.viewHint,
+  pick: uiStrings.pickHint,
   arrowMove: uiStrings.arrowMoveHint,
   arrowResize: uiStrings.arrowResizeHint,
 };
@@ -155,6 +156,7 @@ export function App() {
             viewRequest={viewRequest}
             highlight={highlight}
             onSelectPart={(partId) => {
+              if (partId) markHintSeen('pick');
               // En fönsterlucka eller ett dörrblad öppnar sitt fönster eller sin dörr.
               const leafId = partId ? findLeafInstanceOf(evaluation.placed, evaluation.parts, partId) : undefined;
               if (leafId) return focusInstance(leafId);
@@ -165,7 +167,10 @@ export function App() {
               selectSocket(socket);
             }}
             pickAreas={result.error ? [] : pickAreas}
-            onSelectInstance={focusInstance}
+            onSelectInstance={(instanceId) => {
+              markHintSeen('pick');
+              focusInstance(instanceId);
+            }}
             edgeBead={isEdgeBeadShown ? activeDomain.edgeBead : undefined}
             onUserMoveView={() => markHintSeen('view')}
           />

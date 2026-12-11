@@ -2,12 +2,12 @@ import { create } from 'zustand';
 
 /**
  * Tips som döljs när man har gjort det de beskriver en gång: att vrida och zooma
- * 3D-vyn, att flytta det markerade med piltangenterna och att ändra storleken
+ * 3D-vyn, att trycka på en vägg eller på taket, att flytta det markerade med piltangenterna och att ändra storleken
  * med Skift + pil.
  */
-export type HintId = 'view' | 'arrowMove' | 'arrowResize';
+export type HintId = 'view' | 'pick' | 'arrowMove' | 'arrowResize';
 
-const HINT_IDS: readonly HintId[] = ['view', 'arrowMove', 'arrowResize'];
+const HINT_IDS: readonly HintId[] = ['view', 'pick', 'arrowMove', 'arrowResize'];
 
 const HINT_STORAGE_PREFIX = 'konfigurator.hintSeen.';
 

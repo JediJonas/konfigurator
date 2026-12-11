@@ -11,15 +11,22 @@ const RESIZE_ACTIONS: readonly ArrowKeyAction[] = [
 
 /**
  * Tipset nertill i 3D-vyn, ett i taget (ägarens önskan): först att vrida och
- * zooma, sedan, med tangentbord, att flytta det markerade med piltangenterna
- * när det går att flytta, och sist att ändra storleken med Skift + pil när det
- * går. Varje tips visas tills man har gjort det en gång. En sektion som bara
- * står öppen i panelen, t.ex. när sidan laddas, är inte markerad i 3D-vyn och
- * ger inget tips (ägarens önskan); bara det som är markerat gör det.
+ * zooma, sedan att trycka på en vägg eller på taket, även på pekskärm. Med
+ * tangentbord visas för det som är markerat att flytta det med piltangenterna
+ * när det går, och sist att ändra storleken med Skift + pil; de går före
+ * tipset om att trycka, eftersom man kan ha valt något i panelen. Varje tips
+ * visas tills man har gjort det en gång. En sektion som bara står öppen i
+ * panelen, t.ex. när sidan laddas, är inte markerad i 3D-vyn och ger inget
+ * tips om piltangenterna (ägarens önskan).
  */
 export function chooseViewportHint(seen: Record<HintId, boolean>, target: SelectionTarget | undefined, hasKeyboard: boolean): HintId | undefined {
   if (!seen.view) return 'view';
-  if (!target || target.kind === 'section' || !hasKeyboard) return undefined;
+  const arrowHint = hasKeyboard && target && target.kind !== 'section' ? chooseArrowKeyHint(seen, target) : undefined;
+  if (arrowHint) return arrowHint;
+  return seen.pick ? undefined : 'pick';
+}
+
+function chooseArrowKeyHint(seen: Record<HintId, boolean>, target: SelectionTarget): HintId | undefined {
   if (!seen.arrowMove && chooseArrowKeyStep(MOVE_ACTION, target)) return 'arrowMove';
   if (!seen.arrowResize && RESIZE_ACTIONS.some((action) => chooseArrowKeyStep(action, target))) return 'arrowResize';
   return undefined;
