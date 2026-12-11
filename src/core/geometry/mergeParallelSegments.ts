@@ -15,10 +15,26 @@ const MIN_SEGMENT_MM = 0.5;
  */
 const ABSORB_LENGTH_RATIO = 1.5;
 
+/** Avståndet mellan materialets kanter får vara så här mycket större än gränsen, så att avrundning inte delar en spröjs rand. */
+const GAP_TOLERANCE_MM = 0.05;
+
 /** En rak sträcka i världen. */
 export interface Segment3 {
   start: Vec3;
   end: Vec3;
+  /** Så långt sträckan är flyttad in på ytan från materialets kant, t.ex. runt ett hål. Saknas när den ligger på kanten. */
+  inset?: Mm;
+}
+
+export interface MergeOptions {
+  /** Parallella sträckor närmare varandra än så här blir en. */
+  mergeDistance: Mm;
+  /**
+   * Sträckor som är flyttade in från kanten (`inset`) slås bara ihop när
+   * materialet mellan kanterna är högst så här brett, t.ex. en spröjs. Saknas
+   * gränsen gäller bara `mergeDistance`.
+   */
+  maxInsetGap?: Mm;
 }
 
 interface KeptSegment extends Segment3 {
@@ -33,7 +49,8 @@ interface KeptSegment extends Segment3 {
  * avståndet tas de bort, eftersom deras ände ändå fogas ihop med mittlinjen.
  * En kant bredvid en mittlinje eller en mycket längre kant går upp i den.
  */
-export function mergeParallelSegments(segments: readonly Segment3[], mergeDistance: Mm): Segment3[] {
+export function mergeParallelSegments(segments: readonly Segment3[], options: MergeOptions): Segment3[] {
+  const { mergeDistance } = options;
   const kept: KeptSegment[] = [];
   // Längsta först, så att en kort kant går upp i en lång i stället för att ge den ett hack.
   const queue: Segment3[] = [...segments].sort((a, b) => lengthOf(a) - lengthOf(b));
@@ -41,7 +58,7 @@ export function mergeParallelSegments(segments: readonly Segment3[], mergeDistan
   while (queue.length > 0) {
     const segment = queue.pop() as Segment3;
     if (lengthOf(segment) < MIN_SEGMENT_MM) continue;
-    const index = kept.findIndex((other) => isAlongside(other, segment, mergeDistance));
+    const index = kept.findIndex((other) => isAlongside(other, segment, options));
     const other = kept[index];
     if (!other) {
       kept.push({ ...segment, isMerged: false });
@@ -57,11 +74,15 @@ export function mergeParallelSegments(segments: readonly Segment3[], mergeDistan
     kept.splice(index, 1, ...otherRemnants, { ...merged.middle, isMerged: true });
     queue.push(...merged.segmentRemnants.filter((part) => lengthOf(part) >= minRemnant));
   }
-  return kept.map(({ start, end }) => ({ start, end }));
+  return kept.map(({ start, end, inset }) => (inset === undefined ? { start, end } : { start, end, inset }));
 }
 
-/** Sant när sträckorna är parallella, nära varandra och går bredvid varandra en bit. */
-function isAlongside(other: Segment3, segment: Segment3, mergeDistance: Mm): boolean {
+/**
+ * Sant när sträckorna är parallella, nära varandra och går bredvid varandra en
+ * bit. Är någon flyttad in från kanten räknas också materialet mellan
+ * kanterna, så att två hål med mer än en spröjs bredd mellan sig får var sin rand.
+ */
+function isAlongside(other: Segment3, segment: Segment3, { mergeDistance, maxInsetGap }: MergeOptions): boolean {
   const otherDirection = directionOf(other);
   const segmentDirection = directionOf(segment);
   if (Math.abs(dot3(otherDirection, segmentDirection)) < Math.cos((PARALLEL_ANGLE_DEGREES * Math.PI) / 180)) return false;
@@ -69,7 +90,10 @@ function isAlongside(other: Segment3, segment: Segment3, mergeDistance: Mm): boo
   if (!overlap || (overlap.to - overlap.from) * lengthOf(other) < MIN_OVERLAP_MM) return false;
   const from = pointAt(other, overlap.from);
   const to = pointAt(other, overlap.to);
-  return distanceToLine(from, segment) <= mergeDistance && distanceToLine(to, segment) <= mergeDistance;
+  const distance = Math.max(distanceToLine(from, segment), distanceToLine(to, segment));
+  if (distance > mergeDistance) return false;
+  const inset = (other.inset ?? 0) + (segment.inset ?? 0);
+  return maxInsetGap === undefined || inset === 0 || distance + inset <= maxInsetGap + GAP_TOLERANCE_MM;
 }
 
 /** Delen av `other` (som läge 0–1 längs den) där `segment` går bredvid. */
@@ -87,17 +111,26 @@ function mergePair(other: Segment3, segment: Segment3): { middle: Segment3; othe
   const otherTo = pointAt(other, overlap.to);
   const segmentFromT = clamp01(parameterOn(segment, otherFrom));
   const segmentToT = clamp01(parameterOn(segment, otherTo));
-  const middle = { start: lerp(otherFrom, pointAt(segment, segmentFromT), 0.5), end: lerp(otherTo, pointAt(segment, segmentToT), 0.5) };
-  const otherRemnants = [
-    { start: other.start, end: otherFrom },
-    { start: otherTo, end: other.end },
-  ];
+  // Mittlinjen räknas som den minst flyttade, så att en tredje kant bredvid den inte slås ihop lättare än med kanterna den kom från.
+  const middle = withInset(
+    { start: lerp(otherFrom, pointAt(segment, segmentFromT), 0.5), end: lerp(otherTo, pointAt(segment, segmentToT), 0.5) },
+    minInset(other, segment),
+  );
+  const otherRemnants = [withInset({ start: other.start, end: otherFrom }, other.inset), withInset({ start: otherTo, end: other.end }, other.inset)];
   const [low, high] = segmentFromT < segmentToT ? [segmentFromT, segmentToT] : [segmentToT, segmentFromT];
   const segmentRemnants = [
-    { start: segment.start, end: pointAt(segment, low) },
-    { start: pointAt(segment, high), end: segment.end },
+    withInset({ start: segment.start, end: pointAt(segment, low) }, segment.inset),
+    withInset({ start: pointAt(segment, high), end: segment.end }, segment.inset),
   ];
   return { middle, otherRemnants, segmentRemnants };
+}
+
+function withInset(segment: Segment3, inset: Mm | undefined): Segment3 {
+  return inset === undefined ? segment : { ...segment, inset };
+}
+
+function minInset(a: Segment3, b: Segment3): Mm | undefined {
+  return a.inset === undefined || b.inset === undefined ? undefined : Math.min(a.inset, b.inset);
 }
 
 function parameterOn(segment: Segment3, point: Vec3): number {
