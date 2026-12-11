@@ -15,7 +15,8 @@ const WINDOW_TYPE_ID = 'gb.window';
 
 const MIN_BALCONY_WIDTH_MM = 30;
 const MIN_BALCONY_DEPTH_MM = 15;
-const MIN_FLOOR_HEIGHT_MM = 10;
+/** Golvets lägsta höjd över fatet (ägarens val, förut 10 mm). */
+const MIN_FLOOR_HEIGHT_MM = CLEARANCE_MM;
 const MIN_RAILING_HEIGHT_MM = 5;
 const STANDARD_RAILING_HEIGHT_MM = 25;
 /** En ny balkongs golv ligger så högt upp på väggen i förhållande till väggens höjd vid hörnen, när inget fönster finns. */
