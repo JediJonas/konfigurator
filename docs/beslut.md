@@ -128,6 +128,8 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 - **Centrera** (ägarens önskan: närmare, men med lite marginal) räknar kamerans avstånd exakt ur alla delarnas hörn och synfältet på bredden och höjden, sett från samma håll som förut (`app/three/cameraFit.ts`). Marginalen är 10 % av bildens bredd och höjd (`FIT_MARGIN_SHARE`), räknad från kanten av den fria ytan: knapparna upptill och tipset nertill (märkta `data-covers-view`) räknas som täckta, så att huset hamnar mitt i den fria ytan och aldrig bakom dem.
 - **Handen** (ägarens önskan): pekaren blir en hand över delar och fönsterhål som går att trycka på, och vanlig över fatet och bakgrunden (`app/three/clickableCursor.ts`).
 - **Horisonten är alltid vågrät.** Ramen (`Bounds`) sätter kamerans upp-riktning till kamerans egen medan Centrera glider; scrollar eller drar man mitt i glidningen blev den kvar och huset lutade. Centrera anger därför världens upp-riktning (`WORLD_UP`), och varje ändring av vyn rättar en lutande kamera (`levelCameraHorizon`, `app/three/levelHorizon.ts`).
+- **Skuggorna** använder `PCFShadowMap` (`shadows="percentage"` i `DesignView`). three.js har tagit bort `PCFSoftShadowMap`, som `shadows` utan värde ger, och varnade för det. Varningen om `THREE.Clock` kommer från React Three Fiber själv (9.8.2, den senaste) och försvinner när den uppdateras.
+- **Felrutan** (`index.html`) öppnas inte för ett fel utan fil och felobjekt, som Safari visar som "Script error." när ett skript utanför appen kastar, t.ex. när delningsmenyn öppnas på iPhone. Det skrivs in som en varning. Appens egna fel har alltid filen och öppnar rutan som förut.
 
 ## Kristyr
 

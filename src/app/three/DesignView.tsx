@@ -97,7 +97,8 @@ export function DesignView({
     <Canvas
       // Ritar bara om när något ändras, vilket sparar batteri i mobilen.
       frameloop="demand"
-      shadows
+      // Vanliga mjuka kanter (PCFShadowMap). three.js har tagit bort PCFSoftShadowMap, som `shadows` utan värde ger.
+      shadows="percentage"
       camera={{ position: START_CAMERA_POSITION_MM, fov: 40, near: 1, far: 5000 }}
       // Behövs för att kunna kopiera översiktsbilden till ritningens första sida.
       gl={{ preserveDrawingBuffer: true }}

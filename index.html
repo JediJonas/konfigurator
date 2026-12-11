@@ -170,6 +170,13 @@
               report('Kunde inte ladda ' + (target.src || target.href));
               return;
             }
+            // Ett fel utan fil och utan felobjekt kommer från ett skript utanför appen, t.ex. det Safari
+            // kör i sidan när delningsmenyn öppnas eller ett tillägg. Webbläsaren döljer allt utom
+            // "Script error.", och appens egna fel har alltid filen. Det skrivs in men öppnar inte rutan.
+            if (!event.error && !event.filename) {
+              report(event.message + ' (från ett skript utanför appen)', true);
+              return;
+            }
             var where = event.filename ? ' (' + event.filename + ':' + event.lineno + ':' + event.colno + ')' : '';
             report((event.error ? describeValue(event.error) : event.message) + where);
           },
