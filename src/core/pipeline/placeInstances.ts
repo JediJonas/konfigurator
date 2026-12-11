@@ -69,16 +69,11 @@ interface PlaceStep {
 function placeInstance(step: PlaceStep): void {
   const { instance, domain } = step;
   const objectType = findObjectType(domain, instance.type);
-  const params = parseParams(objectType, instance);
   if (step.isSkippingDetached && isDetached(instance, step.parentSockets)) return;
   const localSocket = findParentSocket(instance, step.parentSockets);
-  const context: BuildContext = {
-    thickness: instance.thickness ?? step.context.thickness,
-    socket: localSocket,
-    attachment: localSocket ? instance.attachment : undefined,
-  };
-  const matrix = multiplyMatrices(step.parentMatrix, placementMatrix(instance, localSocket, objectType.mountMatrix?.(params, context)));
-  const localSockets = objectType.sockets(instance, params, context);
+  const local = buildLocalRemembered(domain, { instance, objectType, socket: localSocket, thickness: instance.thickness ?? step.context.thickness });
+  const { params, context } = local;
+  const matrix = multiplyMatrices(step.parentMatrix, placementMatrix(instance, localSocket, local.mount));
   step.placed.push({
     instance,
     objectType,
@@ -87,21 +82,77 @@ function placeInstance(step: PlaceStep): void {
     matrix,
     socket: localSocket && { ...localSocket, frame: transformFrame(step.parentMatrix, localSocket.frame) },
     parentId: step.parentId,
-    sockets: localSockets.map((socket) => ({ ...socket, frame: transformFrame(matrix, socket.frame) })),
-    parts: objectType.parts(instance, params, context).map((part) => ({ ...part, transform: multiplyMatrices(matrix, part.transform) })),
-    modifiers: (objectType.modifiers?.(instance, params, context) ?? []).map((modifier) => ({
+    sockets: local.sockets.map((socket) => ({ ...socket, frame: transformFrame(matrix, socket.frame) })),
+    parts: local.parts.map((part) => ({ ...part, transform: multiplyMatrices(matrix, part.transform) })),
+    modifiers: local.modifiers.map((modifier) => ({
       ...modifier,
       region: modifier.region.map((point) => transformPoint(matrix, point)),
     })),
-    surfaceAreas: (objectType.surfaceAreas?.(params, context) ?? []).map((area) => ({
+    surfaceAreas: local.surfaceAreas.map((area) => ({
       ...area,
       solidRegion: area.solidRegion.map((point) => transformPoint(matrix, point)),
       coveredRegion: area.coveredRegion.map((point) => transformPoint(matrix, point)),
     })),
   });
   for (const child of instance.children) {
-    placeInstance({ ...step, instance: child, parentMatrix: matrix, parentSockets: localSockets, parentId: instance.id, context });
+    placeInstance({ ...step, instance: child, parentMatrix: matrix, parentSockets: local.sockets, parentId: instance.id, context });
   }
+}
+
+/** Det objekttypen bygger i objektets egna koordinater, innan det placeras i världen. */
+interface LocalBuild {
+  params: Record<string, unknown>;
+  context: BuildContext;
+  mount?: Matrix4;
+  sockets: Socket[];
+  parts: Part[];
+  modifiers: Modifier[];
+  surfaceAreas: SurfaceArea[];
+}
+
+interface LocalRequest {
+  instance: Instance;
+  objectType: ObjectType<unknown>;
+  socket: Socket | undefined;
+  thickness: number;
+}
+
+/**
+ * Det senast byggda för varje objekt. Regelsökningarna prövar hundratals
+ * designer där bara ett objekt har ändrats, och designen ändras utan att
+ * oförändrade objekt kopieras, så samma objekt kommer igen. Objekttypernas
+ * funktioner är rena, så resultatet gäller så länge objektet, förälderns
+ * kopplingspunkt (samma objekt när föräldern också hämtades härifrån) och
+ * tjockleken är desamma.
+ */
+const localBuilds = new WeakMap<Domain, WeakMap<Instance, { request: LocalRequest; build: LocalBuild }>>();
+
+function buildLocalRemembered(domain: Domain, request: LocalRequest): LocalBuild {
+  let cache = localBuilds.get(domain);
+  if (!cache) {
+    cache = new WeakMap();
+    localBuilds.set(domain, cache);
+  }
+  const known = cache.get(request.instance);
+  if (known && known.request.socket === request.socket && known.request.thickness === request.thickness && known.request.objectType === request.objectType)
+    return known.build;
+  const build = buildLocal(request);
+  cache.set(request.instance, { request, build });
+  return build;
+}
+
+function buildLocal({ instance, objectType, socket, thickness }: LocalRequest): LocalBuild {
+  const params = parseParams(objectType, instance);
+  const context: BuildContext = { thickness, socket, attachment: socket ? instance.attachment : undefined };
+  return {
+    params,
+    context,
+    mount: objectType.mountMatrix?.(params, context),
+    sockets: objectType.sockets(instance, params, context),
+    parts: objectType.parts(instance, params, context),
+    modifiers: objectType.modifiers?.(instance, params, context) ?? [],
+    surfaceAreas: objectType.surfaceAreas?.(params, context) ?? [],
+  };
 }
 
 export function findObjectType(domain: Domain, typeId: string): ObjectType<unknown> {
