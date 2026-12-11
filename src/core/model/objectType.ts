@@ -179,9 +179,11 @@ export interface ObjectType<P = Record<string, unknown>> {
   inheritsFromParentTypes?: readonly string[];
   /**
    * Värdena ett nytt objekt får när det ärver från föräldern och inte från ett
-   * objekt av samma typ på den, t.ex. en flackare takvinkel än husets. Saknas den ärvs värdena som de är.
+   * objekt av samma typ på den, t.ex. en flackare takvinkel än husets. `lineage` är
+   * föräldern först och sedan dess föräldrar uppåt så länge de är av samma typ eller
+   * en typ i `inheritsFromParentTypes`. Saknas den ärvs förälderns värden som de är.
    */
-  adaptParentParams?(parentParams: Record<string, unknown>): Record<string, unknown>;
+  adaptParentParams?(lineage: readonly InheritedAncestor[], socket: Socket): Record<string, unknown>;
   /** Sant när parametrarna går att tillverka tillsammans, t.ex. rutor som inte är för små. Prövas av regeln `validParams`. */
   isParamsValid?(params: P): boolean;
   paramCandidates?(socket: Socket, context: BuildContext, inherited: Record<string, unknown>, findRelated: RelatedParamsLookup): Record<string, unknown>[];
@@ -209,6 +211,15 @@ export interface ObjectType<P = Record<string, unknown>> {
    * kopplingspunkter, om de klarar reglerna, t.ex. ett fönster i en ny takkupa.
    */
   startsWith?: readonly StartingChild[];
+}
+
+/**
+ * En förälder som ett nytt objekt ärver från: värdena, med standardvärden för fält
+ * den inte har sparat, och kopplingspunkten den själv sitter i.
+ */
+export interface InheritedAncestor {
+  params: Record<string, unknown>;
+  socketId?: string;
 }
 
 /**

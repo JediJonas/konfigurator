@@ -49,7 +49,8 @@ const PARENT_ROOF_PITCH_ROUNDING_DEGREES = 5;
  * minsta lutningen. Finns redan en tillbyggnad eller veranda på föräldern ärvs
  * dess tak som det är, och då används inte den här.
  */
-export function flattenParentRoof(params: Record<string, unknown>): Record<string, unknown> {
+export function flattenParentRoof(parentParams: Record<string, unknown>): Record<string, unknown> {
+  const params = parentParams;
   const pitch = params.roofPitch;
   if (typeof pitch !== 'number') return params;
   const flatter = Math.round((pitch * PARENT_ROOF_PITCH_SHARE) / PARENT_ROOF_PITCH_ROUNDING_DEGREES) * PARENT_ROOF_PITCH_ROUNDING_DEGREES;
