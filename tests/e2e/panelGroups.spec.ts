@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { openFirstSection, openWall } from './panelSections';
-
-const VIEW_SETTLE_INTERVAL_MS = 300;
-const VIEW_SETTLE_TIMEOUT_MS = 10_000;
+import { waitForViewToSettle } from './viewPixels';
 
 test('fäller ut ett barn i taget i en sektion', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -47,21 +44,3 @@ test('fäller ut kupans tak eller fönstret i kupan, inte båda', async ({ page 
   await expect(dormerWindow).toHaveAttribute('aria-expanded', 'true');
   await expect(dormerRoof).toHaveAttribute('aria-expanded', 'false');
 });
-
-/** Väntar tills kameran står still, så att ett tryck på en viss punkt i 3D-vyn träffar. */
-async function waitForViewToSettle(page: Page) {
-  const view = page.locator('.viewport canvas');
-  let previous = '';
-  await expect
-    .poll(
-      async () => {
-        await page.waitForTimeout(VIEW_SETTLE_INTERVAL_MS);
-        const current = (await view.screenshot({ scale: 'css' })).toString('base64');
-        const isStill = current === previous;
-        previous = current;
-        return isStill;
-      },
-      { timeout: VIEW_SETTLE_TIMEOUT_MS, intervals: [0] },
-    )
-    .toBe(true);
-}
