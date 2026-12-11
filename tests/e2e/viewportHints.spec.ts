@@ -29,7 +29,7 @@ test('visar tipset om att trycka på en vägg eller på taket efter zoom, tills 
   await page.addInitScript(() => localStorage.setItem('konfigurator.hintSeen.view', '1'));
   await page.goto('/');
   await expect(page.locator('canvas')).toBeVisible();
-  const pickHint = page.getByText('Tryck på en vägg eller på taket för att lägga till fönster, takkupor och mer.');
+  const pickHint = page.getByText('Tryck på en vägg eller på taket för att lägga till t.ex. fönster eller bygga till en sektion.');
   await expect(pickHint).toBeVisible();
   await page.waitForTimeout(1500);
   const box = await page.locator('.viewport canvas').boundingBox();
