@@ -46,7 +46,10 @@ test('får tillbaka huset med Ångra efter Börja om', async ({ page }) => {
 });
 
 function stepButton(page: Page, fieldLabel: string, name: 'Öka' | 'Minska') {
-  return page.getByLabel(new RegExp(`^${fieldLabel}`)).locator('..').getByRole('button', { name });
+  return page
+    .getByLabel(new RegExp(`^${fieldLabel}`))
+    .locator('..')
+    .getByRole('button', { name });
 }
 
 /** Fäller ut en vägg på den öppna sektionen, t.ex. "Vägg 1". */

@@ -75,7 +75,11 @@ export function fitCameraToParts(parts: readonly Part[], frame: CameraFrame): Fi
   const measureDistance = (from: Vec3): Mm => Math.max(...points.map((point) => requiredDistance(subtract(point, from), basis)));
   for (let round = 0; round < CENTERING_ROUNDS; round++) {
     const distance = measureDistance(target);
-    const center = measureScreenCenter(points.map((point) => subtract(point, target)), distance, basis);
+    const center = measureScreenCenter(
+      points.map((point) => subtract(point, target)),
+      distance,
+      basis,
+    );
     const shiftX = (center.x - windowCenter.x) * distance * basis.tanHorizontal;
     const shiftY = (center.y - windowCenter.y) * distance * tanVertical;
     target = add(target, add(scale(right, shiftX), scale(up, shiftY)));
@@ -125,7 +129,9 @@ function measureScreenCenter(offsets: Vec3[], distance: Mm, { towardCamera, righ
 }
 
 function listCornerPoints(parts: readonly Part[]): Vec3[] {
-  return parts.flatMap((part) => part.outline.flatMap((point) => [0, part.thickness].map((depth) => transformPoint(part.transform, vec3(point.x, point.y, depth)))));
+  return parts.flatMap((part) =>
+    part.outline.flatMap((point) => [0, part.thickness].map((depth) => transformPoint(part.transform, vec3(point.x, point.y, depth)))),
+  );
 }
 
 function boxCenter(points: Vec3[]): Vec3 {

@@ -87,7 +87,9 @@ export function cutVerandaOpenings(walls: readonly PartDraft[], params: VerandaP
     const openings = listOpenings(wall, side, params);
     const regions = openings.map(({ left, right, bottom, top }) => [vec2(left, bottom), vec2(right, bottom), vec2(right, top), vec2(left, top)]);
     const edgeBeadLines = listBeadLines(openings, measureSideSpan(wall, side), params);
-    const [largest] = subtractRegions({ outline: wall.outline, holes: [] }, regions).sort((a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)));
+    const [largest] = subtractRegions({ outline: wall.outline, holes: [] }, regions).sort(
+      (a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)),
+    );
     return largest ? { ...wall, outline: largest.outline, holes: largest.holes, edgeBeadLines, isSeeThrough: true } : { ...wall, holes: [] };
   });
 }

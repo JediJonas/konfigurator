@@ -29,7 +29,7 @@ interface WallSettingsProps {
  * på den och knapparna för att bygga till (ägarens val). Rubriken får ett märke när något som sitter på väggen inte går att bygga.
  */
 export function WallSettings({ entry, wall, fields, violations, isOpen, onToggle, isNestedOpen, onToggleNested }: WallSettingsProps) {
-  const { setParam } = useDesignStore();
+  const setParam = useDesignStore((state) => state.setParam);
   const bodyId = useId();
   const { instance } = entry;
   const violationsOf = (instanceId: string) => violations.filter((violation) => violation.instanceId === instanceId);

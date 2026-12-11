@@ -25,8 +25,20 @@ describe('område genom en del', () => {
   it('fångar en kropp som går in genom sidan och ut genom ovansidan mitt i tjockleken', () => {
     const minX = (region: { x: number }[]) => Math.min(...region.map((point) => point.x));
     // Prövad på sidorna var för sig når kroppen bara x = 12 på undersidan och inte alls på ovansidan.
-    expect(minX(regionOnPart(PLATE, SLANTED_BODY.map((space) => ({ ...space, depth: 0 }))))).toBeCloseTo(12);
-    expect(regionOnPart(PLATE, SLANTED_BODY.map((space) => ({ ...space, depth: 4 }))).length).toBeLessThan(3);
+    expect(
+      minX(
+        regionOnPart(
+          PLATE,
+          SLANTED_BODY.map((space) => ({ ...space, depth: 0 })),
+        ),
+      ),
+    ).toBeCloseTo(12);
+    expect(
+      regionOnPart(
+        PLATE,
+        SLANTED_BODY.map((space) => ({ ...space, depth: 4 })),
+      ).length,
+    ).toBeLessThan(3);
     // Genom tjockleken når den x = 11, där z = 1.
     expect(minX(regionThroughPart(PLATE, SLANTED_BODY))).toBeCloseTo(11);
   });

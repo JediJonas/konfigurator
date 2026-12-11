@@ -5,7 +5,9 @@ import { gingerbreadDomain } from '../../../src/domains/gingerbread';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from '../../domains/extensionFixtures';
 
 function findViolations(design: Design) {
-  return evaluateDesign(design, gingerbreadDomain, (key) => key).violations.map((violation) => `${violation.level} ${violation.instanceId} ${violation.message}`);
+  return evaluateDesign(design, gingerbreadDomain, (key) => key).violations.map(
+    (violation) => `${violation.level} ${violation.instanceId} ${violation.message}`,
+  );
 }
 
 function withHostDepth(depth: number, design: Design): Design {
@@ -47,7 +49,13 @@ describe('kopplingsreglerna för pepparkakshus', () => {
     },
     {
       name: 'två tillbyggnader bredvid varandra',
-      design: withHostDepth(240, designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, width: 60 }, -40), extension('side-right', { ...EXTENSION_PARAMS, width: 60 }, 40, 'S3'))),
+      design: withHostDepth(
+        240,
+        designWithExtensions(
+          extension('side-right', { ...EXTENSION_PARAMS, width: 60 }, -40),
+          extension('side-right', { ...EXTENSION_PARAMS, width: 60 }, 40, 'S3'),
+        ),
+      ),
       expected: [],
     },
   ];
@@ -79,7 +87,10 @@ describe('kopplingsreglerna för pepparkakshus', () => {
     const host = design.root.children[0];
     if (!host) throw new Error('Mallen saknar sektion');
     host.params = { ...host.params, wallHeight: 200 };
-    const domain = { ...gingerbreadDomain, rules: [{ kind: 'paramLimit' as const, level: 'warning' as const, objectType: host.type, param: 'wallHeight', max: 160, messageKey: 'tall' }] };
+    const domain = {
+      ...gingerbreadDomain,
+      rules: [{ kind: 'paramLimit' as const, level: 'warning' as const, objectType: host.type, param: 'wallHeight', max: 160, messageKey: 'tall' }],
+    };
     expect(evaluateDesign(design, domain, (key) => key).violations.map((violation) => `${violation.level} ${violation.message}`)).toEqual(['warning tall']);
   });
 
@@ -87,7 +98,10 @@ describe('kopplingsreglerna för pepparkakshus', () => {
     const design = designWithExtensions();
     const host = design.root.children[0];
     if (!host) throw new Error('Mallen saknar sektion');
-    const domain = { ...gingerbreadDomain, objectTypes: gingerbreadDomain.objectTypes.map((type) => (type.id === host.type ? { ...type, attachesTo: ['wall-surface'] } : type)) };
+    const domain = {
+      ...gingerbreadDomain,
+      objectTypes: gingerbreadDomain.objectTypes.map((type) => (type.id === host.type ? { ...type, attachesTo: ['wall-surface'] } : type)),
+    };
     const violations = evaluateDesign(design, domain, (key) => key).violations;
     expect(violations.map((violation) => violation.instanceId)).toEqual(['S1']);
   });

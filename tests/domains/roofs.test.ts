@@ -42,7 +42,12 @@ describe('alla taktyper', () => {
 
   it.each(ROOF_TYPES)('%s har inga väggar som går upp genom taket', (roof) => {
     const parts = partsFor({ roof });
-    const roofTop = Math.max(...parts.filter(isRoofPart).flatMap(allCorners).map((corner) => corner.y));
+    const roofTop = Math.max(
+      ...parts
+        .filter(isRoofPart)
+        .flatMap(allCorners)
+        .map((corner) => corner.y),
+    );
     const walls = parts.filter((part) => !isRoofPart(part) && !part.id.includes('/rim-'));
     for (const wall of walls) expect(Math.max(...allCorners(wall).map((corner) => corner.y))).toBeLessThan(roofTop);
   });

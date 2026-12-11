@@ -10,7 +10,16 @@ const DISTANCE_MM = 10;
 const rectangle = (x: number, y: number, width: number, height: number) => [vec2(x, y), vec2(x + width, y), vec2(x + width, y + height), vec2(x, y + height)];
 
 function plate(id: string, axes: { u: Vec3; v: Vec3; normal: Vec3; origin: Vec3 }, outline = rectangle(-50, -50, 100, 100)): Part {
-  return { id, sourceInstanceId: id, labelKey: id, outline, holes: [], thickness: THICKNESS_MM, transform: basisMatrix(axes.u, axes.v, axes.normal, axes.origin), buildStep: 1 };
+  return {
+    id,
+    sourceInstanceId: id,
+    labelKey: id,
+    outline,
+    holes: [],
+    thickness: THICKNESS_MM,
+    transform: basisMatrix(axes.u, axes.v, axes.normal, axes.origin),
+    buildStep: 1,
+  };
 }
 
 /** Fyra väggar och ett tak runt origo; taket börjar `roofStartMm` vid sidan av punkten ovanför origo. */

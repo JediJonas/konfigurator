@@ -18,7 +18,15 @@ export const gingerbreadRules: Rule[] = [
   { kind: 'allowedRotations', level: 'error', objectType: SECTION_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.extensionUpright' },
   { kind: 'allowedRotations', level: 'error', objectType: SECTION_TYPE_ID, socketKind: WALL_BESIDE, degrees: [0], messageKey: 'rule.neighborUpright' },
   { kind: 'withinSocketBounds', level: 'error', objectType: SECTION_TYPE_ID, messageKey: 'rule.extensionFitsWall' },
-  { kind: 'allowedParamValues', level: 'error', objectType: SECTION_TYPE_ID, socketKind: WALL_SURFACE, param: 'roof', values: EXTENSION_ROOF_TYPES, messageKey: 'rule.noSpireOnExtension' },
+  {
+    kind: 'allowedParamValues',
+    level: 'error',
+    objectType: SECTION_TYPE_ID,
+    socketKind: WALL_SURFACE,
+    param: 'roof',
+    values: EXTENSION_ROOF_TYPES,
+    messageKey: 'rule.noSpireOnExtension',
+  },
   { kind: 'noOverlap', level: 'error', objectType: SECTION_TYPE_ID, againstObjectTypes: [VERANDA_TYPE_ID], messageKey: 'rule.sectionsOverlap' },
   // Verandan står mot väggen som en tillbyggnad, men tar inget hål i den; fönster och dörrar får sitta mellan sidorna och under taket.
   { kind: 'allowedRotations', level: 'error', objectType: VERANDA_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.verandaUpright' },
@@ -44,7 +52,15 @@ export const gingerbreadRules: Rule[] = [
   { kind: 'withinSocketBounds', level: 'error', objectType: CHIMNEY_TYPE_ID, messageKey: 'rule.chimneyWithinWall' },
   { kind: 'allowedRotations', level: 'error', objectType: CHIMNEY_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.chimneyUpright' },
   // Mot väggen står skorstenen nedanför takfoten; ett större avstånd flyttar upp den på takfallet ovanför, om det går.
-  { kind: 'allowedParamValues', level: 'error', objectType: CHIMNEY_TYPE_ID, socketKind: WALL_SURFACE, param: 'eaveDistance', values: ['0'], messageKey: 'rule.chimneyOnWallAtEave' },
+  {
+    kind: 'allowedParamValues',
+    level: 'error',
+    objectType: CHIMNEY_TYPE_ID,
+    socketKind: WALL_SURFACE,
+    param: 'eaveDistance',
+    values: ['0'],
+    messageKey: 'rule.chimneyOnWallAtEave',
+  },
   // Takfönstret är ett hål i takfallet, som ett fönster i väggen, med helt tak runt sig.
   { kind: 'allowedRotations', level: 'error', objectType: ROOF_WINDOW_TYPE_ID, socketKind: ROOF_SURFACE, degrees: [0], messageKey: 'rule.roofWindowUpright' },
   { kind: 'onSolidPart', level: 'error', objectType: ROOF_WINDOW_TYPE_ID, messageKey: 'rule.roofWindowOnRoof' },

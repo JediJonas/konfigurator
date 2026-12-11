@@ -15,6 +15,7 @@ import { uprightDirections } from '../uprightPart';
 import { wallNumberOf } from '../wallNumbers';
 import { pitchOfNormal } from '../roofMount';
 import { buildRoofParts } from './roofParts';
+import { hasRole, PART_ROLE } from '../../partRoles';
 
 /** Ett takfall räknas som vänt mot en vägg när det lutar ner mer mot den än så (cosinus för vinkeln sett uppifrån). */
 const FACING_WALL_MIN_COSINE = 0.5;
@@ -36,9 +37,12 @@ const TOWARD_HOST_ORDER = 99;
 export function buildRoofSurfaceSockets(instance: Instance, params: SectionParams, context: BuildContext): Socket[] {
   if (!SLOPED_ROOFS.includes(params.roof)) return [];
   const sides = listWallSides(params, isExtension(context));
-  const faces = buildRoofParts(params, roofContext(context, false)).filter((draft) => draft.id.startsWith('roof') && draft.id !== 'roof-plate');
+  const faces = buildRoofParts(params, roofContext(context, false)).filter((draft) => hasRole(draft, PART_ROLE.roofFace));
   const labelKeys = numberFaces(faces, sides);
-  const sockets = faces.map((draft, index) => ({ ...roofFaceSocket(instance, draft, context.thickness, sides), labelKey: labelKeys[index] ?? FACE_LABEL_BASE }));
+  const sockets = faces.map((draft, index) => ({
+    ...roofFaceSocket(instance, draft, context.thickness, sides),
+    labelKey: labelKeys[index] ?? FACE_LABEL_BASE,
+  }));
   return sockets.map((socket) => withContinuation(socket, sockets));
 }
 

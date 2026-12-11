@@ -42,7 +42,10 @@ export function countOverviewPages(content: Pick<OverviewContent, 'overviewImage
  */
 export function renderOverviewPages(content: OverviewContent, paper: PaperFormat, pageCount: number, nameGroup: NameGroup): string[] {
   if (!content.overviewImage) return [renderSummarySvg(content, paper, { pageNumber: 1, pageCount }, { nameGroup, isAfterImage: false })];
-  return [renderImageSvg(content, content.overviewImage, paper, { pageNumber: 1, pageCount }), renderSummarySvg(content, paper, { pageNumber: 2, pageCount }, { nameGroup, isAfterImage: true })];
+  return [
+    renderImageSvg(content, content.overviewImage, paper, { pageNumber: 1, pageCount }),
+    renderSummarySvg(content, paper, { pageNumber: 2, pageCount }, { nameGroup, isAfterImage: true }),
+  ];
 }
 
 /** Rubriken överst på översiktens sidor. Ger var nästa rad börjar. */
@@ -72,7 +75,12 @@ function renderImageSvg(content: OverviewContent, image: NonNullable<OverviewCon
 }
 
 /** Dellistan, byggordningen och domänens råd. Rubriken står bara här när bilden saknas. */
-function renderSummarySvg(content: OverviewContent, paper: PaperFormat, numbering: PageNumbering, { nameGroup, isAfterImage }: { nameGroup: NameGroup; isAfterImage: boolean }): string {
+function renderSummarySvg(
+  content: OverviewContent,
+  paper: PaperFormat,
+  numbering: PageNumbering,
+  { nameGroup, isAfterImage }: { nameGroup: NameGroup; isAfterImage: boolean },
+): string {
   const left = PAGE_MARGIN_MM;
   const parts: string[] = [];
   let y = isAfterImage ? PAGE_MARGIN_MM : renderHeading(content, parts);

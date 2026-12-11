@@ -10,10 +10,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(panel).toBeVisible();
     const panelColor = await panel.evaluate((element) => getComputedStyle(element).backgroundColor);
     const toolbarColor = await page.locator('.toolbar').evaluate((element) => getComputedStyle(element).backgroundColor);
-    const pageColors = await page.evaluate(() => [
-      getComputedStyle(document.documentElement).backgroundColor,
-      getComputedStyle(document.body).backgroundColor,
-    ]);
+    const pageColors = await page.evaluate(() => [getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor]);
     expect(pageColors).toEqual([panelColor, panelColor]);
     expect(toolbarColor).toBe(panelColor);
   });

@@ -57,7 +57,10 @@ export function cameraPositionOutsideParts(parts: ClearancePart[], target: Vec3,
 /** Längsta avståndet där strålen går genom delens fram- eller baksida, 0 utan träff. */
 function farthestHitOnPart(part: ClearancePart, origin: Vec3, direction: Vec3): Mm {
   const localOrigin = transformPoint(part.toLocal, origin);
-  const localDirection = subtract3(transformPoint(part.toLocal, { x: origin.x + direction.x, y: origin.y + direction.y, z: origin.z + direction.z }), localOrigin);
+  const localDirection = subtract3(
+    transformPoint(part.toLocal, { x: origin.x + direction.x, y: origin.y + direction.y, z: origin.z + direction.z }),
+    localOrigin,
+  );
   if (Math.abs(localDirection.z) < PARALLEL_EPSILON) return 0;
   let farthest = 0;
   for (const faceZ of [0, part.thickness]) {

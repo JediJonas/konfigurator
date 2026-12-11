@@ -23,7 +23,9 @@ export type StepDirection = 1 | -1;
 export function stepAlongSocket(design: Design, domain: Domain, instanceId: string, direction: StepDirection): Design | undefined {
   const attachment = findInstance(design.root, instanceId)?.attachment;
   if (!attachment) return undefined;
-  return findFirstFitting(design, domain, (step) => attachInFittingSockets(withOffset(design, instanceId, attachment.u + direction * step * SNAP_STEP_MM), domain, [instanceId]));
+  return findFirstFitting(design, domain, (step) =>
+    attachInFittingSockets(withOffset(design, instanceId, attachment.u + direction * step * SNAP_STEP_MM), domain, [instanceId]),
+  );
 }
 
 /**

@@ -21,7 +21,9 @@ describe('snabbvalen i 3D-vyn', () => {
 
   it('ger väggen med dess första kopplingspunkt, som knapparna i panelen', () => {
     const target = describeSelectionTarget(placed, { selectedSocket: { instanceId: 'S1', socketId: 'side-left' } });
-    const firstOnWall = placed.find((entry) => entry.instance.id === 'S1')?.sockets.find((socket) => socket.ownerPartId === target?.entry.sockets.find((s) => s.id === 'side-left')?.ownerPartId);
+    const firstOnWall = placed
+      .find((entry) => entry.instance.id === 'S1')
+      ?.sockets.find((socket) => socket.ownerPartId === target?.entry.sockets.find((s) => s.id === 'side-left')?.ownerPartId);
     expect(target?.kind).toBe('socket');
     expect(target?.kind === 'socket' ? target.socket.id : undefined).toBe(firstOnWall?.id);
   });

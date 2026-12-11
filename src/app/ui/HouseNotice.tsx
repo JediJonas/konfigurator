@@ -4,7 +4,6 @@ import { NOTICE_VISIBLE_MS } from './noticeTiming';
 import { uiStrings } from './strings.sv';
 import { X } from 'lucide-react';
 
-
 /**
  * Notisen om huset från en länk, ovanpå 3D-vyn (ägarens val). Att huset öppnades
  * försvinner av sig själv efter en stund, men står kvar medan pekaren eller fokus

@@ -35,7 +35,9 @@ export function renderFooter(paper: PaperFormat, pageNumber: number, pageCount: 
 function renderNote(note: string, bottomRight: { x: Mm; y: Mm }, maxWidth: Mm): string {
   const lines = wrapText(note, maxWidth, SMALL_TEXT_SIZE_MM);
   return lines
-    .map((noteLine, index) => text({ x: bottomRight.x, y: bottomRight.y - (lines.length - 1 - index) * NOTE_LINE_HEIGHT_MM }, noteLine, { size: SMALL_TEXT_SIZE_MM, anchor: 'end' }))
+    .map((noteLine, index) =>
+      text({ x: bottomRight.x, y: bottomRight.y - (lines.length - 1 - index) * NOTE_LINE_HEIGHT_MM }, noteLine, { size: SMALL_TEXT_SIZE_MM, anchor: 'end' }),
+    )
     .join('');
 }
 

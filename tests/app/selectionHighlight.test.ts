@@ -41,7 +41,10 @@ describe('markeringen i 3D-vyn', () => {
 
   it('markerar hela taket när det inte har några takfall, t.ex. ett platt tak', () => {
     const flat = designWithExtensions();
-    const flatDesign = { ...flat, root: { ...flat.root, children: flat.root.children.map((child) => ({ ...child, params: { ...child.params, roof: 'flat' } })) } };
+    const flatDesign = {
+      ...flat,
+      root: { ...flat.root, children: flat.root.children.map((child) => ({ ...child, params: { ...child.params, roof: 'flat' } })) },
+    };
     const flatPlaced = placeInstances(flatDesign, gingerbreadDomain);
     const flatParts = buildParts(flatDesign, gingerbreadDomain);
     const focusedInstance = { instanceId: 'S1', groupKey: 'group.roof', count: 1 };

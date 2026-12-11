@@ -46,8 +46,13 @@ describe('kristyr på verandan', () => {
   });
 
   it('ger ett fönster på väggen bakom verandan kristyr', () => {
-    const withWindow = buildParts(designWithExtensions(verandaOn('side-right'), windowOn('side-right', { width: 15, height: 15, sillHeight: 30 }, 37)), gingerbreadDomain);
-    const windowLines = listOuterEdges(withWindow, options).filter((line) => line.some((point) => Math.abs(point.x - 70) < 3 && point.y > 25 && point.y < 55 && Math.abs(Math.abs(point.z) - 37) < 12));
+    const withWindow = buildParts(
+      designWithExtensions(verandaOn('side-right'), windowOn('side-right', { width: 15, height: 15, sillHeight: 30 }, 37)),
+      gingerbreadDomain,
+    );
+    const windowLines = listOuterEdges(withWindow, options).filter((line) =>
+      line.some((point) => Math.abs(point.x - 70) < 3 && point.y > 25 && point.y < 55 && Math.abs(Math.abs(point.z) - 37) < 12),
+    );
     expect(windowLines.length).toBeGreaterThan(0);
   });
 });

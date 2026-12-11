@@ -29,7 +29,17 @@ interface ConfirmActionProps {
  * En knapp som man får bekräfta i panelen innan något tas bort eller ersätts.
  * Knapparna rullas fram så att de syns, även längst ner i arket i mobilen.
  */
-export function ConfirmAction({ label, icon, accessibleLabel, question, confirmLabel, confirmAccessibleLabel, onConfirm, className = '', confirmRequest = 0 }: ConfirmActionProps) {
+export function ConfirmAction({
+  label,
+  icon,
+  accessibleLabel,
+  question,
+  confirmLabel,
+  confirmAccessibleLabel,
+  onConfirm,
+  className = '',
+  confirmRequest = 0,
+}: ConfirmActionProps) {
   const [isConfirming, setIsConfirming] = useState(false);
   // En ny begäran visar frågan direkt i samma rendering, utan en extra effekt.
   const [handledRequest, setHandledRequest] = useState(confirmRequest);

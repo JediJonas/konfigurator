@@ -18,7 +18,6 @@ export function isTrimmedAwayFrom(entry: PlacedInstance, other: PlacedInstance, 
   return dot3(horizontalOutward(entry.socket.frame.normal), horizontalOutward(other.socket.frame.normal)) < -FACING_AWAY_DOT;
 }
 
-
 /** Vågrätt ut från ytan. */
 function horizontalOutward(normal: Vec3): Vec3 {
   const length = Math.hypot(normal.x, normal.z);

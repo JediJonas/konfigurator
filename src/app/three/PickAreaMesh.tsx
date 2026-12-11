@@ -44,7 +44,13 @@ export function PickAreaMesh({ area, isSelected, onSelect }: PickAreaMeshProps) 
 
 function buildGeometry(area: PickArea): BufferGeometry {
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(area.region.flatMap((point) => [point.x, point.y, point.z]), 3));
+  geometry.setAttribute(
+    'position',
+    new Float32BufferAttribute(
+      area.region.flatMap((point) => [point.x, point.y, point.z]),
+      3,
+    ),
+  );
   geometry.setIndex(triangulatePlanarRegion(area.region));
   geometry.computeBoundingSphere();
   return geometry;

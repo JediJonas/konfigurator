@@ -22,7 +22,15 @@ export interface DesignEvaluation {
 export function evaluateDesign(design: Design, domain: Domain, resolveLabel: (key: string) => string): DesignEvaluation {
   const placed = placeInstances(design, domain);
   const { parts, failedInstanceIds } = collectParts(placed, domain.interactions);
-  return { placed, parts, violations: [...validateDesign({ placed, parts, hasAllInteractions: true }, domain.rules, resolveLabel), ...describeFailures(failedInstanceIds), ...listConflicts(placed, domain.interactions, resolveLabel)] };
+  return {
+    placed,
+    parts,
+    violations: [
+      ...validateDesign({ placed, parts, hasAllInteractions: true }, domain.rules, resolveLabel),
+      ...describeFailures(failedInstanceIds),
+      ...listConflicts(placed, domain.interactions, resolveLabel),
+    ],
+  };
 }
 
 /**
@@ -38,12 +46,24 @@ export function listViolations(design: Design, domain: Domain, resolveLabel: (ke
   const interactions = hasSurfaceObjects ? domain.interactions.filter((interaction) => interaction.affectsSurfaces) : [];
   const { parts, failedInstanceIds } = collectParts(placed, interactions);
   const hasAllInteractions = interactions.length === domain.interactions.length;
-  return [...validateDesign({ placed, parts, hasAllInteractions }, domain.rules, resolveLabel), ...describeFailures(failedInstanceIds), ...listConflicts(placed, domain.interactions, resolveLabel)];
+  return [
+    ...validateDesign({ placed, parts, hasAllInteractions }, domain.rules, resolveLabel),
+    ...describeFailures(failedInstanceIds),
+    ...listConflicts(placed, domain.interactions, resolveLabel),
+  ];
 }
 
-function listConflicts(placed: readonly PlacedInstance[], interactions: readonly InteractionResolver[], resolveLabel: (key: string) => string): RuleViolation[] {
+function listConflicts(
+  placed: readonly PlacedInstance[],
+  interactions: readonly InteractionResolver[],
+  resolveLabel: (key: string) => string,
+): RuleViolation[] {
   return interactions.flatMap((interaction) =>
-    (interaction.listConflicts?.(placed) ?? []).map((conflict) => ({ level: 'error' as const, instanceId: conflict.instanceId, message: resolveLabel(conflict.messageKey) })),
+    (interaction.listConflicts?.(placed) ?? []).map((conflict) => ({
+      level: 'error' as const,
+      instanceId: conflict.instanceId,
+      message: resolveLabel(conflict.messageKey),
+    })),
   );
 }
 

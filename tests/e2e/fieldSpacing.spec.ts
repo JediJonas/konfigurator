@@ -31,4 +31,3 @@ test('har samma avstånd mellan måttfälten som mellan Form och Spröjs, och fe
   await expect(page.getByText(/Välj ett värde mellan/)).toBeVisible();
   expect(await fieldGap(width, height)).toBe(gapBefore);
 });
-

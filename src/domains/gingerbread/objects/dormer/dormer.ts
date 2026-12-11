@@ -14,7 +14,15 @@ import type { DormerParams } from './dormerParams';
 import { dormerParams, MIN_DORMER_WALL_HEIGHT_MM, MIN_DORMER_WIDTH_MM } from './dormerParams';
 import { DORMER_FRONT_ID, buildDormerSockets } from './dormerSockets';
 import { WINDOW_TYPE_ID } from '../openings/window';
-import { describeDormer, DORMER_MARGIN_MM, dormerFootprintOnRoof, dormerHoleOnRoof, dormerMountMatrix, dormerNotchOnRoof, placeOnHostRoof } from './dormerShape';
+import {
+  describeDormer,
+  DORMER_MARGIN_MM,
+  dormerFootprintOnRoof,
+  dormerHoleOnRoof,
+  dormerMountMatrix,
+  dormerNotchOnRoof,
+  placeOnHostRoof,
+} from './dormerShape';
 import { describeWallBelow, isFlushWithWall } from './flushDormer';
 
 export const DORMER_TYPE_ID = 'gb.dormer';
@@ -96,7 +104,9 @@ function buildDormerHole(params: DormerParams, context: BuildContext): Modifier[
   return [
     { targetPartId, region: placed.lower, mayDivide: isFlush },
     { targetPartId: shape.surface.upperPartId, region: placed.upper, mayDivide: false },
-  ].flatMap(({ targetPartId: target, region, mayDivide }): Modifier[] => (target && region.length > 0 ? [{ kind: 'removeRegion', targetPartId: target, region, mayDivide }] : []));
+  ].flatMap(({ targetPartId: target, region, mayDivide }): Modifier[] =>
+    target && region.length > 0 ? [{ kind: 'removeRegion', targetPartId: target, region, mayDivide }] : [],
+  );
 }
 
 /**
@@ -112,7 +122,8 @@ function describeDormerSurface(params: DormerParams, context: BuildContext): Sur
   const covered = placeOnHostRoof(shape, dormerFootprintOnRoof(params, shape, 0), true);
   const upperPartId = shape.surface.upperPartId;
   // Går kupan över brytlinjen behöver den helt tak även på takfallet ovanför.
-  const upper: SurfaceArea[] = upperPartId && solid.upper.length > 0 ? [{ targetPartId: upperPartId, solidRegion: solid.upper, coveredRegion: covered.upper }] : [];
+  const upper: SurfaceArea[] =
+    upperPartId && solid.upper.length > 0 ? [{ targetPartId: upperPartId, solidRegion: solid.upper, coveredRegion: covered.upper }] : [];
   return [{ targetPartId, solidRegion: solid.lower, coveredRegion: covered.lower }, ...upper, ...describeWallBelow(params, context, shape)];
 }
 
@@ -133,7 +144,11 @@ function listDormerCandidates(socket: Socket, inherited: Record<string, unknown>
   });
   if (Object.keys(inherited).length === 0) return scaled;
   const roof = Object.fromEntries(ROOF_KEYS.filter((key) => key in inherited).map((key) => [key, inherited[key]]));
-  return [{ ...scaled[0], ...inherited }, ...listShrunkInherited(inherited, eaveDistance).map((candidate) => ({ ...candidate, ...roof })), ...scaled.map((candidate) => ({ ...candidate, ...roof }))];
+  return [
+    { ...scaled[0], ...inherited },
+    ...listShrunkInherited(inherited, eaveDistance).map((candidate) => ({ ...candidate, ...roof })),
+    ...scaled.map((candidate) => ({ ...candidate, ...roof })),
+  ];
 }
 
 /**

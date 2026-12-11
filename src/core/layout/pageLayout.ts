@@ -84,7 +84,11 @@ interface ShelfItem {
  * mycket plats på hyllan som sin etikett, så att etiketterna inte går in i
  * varandra.
  */
-export function layoutPartPages(groups: readonly PartGroup[], paper: PaperFormat, measureLabel: MeasureLabel = () => ({ width: 0, height: LABEL_BLOCK_MM })): PartsPage[] {
+export function layoutPartPages(
+  groups: readonly PartGroup[],
+  paper: PaperFormat,
+  measureLabel: MeasureLabel = () => ({ width: 0, height: LABEL_BLOCK_MM }),
+): PartsPage[] {
   const area = drawableArea(paper);
   const labelFor = (piece: Piece, width: Mm, tile?: TilePosition): MeasuredLabel => {
     const wrapWidth = Math.min(area.width, Math.max(width, MIN_LABEL_WRAP_WIDTH_MM));
@@ -175,7 +179,14 @@ function placeItem(item: ShelfItem, origin: Vec2): PlacedShape {
   if (!item.tile) return { ...placePiece(item.piece, contentAt, labelAt), labelWrapWidth };
   const { position, window } = item.tile;
   const clip = { x: contentAt.x, y: contentAt.y, width: window.width, height: window.height };
-  const tile: TileInfo = { index: position.index, total: position.total, column: position.column, row: position.row, joinLines: listJoinLines(position, clip), clip };
+  const tile: TileInfo = {
+    index: position.index,
+    total: position.total,
+    column: position.column,
+    row: position.row,
+    joinLines: listJoinLines(position, clip),
+    clip,
+  };
   return { ...placePiece(item.piece, { x: contentAt.x - window.x, y: contentAt.y - window.y }, labelAt), labelWrapWidth, tile };
 }
 

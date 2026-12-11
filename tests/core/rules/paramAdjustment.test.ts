@@ -7,7 +7,12 @@ import { proposeChild } from '../../../src/core/rules/placement';
 import { gingerbreadDomain } from '../../../src/domains/gingerbread';
 import { SECTION_TYPE_ID } from '../../../src/domains/gingerbread/objects/section';
 import { dormerParams } from '../../../src/domains/gingerbread/objects/dormer/dormerParams';
-import { SHED_ROOF_PITCH_DEGREES, STANDARD_ROOF_PITCH_DEGREES, STANDARD_SPIRE_PITCH_DEGREES, sectionParams } from '../../../src/domains/gingerbread/objects/sectionParams';
+import {
+  SHED_ROOF_PITCH_DEGREES,
+  STANDARD_ROOF_PITCH_DEGREES,
+  STANDARD_SPIRE_PITCH_DEGREES,
+  sectionParams,
+} from '../../../src/domains/gingerbread/objects/sectionParams';
 import { simpleHousePreset } from '../../../src/domains/gingerbread/presets/simpleHouse';
 
 /** Ursprungsläget med en föreslagen tillbyggnad (sadeltak 45°) på främre gaveln. */

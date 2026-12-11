@@ -89,7 +89,12 @@ function listBalconyCandidates(socket: Socket, thickness: Mm, inherited: Record<
   const window = findRelated(WINDOW_TYPE_ID);
   const floorHeight = proposeFloorHeight(eaveHeightOf(socket), window, thickness);
   const widthAroundWindow = measureWidthAround(window, thickness);
-  const sizes = PROPOSED_SIZES.map((size) => ({ ...size, width: Math.max(size.width, widthAroundWindow), floorHeight, railingHeight: STANDARD_RAILING_HEIGHT_MM }));
+  const sizes = PROPOSED_SIZES.map((size) => ({
+    ...size,
+    width: Math.max(size.width, widthAroundWindow),
+    floorHeight,
+    railingHeight: STANDARD_RAILING_HEIGHT_MM,
+  }));
   const candidates = Object.keys(inherited).length > 0 ? [{ ...sizes[0], ...inherited }, ...sizes] : sizes;
   return candidates.flatMap((candidate) => listFloorHeights(candidate, wallTopOf(socket)));
 }

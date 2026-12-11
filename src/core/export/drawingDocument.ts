@@ -38,8 +38,6 @@ export function buildDrawingPages(request: DrawingRequest): string[] {
   const overviewPageCount = countOverviewPages(request.overview);
   const pageCount = partPages.length + overviewPageCount;
   const overview = renderOverviewPages({ ...request.overview, groups }, request.paper, pageCount, nameGroup);
-  const drawings = partPages.map((page, index) =>
-    renderPartsPageSvg(page, request.paper, { pageNumber: index + 1 + overviewPageCount, pageCount }, nameGroup),
-  );
+  const drawings = partPages.map((page, index) => renderPartsPageSvg(page, request.paper, { pageNumber: index + 1 + overviewPageCount, pageCount }, nameGroup));
   return [...overview, ...drawings];
 }

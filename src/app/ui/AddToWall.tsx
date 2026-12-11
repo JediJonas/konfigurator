@@ -2,9 +2,8 @@ import { useId, useState } from 'react';
 import type { Socket } from '../../core/model/objectType';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
-import { useWallProposals } from '../rules/useWallProposals';
+import { useAddPreparedChild, useWallProposals } from '../rules/useWallProposals';
 import { listWallObjectTypes } from '../rules/wallProposals';
-import { useDesignStore } from '../state/designStore';
 import { uiStrings } from './strings.sv';
 import { Plus } from 'lucide-react';
 
@@ -33,7 +32,7 @@ export function AddToWall({ entry, wall, placeLabel }: AddToWallProps) {
 
 /** Knapparna utan ram, så att de kan stå i samma rutnät som andra knappar, t.ex. + Fönster bredvid Ta bort i en kupa (ägarens önskan). */
 export function AddButtons({ entry, wall, placeLabel }: AddToWallProps) {
-  const { addChild } = useDesignStore();
+  const addPrepared = useAddPreparedChild();
   const idPrefix = useId();
   const instanceId = entry.instance.id;
   // Förslagen prövar många storlekar och lägen, så de räknas vid sidan av; tills de är kända går alla knappar att trycka på.
@@ -56,9 +55,15 @@ export function AddButtons({ entry, wall, placeLabel }: AddToWallProps) {
               type="button"
               className="secondary-button add-button"
               aria-disabled={canAdd ? undefined : true}
-              aria-label={placeLabel ? uiStrings.addObjectAt(addLabel(objectType.id, objectType.labelKey), placeLabel) : addLabel(objectType.id, objectType.labelKey)}
+              aria-label={
+                placeLabel ? uiStrings.addObjectAt(addLabel(objectType.id, objectType.labelKey), placeLabel) : addLabel(objectType.id, objectType.labelKey)
+              }
               aria-describedby={canAdd ? undefined : tipId}
-              onClick={() => (canAdd ? addChild({ parentId: instanceId, socketId: wall.id, objectTypeId: objectType.id }) : setShownTipId(isTipShown ? undefined : objectType.id))}
+              onClick={() =>
+                canAdd
+                  ? addPrepared({ parentId: instanceId, socketId: wall.id, objectTypeId: objectType.id })
+                  : setShownTipId(isTipShown ? undefined : objectType.id)
+              }
               onBlur={() => isTipShown && setShownTipId(undefined)}
             >
               <Plus aria-hidden="true" size={18} />
@@ -66,7 +71,8 @@ export function AddButtons({ entry, wall, placeLabel }: AddToWallProps) {
             </button>
             {canAdd ? null : (
               <span role="tooltip" id={tipId} className="button-tip" data-shown={isTipShown}>
-                {placeLabel ? uiStrings.objectAt(translate(objectType.labelKey), placeLabel) : translate(objectType.labelKey)}: {blockingMessage ?? noRoomMessage(wall, objectType.id)}
+                {placeLabel ? uiStrings.objectAt(translate(objectType.labelKey), placeLabel) : translate(objectType.labelKey)}:{' '}
+                {blockingMessage ?? noRoomMessage(wall, objectType.id)}
               </span>
             )}
           </span>

@@ -11,6 +11,7 @@ import { activeDomain } from '../activeDomain';
 import { OFFSET_KEY } from '../rules/ruleRanges';
 import type { KnownRanges } from '../rules/useRuleRanges';
 import { useRuleRanges } from '../rules/useRuleRanges';
+import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import { AddButtons } from './AddToWall';
 import { ErrorBadge, hasError } from './ErrorBadge';
@@ -44,7 +45,7 @@ interface InstanceSettingsProps {
  */
 export function InstanceSettings(props: InstanceSettingsProps) {
   const { entry, violations, isOpen, onToggle, headingLevel = 3, nested = [] } = props;
-  const { setParam } = useDesignStore();
+  const setParam = useDesignStore((state) => state.setParam);
   const bodyId = useId();
   const knownRanges = useRuleRanges(entry, isOpen, true);
   const paramFields = useParamFieldsWithinRules(entry, knownRanges);
@@ -114,7 +115,7 @@ interface InstanceHeadingProps {
 export function InstanceHeading({ entry, headingLevel, isOpen, onToggle, bodyId, hasError: showsError = false }: InstanceHeadingProps) {
   const Heading = (['h2', 'h3', 'h4'] as const)[headingLevel - 2] ?? 'h3';
   const iconSize = headingLevel === 2 ? 20 : 18;
-  const { design } = useDesignStore();
+  const design = useDesignStore((state) => state.design);
   return (
     <Heading>
       <button type="button" className="disclosure" aria-expanded={isOpen} aria-controls={bodyId} onClick={onToggle}>
@@ -128,7 +129,7 @@ export function InstanceHeading({ entry, headingLevel, isOpen, onToggle, bodyId,
 
 /** Läge längs väggen för ett objekt som sitter på en vägg, med gränser så långt det kan flyttas. */
 export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; knownRanges: KnownRanges }) {
-  const { moveAlongSocket } = useDesignStore();
+  const moveAlongSocket = useDesignStore((state) => state.moveAlongSocket);
   const offsetId = useId();
   const offsetRange = describeOffsetRange(entry, true, knownRanges[OFFSET_KEY]);
   const { instance, socket, parentId } = entry;
@@ -154,7 +155,7 @@ export function OffsetInput({ entry, knownRanges }: { entry: PlacedInstance; kno
  * Man bekräftar först, som för "Börja om" (ägarens val).
  */
 export function RemoveButton({ instance }: { instance: Instance }) {
-  const { removeChild, design } = useDesignStore();
+  const { removeChild, design } = useDesignStore(useShallow(({ removeChild, design }) => ({ removeChild, design })));
   const name = nameInstance(design.root, instance.id);
   return (
     <ConfirmAction
@@ -171,7 +172,15 @@ export function RemoveButton({ instance }: { instance: Instance }) {
 }
 
 function offsetField(range: OffsetRange) {
-  return { kind: 'number', key: 'u', meta: { labelKey: 'u', unit: 'mm', step: SNAP_STEP_MM }, min: range.min, max: range.max, gaps: range.gaps, defaultValue: 0 } as const;
+  return {
+    kind: 'number',
+    key: 'u',
+    meta: { labelKey: 'u', unit: 'mm', step: SNAP_STEP_MM },
+    min: range.min,
+    max: range.max,
+    gaps: range.gaps,
+    defaultValue: 0,
+  } as const;
 }
 
 /**

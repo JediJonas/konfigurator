@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { PAPER_FORMATS } from '../../core/layout/paper';
 import type { PaperFormat } from '../../core/layout/paper';
+import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import type { BuildStepSummary } from './drawingSummary';
 import { uiStrings } from './strings.sv';
@@ -19,7 +20,7 @@ interface DrawingSummaryProps {
  * sidorna (ägarens val).
  */
 export function DrawingSummary({ pageCount, partCount, steps, hasErrors, onShowBuild }: DrawingSummaryProps) {
-  const { paper, setPaper } = useDesignStore();
+  const { paper, setPaper } = useDesignStore(useShallow(({ paper, setPaper }) => ({ paper, setPaper })));
   const paperId = useId();
   return (
     <section className="drawing-summary" aria-label={uiStrings.drawingMode}>

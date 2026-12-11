@@ -2,7 +2,8 @@
 export const coreStrings = {
   rulerLabel: 'Kontroll: 10 cm',
   pageOf: (page: number, total: number) => `Sida ${page} av ${total}`,
-  cutCount: (count: number, mirroredCount = 0) => `skär ${count} st` + (mirroredCount > 0 ? `, varav ${mirroredCount} spegelvänd${mirroredCount > 1 ? 'a' : ''}` : ''),
+  cutCount: (count: number, mirroredCount = 0) =>
+    `skär ${count} st` + (mirroredCount > 0 ? `, varav ${mirroredCount} spegelvänd${mirroredCount > 1 ? 'a' : ''}` : ''),
   mirroredNote: (mirroredCount: number) => (mirroredCount > 0 ? ` (varav ${mirroredCount} spegelvänd${mirroredCount > 1 ? 'a' : ''})` : ''),
   dimensions: (width: number, height: number) => `${Math.round(width)} × ${Math.round(height)} mm`,
   /** "a", "a och b", "a, b och c". */

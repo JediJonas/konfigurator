@@ -46,7 +46,10 @@ export function listCrumbs(
   const place = outermost ? placeOf(outermost) : sectionPlace.instanceId === section.instance.id ? sectionPlace.part : {};
   const labelKey = labelKeyOfPlace(section, place);
   if (labelKey) {
-    const side = !outermost && place.groupKey ? findChosenGroupSocket(listGroupSockets(section, [], place.groupKey).sockets, section.instance.id, selectedGroupSocket) : undefined;
+    const side =
+      !outermost && place.groupKey
+        ? findChosenGroupSocket(listGroupSockets(section, [], place.groupKey).sockets, section.instance.id, selectedGroupSocket)
+        : undefined;
     crumbs.push({ kind: 'place', instanceId: section.instance.id, place, labelKey, ...(side ? { sideLabelKey: side.labelKey } : {}) });
   }
   return [...crumbs, ...nestedChain.map((entry): Crumb => ({ kind: 'instance', instanceId: entry.instance.id }))];

@@ -23,7 +23,10 @@ export interface LinkedHouse {
  */
 export async function createHouseLink(pageUrl: string, house: LinkedHouse, domain: Domain): Promise<string> {
   const { design, name, view } = house;
-  const bytes = await transformBytes(new TextEncoder().encode(JSON.stringify(packDesign(design, domain, name, view))), new CompressionStream(COMPRESSION_FORMAT));
+  const bytes = await transformBytes(
+    new TextEncoder().encode(JSON.stringify(packDesign(design, domain, name, view))),
+    new CompressionStream(COMPRESSION_FORMAT),
+  );
   const url = new URL(pageUrl);
   url.hash = `${HOUSE_LINK_KEY}=${HOUSE_LINK_FORMAT}.${encodeBase64Url(bytes)}`;
   return url.toString();

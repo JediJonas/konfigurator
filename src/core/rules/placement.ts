@@ -54,7 +54,9 @@ export function proposeChild(design: Design, domain: Domain, request: ChildReque
   // En vägg kan ha flera punkter, t.ex. för tillbyggnad och för sektion bredvid; den första som ger ett förslag som går används.
   // Punkten man bad om prövas först, så att t.ex. en skorsten som läggs till på en vägg inte hamnar på taket ovanför.
   const alternatives = listAlternativeSockets(parent.sockets, socket, objectType);
-  const ordered = alternatives.some((alternative) => alternative.id === socket.id) ? [socket, ...alternatives.filter((alternative) => alternative.id !== socket.id)] : alternatives;
+  const ordered = alternatives.some((alternative) => alternative.id === socket.id)
+    ? [socket, ...alternatives.filter((alternative) => alternative.id !== socket.id)]
+    : alternatives;
   const proposals = (ordered.length > 0 ? ordered : [socket]).map((alternative) =>
     proposeInSocket(design, domain, { parent, socket: alternative, objectType, resolveLabel }),
   );
@@ -81,7 +83,13 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
   const full = findFullCountRule(domain, parent.instance, socket, objectType);
   if (full) {
     const message = resolveLabel(full.messageKey);
-    const instance: Instance = { id, type: objectType.id, params: candidates[0] ?? {}, attachment: { socketId: socket.id, u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+    const instance: Instance = {
+      id,
+      type: objectType.id,
+      params: candidates[0] ?? {},
+      attachment: { socketId: socket.id, u: 0, v: 0, rotationDegrees: 0 },
+      children: [],
+    };
     return { instance, violations: [{ level: full.level, instanceId: id, message }], blockingMessage: message };
   }
   const before = listErrorKeys(design, domain, resolveLabel);
@@ -119,14 +127,21 @@ function proposeInSocket(design: Design, domain: Domain, request: SocketProposal
  * `inheritsFromSiblings` och föräldern saknar ett sådant objekt prövas först det senaste
  * syskonet av samma typ, så att fönstret i en ny takkupa blir som förra kupans fönster.
  */
-export function findInheritanceSource(root: Instance, parentId: string, objectTypeId: string, isSiblingFirst: (typeId: string) => boolean = () => false): Instance | undefined {
+export function findInheritanceSource(
+  root: Instance,
+  parentId: string,
+  objectTypeId: string,
+  isSiblingFirst: (typeId: string) => boolean = () => false,
+): Instance | undefined {
   const [parent, ...ancestors] = listAncestorsFrom(root, parentId);
   if (!parent) return undefined;
   if (parent.type === objectTypeId) return parent;
   const grandparent = ancestors[0];
   if (grandparent && isSiblingFirst(parent.type)) {
     const siblings = grandparent.children.filter((child) => child.type === parent.type && child.id !== parent.id).reverse();
-    const fromSibling = siblings.map((sibling) => [...sibling.children].reverse().find((child) => child.type === objectTypeId)).find((child) => child !== undefined);
+    const fromSibling = siblings
+      .map((sibling) => [...sibling.children].reverse().find((child) => child.type === objectTypeId))
+      .find((child) => child !== undefined);
     if (fromSibling && !parent.children.some((child) => child.type === objectTypeId)) return fromSibling;
   }
   for (const holder of [parent, ...ancestors]) {
@@ -144,7 +159,9 @@ function isSiblingFirst(domain: Domain): (typeId: string) => boolean {
 /** Regeln om högsta antal som redan är nådd i kopplingspunkten, t.ex. en dörr per vägg. */
 function findFullCountRule(domain: Domain, parent: Instance, socket: Socket, objectType: ObjectType<unknown>): MaxCountPerSocketRule | undefined {
   const count = parent.children.filter((child) => child.type === objectType.id && child.attachment?.socketId === socket.id).length;
-  return domain.rules.find((rule): rule is MaxCountPerSocketRule => rule.kind === 'maxCountPerSocket' && rule.objectType === objectType.id && count >= rule.max);
+  return domain.rules.find(
+    (rule): rule is MaxCountPerSocketRule => rule.kind === 'maxCountPerSocket' && rule.objectType === objectType.id && count >= rule.max,
+  );
 }
 
 /** Lägen och storlekar i den ordning de prövas: alla storlekar i mitten först, eller varje storlek längs hela punkten först. */
@@ -180,9 +197,7 @@ export function snapAttachmentOffset(design: Design, domain: Domain, instanceId:
 export function withOffset(design: Design, instanceId: string, u: number): Design {
   return {
     ...design,
-    root: updateInstance(design.root, instanceId, (instance) =>
-      instance.attachment ? { ...instance, attachment: { ...instance.attachment, u } } : instance,
-    ),
+    root: updateInstance(design.root, instanceId, (instance) => (instance.attachment ? { ...instance, attachment: { ...instance.attachment, u } } : instance)),
   };
 }
 
@@ -217,7 +232,11 @@ export function listErrorKeys(design: Design, domain: Domain, resolveLabel = ign
     return new Set(violations.filter((violation) => violation.level === 'error').map(errorKey));
   }
   try {
-    return new Set(listViolations(design, domain, resolveLabel).filter((violation) => violation.level === 'error').map(errorKey));
+    return new Set(
+      listViolations(design, domain, resolveLabel)
+        .filter((violation) => violation.level === 'error')
+        .map(errorKey),
+    );
   } catch {
     return new Set();
   }
@@ -259,7 +278,9 @@ export function measureOffsetReach(entry: PlacedInstance): number {
   const socket = entry.socket;
   if (!socket) return 0;
   const halfLength = Math.max(...socket.bounds.map((point) => Math.abs(point.x)));
-  const along = entry.parts.flatMap((part) => part.outline.map((point) => projectOntoFrame(socket.frame, transformPoint(part.transform, vec3(point.x, point.y, 0))).x));
+  const along = entry.parts.flatMap((part) =>
+    part.outline.map((point) => projectOntoFrame(socket.frame, transformPoint(part.transform, vec3(point.x, point.y, 0))).x),
+  );
   const halfWidth = along.length > 0 ? (Math.max(...along) - Math.min(...along)) / 2 : 0;
   return halfLength + halfWidth;
 }
@@ -295,13 +316,24 @@ export function findAllowedParamRange(design: Design, domain: Domain, request: P
   // Sektionen får byta mellan t.ex. tillbyggnad och sektion bredvid, så att måttet bara stoppas där inget av sätten går.
   const withValue = (value: number): Design =>
     attachInFittingSockets(
-      { ...design, root: updateInstance(design.root, request.instanceId, (instance) => ({ ...instance, params: { ...instance.params, [request.param]: value } })) },
+      {
+        ...design,
+        root: updateInstance(design.root, request.instanceId, (instance) => ({ ...instance, params: { ...instance.params, [request.param]: value } })),
+      },
       domain,
       listAffectedInstanceIds(design, request.instanceId),
     );
   const fits = (value: number) => !hasAnyError(withValue(value), domain);
-  const down = reachFitting(listSteps(request.current, -request.step, (value) => value >= request.min), fits, request.current);
-  const up = reachFitting(listSteps(request.current, request.step, (value) => value <= request.max), fits, request.current);
+  const down = reachFitting(
+    listSteps(request.current, -request.step, (value) => value >= request.min),
+    fits,
+    request.current,
+  );
+  const up = reachFitting(
+    listSteps(request.current, request.step, (value) => value <= request.max),
+    fits,
+    request.current,
+  );
   return combineReaches(down, up);
 }
 

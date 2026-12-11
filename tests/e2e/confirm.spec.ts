@@ -63,7 +63,6 @@ test.describe('pekskärm', () => {
   });
 });
 
-
 test('Ta bort har halv bredd och papperskorg som de andra knapparna, och Esc ångrar sig', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');

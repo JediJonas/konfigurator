@@ -12,5 +12,13 @@ export function StartOver({ onStartedOver }: { onStartedOver?: () => void }) {
     resetDesign();
     onStartedOver?.();
   }
-  return <ConfirmAction label={uiStrings.startOver} question={uiStrings.startOverQuestion} confirmLabel={uiStrings.confirmStartOver} onConfirm={startOver} className="start-over" />;
+  return (
+    <ConfirmAction
+      label={uiStrings.startOver}
+      question={uiStrings.startOverQuestion}
+      confirmLabel={uiStrings.confirmStartOver}
+      onConfirm={startOver}
+      className="start-over"
+    />
+  );
 }

@@ -26,7 +26,9 @@ describe('väggarna som rubriker i panelen', () => {
 
   it('samlar fönster och dörrar under väggen de sitter på', () => {
     if (!house) throw new Error('S1 saknas');
-    const nestedIds = Object.fromEntries(listPanelWalls(house.entry, house.nested).map((wall) => [wall.ownerPartId, wall.nested.map((child) => child.instance.id)]));
+    const nestedIds = Object.fromEntries(
+      listPanelWalls(house.entry, house.nested).map((wall) => [wall.ownerPartId, wall.nested.map((child) => child.instance.id)]),
+    );
     expect(nestedIds).toEqual({ 'S1/gable-front': ['D1'], 'S1/side-right': [], 'S1/gable-back': [], 'S1/side-left': ['F1', 'F2'] });
   });
 
@@ -39,9 +41,17 @@ describe('väggarna som rubriker i panelen', () => {
     if (!house || !added) throw new Error('S1 eller S2 saknas');
     const fields = describeParams(sectionType.params);
     const walls = [...listPanelWalls(house.entry, house.nested), ...listPanelWalls(added.entry, added.nested)];
-    const shown = Object.fromEntries(walls.map((wall) => [wall.ownerPartId, listPartFields(fields, wall.socket).map((field) => [field.key, field.meta.labelKey])]));
-    const sideFields = [['depth', 'wall.length'], ['wallHeight', 'param.wallHeight']];
-    const gableFields = [['width', 'wall.length'], ['wallHeight', 'param.wallHeight']];
+    const shown = Object.fromEntries(
+      walls.map((wall) => [wall.ownerPartId, listPartFields(fields, wall.socket).map((field) => [field.key, field.meta.labelKey])]),
+    );
+    const sideFields = [
+      ['depth', 'wall.length'],
+      ['wallHeight', 'param.wallHeight'],
+    ];
+    const gableFields = [
+      ['width', 'wall.length'],
+      ['wallHeight', 'param.wallHeight'],
+    ];
     expect(shown).toEqual({
       'S1/gable-front': gableFields,
       'S1/side-right': sideFields,

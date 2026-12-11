@@ -70,7 +70,10 @@ export const doorType: ObjectType<DoorParams> = {
   instanceIdPrefix: 'D',
   attachesTo: [WALL_SURFACE],
   sockets: () => [],
-  parts: (instance, params, context) => [...buildStairParts(instance.id, stairSizeOf(params, context.thickness)), ...buildDoorLeaves(instance.id, params, context.thickness)],
+  parts: (instance, params, context) => [
+    ...buildStairParts(instance.id, stairSizeOf(params, context.thickness)),
+    ...buildDoorLeaves(instance.id, params, context.thickness),
+  ],
   modifiers: (_instance, params, context) => buildDoorOpening(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   mountMatrix: () => wallOpeningMountMatrix(),
   socketOutline: (params, context) => wallRectangle(-params.width / 2, 0, params.width / 2, doorHeadHeight(params, context.thickness)),
@@ -124,7 +127,11 @@ function buildDoorLeaves(instanceId: string, params: DoorParams, thickness: Mm):
   const opening = openingOutline({ shape: params.shape, width: params.width, height: params.height, bottom: thresholdHeight(params, thickness) });
   const edge = params.width / 2;
   const leafOf = (id: string, outline: Vec2[], hinge: HingeSide): Part =>
-    buildDoorLeaf(instanceId, { id, outline: leafFromHinge(outline, hinge, edge), hinge, hingeX: hinge === 'left' ? -edge : edge, angle: OPEN_ANGLE_DEGREES }, thickness);
+    buildDoorLeaf(
+      instanceId,
+      { id, outline: leafFromHinge(outline, hinge, edge), hinge, hingeX: hinge === 'left' ? -edge : edge, angle: OPEN_ANGLE_DEGREES },
+      thickness,
+    );
   if (params.kind === 'opening') return [];
   if (params.kind === 'single') return [leafOf(`${instanceId}/leaf`, opening, 'left')];
   const [left, right] = splitInHalves(opening);

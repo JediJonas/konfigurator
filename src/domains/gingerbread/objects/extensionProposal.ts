@@ -43,7 +43,12 @@ const ROOF_PITCH_FIELD_STEP_DEGREES = sectionParams.shape.roofPitch.meta()?.step
  * En tornspira ärvs inte, eftersom den bara kan stå på fatet; då blir det sadeltak.
  * `defaults` ersätter tillbyggnadens djup och tak när inget ärvs, t.ex. för en veranda.
  */
-export function listExtensionCandidates(socket: Socket, context: BuildContext, inherited: Partial<SectionParams> = {}, defaults: Partial<SectionParams> = {}): Record<string, unknown>[] {
+export function listExtensionCandidates(
+  socket: Socket,
+  context: BuildContext,
+  inherited: Partial<SectionParams> = {},
+  defaults: Partial<SectionParams> = {},
+): Record<string, unknown>[] {
   const xs = socket.bounds.map((point) => point.x);
   const wallLength = Math.max(...xs) - Math.min(...xs);
   const widths = listWidthsDown(wallLength * EXTENSION_WALL_SHARE);

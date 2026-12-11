@@ -31,7 +31,9 @@ describe('tillbyggnad lika bred som väggen (ägarens val)', () => {
     // Långväggen står mellan gavlarna och är 2 × tjockleken kortare. Öppningen följer tillbyggnadens insida, 10 mm mindre.
     const wallLength = Math.max(...xs) - Math.min(...xs);
     expect(wallLength).toBeCloseTo(HOST_PARAMS.depth - 2 * THICKNESS);
-    const openingCorners = wall.outline.filter((point) => point.y < 0.01 && Math.abs(point.x - (Math.max(...xs) + Math.min(...xs)) / 2) < wallLength / 2 - 0.01);
+    const openingCorners = wall.outline.filter(
+      (point) => point.y < 0.01 && Math.abs(point.x - (Math.max(...xs) + Math.min(...xs)) / 2) < wallLength / 2 - 0.01,
+    );
     const openingWidth = Math.max(...openingCorners.map((point) => point.x)) - Math.min(...openingCorners.map((point) => point.x));
     expect(openingWidth).toBeCloseTo(HOST_PARAMS.depth - 2 * THICKNESS - 2 * OPENING_INSET_MM);
   });

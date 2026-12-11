@@ -24,7 +24,13 @@ function errorKeys(design: Design, instanceId = 'K1'): string[] {
 }
 
 function windowIn(dormerId: string): Instance {
-  return { id: `${dormerId}:F1`, type: 'gb.window', params: { width: 15, height: 15, sillHeight: 10 }, attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+  return {
+    id: `${dormerId}:F1`,
+    type: 'gb.window',
+    params: { width: 15, height: 15, sillHeight: 10 },
+    attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 },
+    children: [],
+  };
 }
 
 function houseWithDormer(params: Record<string, unknown>, sectionParams: Record<string, unknown>, socketId = 'roof-right'): Design {

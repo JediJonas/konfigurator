@@ -3,7 +3,9 @@ import type { Design } from '../../core/model/design';
 import type { Socket } from '../../core/model/objectType';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
+import type { PreparedAddition } from '../state/designStore';
 import { useDesignStore } from '../state/designStore';
+import type { ChildRequest } from '../../core/rules/placement';
 import type { WallProposalRequest, WallProposalResult, WallProposalState } from './wallProposals';
 import { computeWallProposals, wallKey } from './wallProposals';
 
@@ -50,6 +52,23 @@ function requestShared(design: Design, parentId: string, socketId: string): { id
   const shared = { design, id: sendRequest({ design, parentId, socketId }) };
   sharedRequests.set(key, shared);
   return shared;
+}
+
+/**
+ * Objektet som workern redan har föreslagit för knappen, med designen det
+ * räknades för, så att ett tryck kan lägga in det direkt i stället för att
+ * räkna förslaget igen på huvudtråden. Saknas tills svaret har kommit.
+ */
+export function findPreparedChild(request: ChildRequest): PreparedAddition | undefined {
+  const shared = sharedRequests.get(wallKey(request.parentId, request.socketId));
+  const instance = shared?.result?.states.find((state) => state.objectTypeId === request.objectTypeId)?.instance;
+  return shared && instance ? { basedOn: shared.design, instance } : undefined;
+}
+
+/** Lägger till ett objekt, med workerns färdiga förslag när det finns för designen som visas. */
+export function useAddPreparedChild(): (request: ChildRequest) => void {
+  const addChild = useDesignStore((state) => state.addChild);
+  return (request) => addChild(request, findPreparedChild(request));
 }
 
 /**

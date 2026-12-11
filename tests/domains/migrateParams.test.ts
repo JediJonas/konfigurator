@@ -16,7 +16,12 @@ describe('migrering av pepparkakshusets parametrar', () => {
 
   it('gör om vänster- och högerhängd från version 2 till enkeldörr och behåller dubbeldörrar', () => {
     const design = simpleHousePreset.create();
-    const doors = ['right', 'double'].map((kind, index) => ({ id: `D${index + 1}`, type: 'gb.door', params: { width: 35, height: 60, shape: 'rect', kind, openAngle: 45 }, children: [] }));
+    const doors = ['right', 'double'].map((kind, index) => ({
+      id: `D${index + 1}`,
+      type: 'gb.door',
+      params: { width: 35, height: 60, shape: 'rect', kind, openAngle: 45 },
+      children: [],
+    }));
     const section = { ...design.root.children[0]!, children: doors };
     const migrated = migrateGingerbreadParams({ ...design, domainVersion: 2, root: { ...design.root, children: [section] } });
     expect(migrated.root.children[0]?.children.map((door) => door.params)).toEqual([

@@ -82,7 +82,9 @@ describe('gemensam vägg', () => {
     const parts = buildParts(houseWithTower(TOWER_BESIDE_HOUSE), gingerbreadDomain);
     const wallX = HOST_PARAMS.width / 2;
     const roof = partById(parts, 'S1/roof-right');
-    const overTower = [...worldCorners(roof), ...worldCorners(roof, true)].filter((point) => point.x > wallX + 0.01 && Math.abs(point.z) < TOWER_BESIDE_HOUSE.width / 2 - 0.01);
+    const overTower = [...worldCorners(roof), ...worldCorners(roof, true)].filter(
+      (point) => point.x > wallX + 0.01 && Math.abs(point.z) < TOWER_BESIDE_HOUSE.width / 2 - 0.01,
+    );
     expect(overTower).toEqual([]);
     // Utanför tornet når utsprånget fortfarande ut förbi väggen.
     expect(Math.max(...worldCorners(roof).map((point) => point.x))).toBeGreaterThan(wallX);

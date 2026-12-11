@@ -7,7 +7,13 @@ const MERGE_DISTANCE_MM = 7;
 
 describe('parallella kanter', () => {
   it('flyttar två lika långa kanter till mitten', () => {
-    const merged = mergeParallelSegments([{ start: vec3(0, 0, 0), end: vec3(0, 10, 0) }, { start: vec3(5, 0, 0), end: vec3(5, 10, 0) }], MERGE_DISTANCE_MM);
+    const merged = mergeParallelSegments(
+      [
+        { start: vec3(0, 0, 0), end: vec3(0, 10, 0) },
+        { start: vec3(5, 0, 0), end: vec3(5, 10, 0) },
+      ],
+      MERGE_DISTANCE_MM,
+    );
     expect(merged).toEqual([{ start: vec3(2.5, 0, 0), end: vec3(2.5, 10, 0) }]);
   });
 
@@ -20,7 +26,13 @@ describe('parallella kanter', () => {
 
 describe('skarvar', () => {
   it('fogar ihop ändar som nästan möts till en obruten linje', () => {
-    const lines = joinEdgeLines([[vec3(0, 0, 0), vec3(10, 0, 0)], [vec3(11, 1, 0), vec3(11, 10, 0)]], MERGE_DISTANCE_MM);
+    const lines = joinEdgeLines(
+      [
+        [vec3(0, 0, 0), vec3(10, 0, 0)],
+        [vec3(11, 1, 0), vec3(11, 10, 0)],
+      ],
+      MERGE_DISTANCE_MM,
+    );
     expect(lines).toHaveLength(1);
     expect(lines[0]).toHaveLength(3);
   });
@@ -28,7 +40,10 @@ describe('skarvar', () => {
   it('låter en rak kant behålla sin riktning när dess ände fogas till andra kanter', () => {
     // Hörnkanten står lodrätt; takets hörn ligger 1,7 mm vid sidan. Kanten förlängs längs sig själv och blir inte sned.
     const corner = [vec3(0, 0, 0), vec3(0, 100, 0)];
-    const eaves = [[vec3(1.2, 102, -3), vec3(1.2, 102, 40)], [vec3(1.2, 102, -3), vec3(40, 102, -3)]];
+    const eaves = [
+      [vec3(1.2, 102, -3), vec3(1.2, 102, 40)],
+      [vec3(1.2, 102, -3), vec3(40, 102, -3)],
+    ];
     const lines = joinEdgeLines([corner, ...eaves], MERGE_DISTANCE_MM);
     const cornerLine = lines.find((line) => line.some((point) => point.x === 0 && point.z === 0));
     expect(cornerLine?.every((point) => point.x === 0 && point.z === 0)).toBe(true);
@@ -54,7 +69,13 @@ describe('skarvar', () => {
   });
 
   it('möts i skärningspunkten där två raka kanter korsar varandra', () => {
-    const lines = joinEdgeLines([[vec3(0, 0, 0), vec3(10, 0, 0)], [vec3(12, 2, 0), vec3(12, 10, 0)]], MERGE_DISTANCE_MM);
+    const lines = joinEdgeLines(
+      [
+        [vec3(0, 0, 0), vec3(10, 0, 0)],
+        [vec3(12, 2, 0), vec3(12, 10, 0)],
+      ],
+      MERGE_DISTANCE_MM,
+    );
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContainEqual(vec3(12, 0, 0));
   });

@@ -7,7 +7,16 @@ import type { Part } from '../../src/core/model/part';
 const square = (size: number) => [vec2(0, 0), vec2(size, 0), vec2(size, size), vec2(0, size)];
 
 function part(id: string, size: number, holeSize?: number): Part {
-  return { id, sourceInstanceId: id, labelKey: id, outline: square(size), holes: holeSize ? [square(holeSize)] : [], thickness: 4, transform: identityMatrix(), buildStep: 1 };
+  return {
+    id,
+    sourceInstanceId: id,
+    labelKey: id,
+    outline: square(size),
+    holes: holeSize ? [square(holeSize)] : [],
+    thickness: 4,
+    transform: identityMatrix(),
+    buildStep: 1,
+  };
 }
 
 describe('delar med oförändrad form', () => {

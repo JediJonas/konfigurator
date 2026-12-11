@@ -25,7 +25,12 @@ describe('joinEdgeLines', () => {
     const corner = [vec3(0, 0, 0), vec3(0, 60, 0)];
     const eave = [vec3(5, 63, -30), vec3(5, 63, 30)];
     const joined = joinEdgeLines([corner, eave], 7);
-    const cornerTop = Math.max(...joined.flat().filter((point) => point.x === 0 && point.z === 0).map((point) => point.y));
+    const cornerTop = Math.max(
+      ...joined
+        .flat()
+        .filter((point) => point.x === 0 && point.z === 0)
+        .map((point) => point.y),
+    );
     expect(cornerTop).toBe(60);
   });
 });

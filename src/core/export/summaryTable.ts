@@ -36,7 +36,12 @@ export function layoutTable(header: readonly string[], rows: readonly string[][]
 }
 
 /** En rad i tabellen. Ger SVG:n och hur många textrader den tog. */
-export function renderTableRow(layout: TableLayout, at: { x: Mm; y: Mm; lineHeight: Mm }, cells: readonly string[], isHeader: boolean): { svg: string; lineCount: number } {
+export function renderTableRow(
+  layout: TableLayout,
+  at: { x: Mm; y: Mm; lineHeight: Mm },
+  cells: readonly string[],
+  isHeader: boolean,
+): { svg: string; lineCount: number } {
   let lineCount = 1;
   const svg = cells
     .map((cell, column) => {

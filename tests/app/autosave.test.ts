@@ -24,7 +24,9 @@ describe('autospar', () => {
     expect(await store.list()).toEqual([]);
     vi.advanceTimersByTime(AUTOSAVE_DELAY_MS);
     vi.useRealTimers();
-    expect(await store.list()).toEqual([{ id: OPEN_PROJECT_ID, name: 'Mitt hus', domain: 'gingerbread', thumbnail: undefined, updatedAt: '2026-11-27T10:00:00.000Z' }]);
+    expect(await store.list()).toEqual([
+      { id: OPEN_PROJECT_ID, name: 'Mitt hus', domain: 'gingerbread', thumbnail: undefined, updatedAt: '2026-11-27T10:00:00.000Z' },
+    ]);
     expect(await loadSavedDesign(store, gingerbreadDomain)).toEqual({ design: houseWithWiderSection(), name: 'Mitt hus' });
   });
 

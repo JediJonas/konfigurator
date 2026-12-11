@@ -85,7 +85,11 @@ function doesRayHit(point: Vec3, direction: Vec3, prepared: EnclosurePart): bool
  * flesta delar ligger inte i strålens väg, så det sparar det mesta av räknandet.
  */
 function canRayReachBox(point: Vec3, direction: Vec3, { min, max }: EnclosurePart): boolean {
-  return isAxisReachable(point.x, direction.x, min.x, max.x) && isAxisReachable(point.y, direction.y, min.y, max.y) && isAxisReachable(point.z, direction.z, min.z, max.z);
+  return (
+    isAxisReachable(point.x, direction.x, min.x, max.x) &&
+    isAxisReachable(point.y, direction.y, min.y, max.y) &&
+    isAxisReachable(point.z, direction.z, min.z, max.z)
+  );
 }
 
 /** Sant när strålens läge längs en axel kan nå lådans spann [low, high] på den axeln. */

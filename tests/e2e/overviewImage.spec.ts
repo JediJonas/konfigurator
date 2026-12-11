@@ -16,7 +16,10 @@ const INSIDE_FLOOR_TOLERANCE = 12;
 test('översiktsbilden har golvet inne i huset och skuggan utanpå', async ({ page }) => {
   await page.goto('/');
   await openWall(page, 'Vägg 1');
-  await page.getByRole('button', { name: /^Lägg till dörr/ }).first().click();
+  await page
+    .getByRole('button', { name: /^Lägg till dörr/ })
+    .first()
+    .click();
   await page.getByRole('tab', { name: 'Ritning' }).click();
   const firstPage = page.locator('.drawing-page img').first();
   await expect(firstPage).toBeVisible();

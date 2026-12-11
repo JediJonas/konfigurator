@@ -35,7 +35,12 @@ export interface CornerShiftOptions {
  * varandra, och hörnet är där delens kant slutar mot den andra ytan: då flyttas strängen ut från
  * kanten (`edgeOutward`) i stället.
  */
-export function shiftIntoCorners(segment: Segment3, ownerNormal: Vec3, findOtherNormal: (point: Vec3) => Vec3 | undefined, options: CornerShiftOptions): Segment3[] {
+export function shiftIntoCorners(
+  segment: Segment3,
+  ownerNormal: Vec3,
+  findOtherNormal: (point: Vec3) => Vec3 | undefined,
+  options: CornerShiftOptions,
+): Segment3[] {
   const count = Math.max(1, Math.ceil(length3(subtract3(segment.end, segment.start)) / PIECE_LENGTH_MM));
   const pointAt = (t: number) => lerp(segment.start, segment.end, t);
   const offsets = Array.from({ length: count }, (_, index) => {

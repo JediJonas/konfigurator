@@ -4,8 +4,7 @@ import { PAPER_FORMATS } from '../../core/layout/paper';
 import { createDrawingRequest } from '../export/drawingRequest';
 import type { OverviewImage } from '../three/OverviewCapture';
 import type { Part } from '../../core/model/part';
-import type { DesignEvaluation } from '../../core/rules/evaluateDesign';
-import { evaluateDesign } from '../../core/rules/evaluateDesign';
+import { useDesignView } from '../rules/useDesignView';
 import { activeDomain, translate } from '../activeDomain';
 import { useDesignStore } from '../state/designStore';
 import type { HintId } from '../state/seenHints';
@@ -48,10 +47,6 @@ function hasKeyboard(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
-const EMPTY_EVALUATION: DesignEvaluation = { placed: [], parts: [], violations: [] };
-
-type EvaluationResult = { evaluation: DesignEvaluation; error?: string };
-
 export function App() {
   const design = useDesignStore((state) => state.design);
   const viewRequest = useDesignStore((state) => state.viewRequest);
@@ -67,21 +62,19 @@ export function App() {
   const isEdgeBeadShown = useViewSettings((state) => state.isEdgeBeadShown);
   const captureRef = useRef<CaptureOverview>(null);
   const fitRef = useRef<FitView>(null);
-  const [lastGoodParts, setLastGoodParts] = useState<Part[]>([]);
-  const result = useMemo<EvaluationResult>(() => {
-    try {
-      return { evaluation: evaluateDesign(design, activeDomain, translate) };
-    } catch (error) {
-      return { evaluation: EMPTY_EVALUATION, error: error instanceof Error ? error.message : String(error) };
-    }
-  }, [design]);
-  const { evaluation } = result;
-  // Vid ett ogiltigt värde visas senaste giltiga huset i stället för ett tomt fat.
-  if (!result.error && evaluation.parts !== lastGoodParts) setLastGoodParts(evaluation.parts);
+  const shownDesign = useDesignView(design, isEdgeBeadShown ? activeDomain.edgeBead : undefined, viewRequest.count);
+  const { evaluation, error } = shownDesign;
   const pickAreas = useMemo(() => listPickAreas(evaluation.placed), [evaluation.placed]);
   const material = activeDomain.materials.find((candidate) => candidate.id === design.material.id);
   const highlight = useMemo(
-    () => describeHighlight(evaluation.placed, evaluation.parts, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket }),
+    () =>
+      describeHighlight(evaluation.placed, evaluation.parts, {
+        selectedSocket,
+        focusedInstance,
+        openInstanceId,
+        isOpenInstanceHighlighted,
+        selectedGroupSocket,
+      }),
     [evaluation, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
 
@@ -91,10 +84,10 @@ export function App() {
   const [overviewImage, setOverviewImage] = useState<OverviewImage>();
   // Sidorna räknas bara när fliken Ritning är vald, med samma underlag som PDF:en.
   const drawing = useMemo(() => {
-    if (mode !== 'drawing' || result.error) return undefined;
+    if (mode !== 'drawing' || error) return undefined;
     const request = createDrawingRequest({ design, parts: evaluation.parts, placed: evaluation.placed, paper: PAPER_FORMATS[paper], overviewImage, houseName });
     return { pages: buildDrawingPages(request), ...summarizeDrawing(request) };
-  }, [mode, result.error, design, evaluation.parts, evaluation.placed, paper, overviewImage, houseName]);
+  }, [mode, error, design, evaluation.parts, evaluation.placed, paper, overviewImage, houseName]);
 
   // Delarna som översiktsbilden togs av, så att den tas om när ett annat hus visas.
   const overviewPartsRef = useRef<Part[]>(undefined);
@@ -116,7 +109,7 @@ export function App() {
 
   // Byts huset medan Ritning är vald (Mina hus, Ångra, Börja om) tas översiktsbilden om, så att ritningen visar det öppna huset.
   useEffect(() => {
-    if (mode !== 'drawing' || result.error || evaluation.parts === overviewPartsRef.current) return;
+    if (mode !== 'drawing' || error || evaluation.parts === overviewPartsRef.current) return;
     let isCurrent = true;
     void captureOverview().then((image) => {
       if (isCurrent) setOverviewImage(image);
@@ -125,11 +118,14 @@ export function App() {
       isCurrent = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- captureOverview läser bara samma tillstånd.
-  }, [mode, result.error, evaluation.parts]);
+  }, [mode, error, evaluation.parts]);
 
   const selectionTarget = useMemo(
-    () => (result.error ? undefined : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket })),
-    [result.error, evaluation.placed, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
+    () =>
+      error
+        ? undefined
+        : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket }),
+    [error, evaluation.placed, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
   useArrowKeySteps(mode === 'build' ? selectionTarget : undefined);
@@ -149,7 +145,7 @@ export function App() {
       <main className="workspace">
         <section className="viewport" aria-label={uiStrings.viewLabel}>
           <DesignView
-            parts={result.error ? lastGoodParts : evaluation.parts}
+            parts={shownDesign.shownParts}
             color={material?.color ?? '#a8652f'}
             captureRef={captureRef}
             fitRef={fitRef}
@@ -163,15 +159,17 @@ export function App() {
               const part = evaluation.parts.find((candidate) => candidate.id === partId);
               const socket = findSocketOwnedBy(evaluation.placed, partId);
               // Taket öppnar takets fält på sektionen det hör till och väljer takfallet man tryckte på; en vägg väljs och öppnas i panelen.
-              if (!socket && part?.paramGroupKey) return focusInstance(part.sourceInstanceId, part.paramGroupKey, findGroupSocketOwning(evaluation.placed, part)?.socketId);
+              if (!socket && part?.paramGroupKey)
+                return focusInstance(part.sourceInstanceId, part.paramGroupKey, findGroupSocketOwning(evaluation.placed, part)?.socketId);
               selectSocket(socket);
             }}
-            pickAreas={result.error ? [] : pickAreas}
+            pickAreas={error ? [] : pickAreas}
             onSelectInstance={(instanceId) => {
               markHintSeen('pick');
               focusInstance(instanceId);
             }}
             edgeBead={isEdgeBeadShown ? activeDomain.edgeBead : undefined}
+            bead={shownDesign.bead}
             onUserMoveView={() => markHintSeen('view')}
           />
           {viewportHint ? (
@@ -185,15 +183,26 @@ export function App() {
           {drawing ? <DrawingPreview pages={drawing.pages} /> : null}
           <div className="view-actions" data-covers-view="top">
             <HouseNotice />
-            <ViolationSummary violations={result.error ? [] : evaluation.violations} root={design.root} onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))} />
+            <ViolationSummary
+              violations={error ? [] : evaluation.violations}
+              root={design.root}
+              onShow={(instanceId) => (instanceId === design.root.id ? undefined : focusInstance(instanceId))}
+            />
             <HistoryButtons />
             <button type="button" className="view-button" onClick={() => fitRef.current?.()} title={uiStrings.fitView}>
               <Focus aria-hidden="true" size={20} />
-            <span className="view-button-label">{uiStrings.fitView}</span>
+              <span className="view-button-label">{uiStrings.fitView}</span>
             </button>
           </div>
         </section>
-        <SettingsPanel evaluation={evaluation} error={result.error} captureOverview={captureRef} isDrawingMode={mode === 'drawing'} drawing={drawing} onShowBuild={() => void chooseMode('build')} />
+        <SettingsPanel
+          evaluation={evaluation}
+          error={error}
+          captureOverview={captureRef}
+          isDrawingMode={mode === 'drawing'}
+          drawing={drawing}
+          onShowBuild={() => void chooseMode('build')}
+        />
       </main>
       <ViewportProbe />
     </div>

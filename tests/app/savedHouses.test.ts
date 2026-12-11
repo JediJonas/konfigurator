@@ -51,7 +51,13 @@ describe('sparade hus', () => {
     const store = createLocalProjectStore(createMemoryStorage());
     const old = simpleHousePreset.create();
     old.domainVersion = 2;
-    old.root.children[0]?.children.push({ id: 'D1', type: 'gb.door', params: { hinge: 'left', openAngle: 30 }, attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 }, children: [] });
+    old.root.children[0]?.children.push({
+      id: 'D1',
+      type: 'gb.door',
+      params: { hinge: 'left', openAngle: 30 },
+      attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 },
+      children: [],
+    });
     const saved = await saveHouse(store, { name: 'Gamla huset', design: old });
     const opened = await openHouse(store, saved.id, gingerbreadDomain);
     expect(opened.design.root.children[0]?.children[0]?.params).toEqual({ kind: 'single' });

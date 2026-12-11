@@ -41,7 +41,18 @@ describe('delar med samma form', () => {
   const triangle = (id: string, points: [number, number][]): Part => ({ ...rectanglePart(id, 1, 1), outline: points.map(([x, y]) => vec2(x, y)) });
 
   it('räknas som samma oavsett var konturen börjar', () => {
-    const groups = groupIdenticalParts([triangle('a', [[0, 0], [40, 0], [10, 30]]), triangle('b', [[40, 0], [10, 30], [0, 0]])]);
+    const groups = groupIdenticalParts([
+      triangle('a', [
+        [0, 0],
+        [40, 0],
+        [10, 30],
+      ]),
+      triangle('b', [
+        [40, 0],
+        [10, 30],
+        [0, 0],
+      ]),
+    ]);
     expect(groups.map((group) => [group.count, group.mirroredCount])).toEqual([[2, 0]]);
   });
 
@@ -53,15 +64,48 @@ describe('delar med samma form', () => {
   });
 
   it('slås ihop med sin spegelbild och räknas som spegelvänd', () => {
-    const groups = groupIdenticalParts([triangle('a', [[0, 0], [40, 0], [10, 30]]), triangle('b', [[0, 0], [40, 0], [30, 30]])]);
+    const groups = groupIdenticalParts([
+      triangle('a', [
+        [0, 0],
+        [40, 0],
+        [10, 30],
+      ]),
+      triangle('b', [
+        [0, 0],
+        [40, 0],
+        [30, 30],
+      ]),
+    ]);
     expect(groups.map((group) => [group.count, group.mirroredCount])).toEqual([[2, 1]]);
   });
 
   it('skriver hur många som skärs spegelvända', () => {
-    const groups = groupIdenticalParts([triangle('a', [[0, 0], [40, 0], [10, 30]]), triangle('b', [[0, 0], [40, 0], [30, 30]])]);
+    const groups = groupIdenticalParts([
+      triangle('a', [
+        [0, 0],
+        [40, 0],
+        [10, 30],
+      ]),
+      triangle('b', [
+        [0, 0],
+        [40, 0],
+        [30, 30],
+      ]),
+    ]);
     const [page] = layoutPartPages(groups, PAPER_FORMATS.A4);
     const pages = buildDrawingPages({
-      parts: [triangle('a', [[0, 0], [40, 0], [10, 30]]), triangle('b', [[0, 0], [40, 0], [30, 30]])],
+      parts: [
+        triangle('a', [
+          [0, 0],
+          [40, 0],
+          [10, 30],
+        ]),
+        triangle('b', [
+          [0, 0],
+          [40, 0],
+          [30, 30],
+        ]),
+      ],
       paper: PAPER_FORMATS.A4,
       resolveLabel: (key) => key,
       overview: { title: 'Hus', materialLabel: 'Deg', thickness: 4, buildSteps: [], notes: [] },
@@ -211,7 +255,14 @@ describe('ritningens sidor', () => {
       parts: buildParts(simpleHousePreset.create(), gingerbreadDomain),
       paper: PAPER_FORMATS.A4,
       resolveLabel: (key) => gingerbreadDomain.strings[key] ?? key,
-      overview: { title: 'Test', materialLabel: 'Deg', thickness: 4, buildSteps: [], notes: [], overviewImage: { dataUrl: 'data:image/png;base64,AA', aspectRatio: 1 } },
+      overview: {
+        title: 'Test',
+        materialLabel: 'Deg',
+        thickness: 4,
+        buildSteps: [],
+        notes: [],
+        overviewImage: { dataUrl: 'data:image/png;base64,AA', aspectRatio: 1 },
+      },
     });
     expect(withImage).toHaveLength(pages.length + 1);
     expect(withImage[0]).toContain('<image');

@@ -9,7 +9,8 @@ import { designWithExtensions } from '../../domains/extensionFixtures';
 import { windowOn } from '../../domains/openingFixtures';
 
 const keyAsLabel = (key: string) => key;
-const errorsOf = (design: Parameters<typeof listViolations>[0]) => listViolations(design, gingerbreadDomain, keyAsLabel).filter((violation) => violation.level === 'error');
+const errorsOf = (design: Parameters<typeof listViolations>[0]) =>
+  listViolations(design, gingerbreadDomain, keyAsLabel).filter((violation) => violation.level === 'error');
 
 describe('klistra in en kopia', () => {
   it('lägger ett lika stort fönster bredvid originalet på samma vägg', () => {
@@ -25,7 +26,11 @@ describe('klistra in en kopia', () => {
 
   it('flyttar kupan med sitt fönster till ett annat takfall med nya id:n', () => {
     // Mallens stora hus, så att kupans framvägg rymmer ett fönster med 10 mm vägg runt sig.
-    const dormerWindow = { ...windowOn('gable-front'), id: 'K1:F1', params: { width: 15, height: 15, sillHeight: 10, shape: 'rect', mullions: 'none', hasShutters: false } };
+    const dormerWindow = {
+      ...windowOn('gable-front'),
+      id: 'K1:F1',
+      params: { width: 15, height: 15, sillHeight: 10, shape: 'rect', mullions: 'none', hasShutters: false },
+    };
     const design = simpleHousePreset.create();
     design.root.children[0]!.children = [{ ...dormerOn('roof-left', { wallHeight: 35 }), children: [dormerWindow] }];
     const copied = findInstance(design.root, 'K1')!;

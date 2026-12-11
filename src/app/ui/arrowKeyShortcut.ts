@@ -59,9 +59,7 @@ export function chooseStepAlongU(socketU: Vec3, view: CameraView | undefined, sc
 }
 
 /** Vad ett tryck ändrar: ett fält på objektet, eller läget längs kopplingspunkten med `socketU` i världen. */
-export type ArrowKeyStep =
-  | { kind: 'param'; key: string; direction: StepDirection }
-  | { kind: 'along'; socketU: Vec3; screenDirection: StepDirection };
+export type ArrowKeyStep = { kind: 'param'; key: string; direction: StepDirection } | { kind: 'along'; socketU: Vec3; screenDirection: StepDirection };
 
 /**
  * Steget för det som är valt. Ett objekt flyttas och får ny storlek efter
@@ -80,7 +78,8 @@ export function chooseArrowKeyStep(action: ArrowKeyAction, target: SelectionTarg
   const keys = entry.objectType.keyboardParams ?? {};
   // Sektionen på fatet har inget läge i panelen och flyttas inte heller här.
   const isOnPlate = target.kind === 'section' && !target.isRemovable;
-  if (action.kind === 'move-across') return entry.socket && !isOnPlate ? { kind: 'along', socketU: entry.socket.frame.u, screenDirection: action.screenDirection } : undefined;
+  if (action.kind === 'move-across')
+    return entry.socket && !isOnPlate ? { kind: 'along', socketU: entry.socket.frame.u, screenDirection: action.screenDirection } : undefined;
   const key = action.kind === 'move-up' ? keys.lift : keys[action.dimension];
   return key ? { kind: 'param', key, direction: action.direction } : undefined;
 }

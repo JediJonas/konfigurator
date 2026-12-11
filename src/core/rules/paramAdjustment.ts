@@ -11,7 +11,6 @@ import { attachInFittingSockets, listAffectedInstanceIds } from './socketChoice'
 /** Steget i sökningen när fältet inte anger något. */
 const DEFAULT_SEARCH_STEP = 1;
 
-
 export interface ParamChange {
   instanceId: string;
   key: string;

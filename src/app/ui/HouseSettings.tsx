@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { activeDomain, translate } from '../activeDomain';
+import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import { useViewSettings } from '../state/viewSettings';
 import { NumberInput } from './NumberInput';
@@ -14,7 +15,7 @@ const THICKNESS_FIELD = { kind: 'number', key: 'thickness', meta: { labelKey: 't
  * pappersformatet står bara under Ritning. `onStartedOver` anropas när huset har ersatts med mallen.
  */
 export function HouseSettings({ onStartedOver }: { onStartedOver?: () => void }) {
-  const { design, setThickness } = useDesignStore();
+  const { design, setThickness } = useDesignStore(useShallow(({ design, setThickness }) => ({ design, setThickness })));
   const { isEdgeBeadShown, setEdgeBeadShown } = useViewSettings();
   const thicknessId = useId();
   const edgeBeadId = useId();

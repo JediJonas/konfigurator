@@ -40,7 +40,10 @@ export function buildBalconyParts(instanceId: string, size: BalconySize): Part[]
   });
   return [
     // Golvet ligger med ovansidan i golvets höjd; tjockleken går nedåt.
-    part('floor', 'part.balconyFloor', { outline: rectangle(width - 2 * thickness, depth - thickness), transform: planeMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(-half + thickness, floorHeight, 0)) }),
+    part('floor', 'part.balconyFloor', {
+      outline: rectangle(width - 2 * thickness, depth - thickness),
+      transform: planeMatrix(vec3(1, 0, 0), vec3(0, 0, 1), vec3(-half + thickness, floorHeight, 0)),
+    }),
     // Framsidan står längst ut, med tjockleken inåt mot väggen.
     part('front', 'part.balconyFront', {
       outline: rectangle(width, sideHeight),
@@ -48,7 +51,10 @@ export function buildBalconyParts(instanceId: string, size: BalconySize): Part[]
       hasInsideAtZero: true,
     }),
     // Sidorna: lokalt x utåt från väggen och y uppåt, tjockleken mot −x.
-    part('side-right', 'part.balconySide', { outline: rectangle(depth - thickness, sideHeight), transform: planeMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(half, bottom, 0)) }),
+    part('side-right', 'part.balconySide', {
+      outline: rectangle(depth - thickness, sideHeight),
+      transform: planeMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(half, bottom, 0)),
+    }),
     part('side-left', 'part.balconySide', {
       outline: rectangle(depth - thickness, sideHeight),
       transform: planeMatrix(vec3(0, 0, 1), vec3(0, 1, 0), vec3(-half + thickness, bottom, 0)),

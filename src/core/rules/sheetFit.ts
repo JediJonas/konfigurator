@@ -30,6 +30,8 @@ export function doesPartFitSheet(part: Part, sheet: SheetSize): boolean {
 export function findTooBigForSheet(entries: readonly PlacedInstance[], parts: readonly Part[], sheet: SheetSize, hasAllInteractions: boolean): string[] {
   const ids = new Set(entries.map((entry) => entry.instance.id));
   const isMeasurable = (part: Part) => hasAllInteractions || !part.isAwaitingTrim;
-  const failing = new Set(parts.filter((part) => ids.has(part.sourceInstanceId) && isMeasurable(part) && !doesPartFitSheet(part, sheet)).map((part) => part.sourceInstanceId));
+  const failing = new Set(
+    parts.filter((part) => ids.has(part.sourceInstanceId) && isMeasurable(part) && !doesPartFitSheet(part, sheet)).map((part) => part.sourceInstanceId),
+  );
   return entries.filter((entry) => failing.has(entry.instance.id)).map((entry) => entry.instance.id);
 }

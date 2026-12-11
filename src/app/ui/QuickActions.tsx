@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Socket } from '../../core/model/objectType';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
-import { useWallProposals } from '../rules/useWallProposals';
+import { useAddPreparedChild, useWallProposals } from '../rules/useWallProposals';
 import { listWallObjectTypes } from '../rules/wallProposals';
+import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import { ConfirmAction } from './ConfirmAction';
 import { isTextEntry } from './historyShortcut';
@@ -25,7 +26,9 @@ import { uiStrings } from './strings.sv';
  * i panelen, utom Kopiera och Klistra in; här slipper man leta efter dem.
  */
 export function QuickActions({ target }: { target: SelectionTarget | undefined }) {
-  const { design, removeChild, copiedInstance, copyInstance, pasteInto } = useDesignStore();
+  const { design, removeChild, copiedInstance, copyInstance, pasteInto } = useDesignStore(
+    useShallow(({ design, removeChild, copiedInstance, copyInstance, pasteInto }) => ({ design, removeChild, copiedInstance, copyInstance, pasteInto })),
+  );
   // Ett nytt objekt varje gång, så att samma text visas igen och tiden börjar om.
   const [status, setStatus] = useState<{ text: string }>();
   useEffect(() => {
@@ -35,7 +38,8 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   }, [status]);
   const showStatus = (text: string) => setStatus({ text });
   const copiedType = copiedInstance ? activeDomain.objectTypes.find((objectType) => objectType.id === copiedInstance.type) : undefined;
-  const pasteSocket = target?.kind === 'socket' && copiedType && listWallObjectTypes(activeDomain, target.entry, target.socket).includes(copiedType) ? target.socket : undefined;
+  const pasteSocket =
+    target?.kind === 'socket' && copiedType && listWallObjectTypes(activeDomain, target.entry, target.socket).includes(copiedType) ? target.socket : undefined;
   const copiedName = copiedType ? translate(copiedType.labelKey) : '';
   const actions = {
     remove: target?.kind === 'object' || (target?.kind === 'section' && target.isRemovable) ? target.entry.instance.id : undefined,
@@ -157,7 +161,7 @@ function useQuickActionKeys(handlers: QuickActionHandlers): number {
 
 /** En knapp per objekttyp som kan fästa på väggen eller takfallet; de som inte ryms går inte att trycka på. */
 function AddButtons({ entry, socket }: { entry: PlacedInstance; socket: Socket }) {
-  const { addChild } = useDesignStore();
+  const addPrepared = useAddPreparedChild();
   const states = useWallProposals(entry, socket);
   return listWallObjectTypes(activeDomain, entry, socket).map((objectType) => {
     const state = states?.find((candidate) => candidate.objectTypeId === objectType.id);
@@ -168,13 +172,7 @@ function AddButtons({ entry, socket }: { entry: PlacedInstance; socket: Socket }
         className="quick-action"
         disabled={state ? !state.canAdd : false}
         title={state?.canAdd === false ? state.blockingMessage : undefined}
-        onClick={() =>
-          addChild({
-            parentId: entry.instance.id,
-            socketId: socket.id,
-            objectTypeId: objectType.id,
-          })
-        }
+        onClick={() => addPrepared({ parentId: entry.instance.id, socketId: socket.id, objectTypeId: objectType.id })}
       >
         <AddIcon />
         {translate(objectType.labelKey)}

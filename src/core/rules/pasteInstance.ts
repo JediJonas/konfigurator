@@ -43,7 +43,11 @@ export function pasteInstance(design: Design, domain: Domain, request: PasteRequ
       const placements = [variant.params, ...(objectType.listOtherPlacements?.(target, variant.params) ?? [])];
       for (const params of placements) {
         for (const u of offsets) {
-          const { root, id } = insertCopy(design.root, domain, parentId, { ...variant, params, attachment: { ...(variant.attachment ?? { v: 0, rotationDegrees: 0 }), socketId: target.id, u } });
+          const { root, id } = insertCopy(design.root, domain, parentId, {
+            ...variant,
+            params,
+            attachment: { ...(variant.attachment ?? { v: 0, rotationDegrees: 0 }), socketId: target.id, u },
+          });
           const candidate = { ...design, root };
           if (findErrorsFor(candidate, domain, { instanceId: id, before }, (key) => key).length === 0) return candidate;
         }

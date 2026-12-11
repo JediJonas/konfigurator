@@ -68,7 +68,9 @@ interface Box {
 }
 
 function measureBox(entry: PlacedInstance): Box {
-  const corners = entry.parts.flatMap((part) => [0, part.thickness].flatMap((z) => part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, z)))));
+  const corners = entry.parts.flatMap((part) =>
+    [0, part.thickness].flatMap((z) => part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, z)))),
+  );
   const axis = (pick: (point: Vec3) => number) => corners.map(pick);
   return {
     min: vec3(Math.min(...axis((point) => point.x)), Math.min(...axis((point) => point.y)), Math.min(...axis((point) => point.z))),

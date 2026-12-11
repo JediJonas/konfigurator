@@ -70,7 +70,10 @@ describe('veranda', () => {
 
   it('har en bredare ingång när fältet säger det', () => {
     const wide = buildParts(designWithExtensions(verandaOn('side-right', { entranceWidth: 50 })), gingerbreadDomain);
-    const bottom = partById(wide, 'V1/gable-front').outline.filter((point) => Math.abs(point.y) < 1e-6).map((point) => point.x).sort((a, b) => a - b);
+    const bottom = partById(wide, 'V1/gable-front')
+      .outline.filter((point) => Math.abs(point.y) < 1e-6)
+      .map((point) => point.x)
+      .sort((a, b) => a - b);
     expect((bottom[2] ?? 0) - (bottom[1] ?? 0)).toBeCloseTo(50);
   });
 
@@ -113,7 +116,11 @@ describe('veranda', () => {
 
 describe('väggen bakom verandan', () => {
   it('får ha en dörr och ett fönster mellan sidorna och under taket', () => {
-    const design = designWithExtensions(verandaOn('side-right', { width: 160, wallHeight: 90 }), doorOn('side-right', { height: 70 }), windowOn('side-right', { sillHeight: 30 }, 50));
+    const design = designWithExtensions(
+      verandaOn('side-right', { width: 160, wallHeight: 90 }),
+      doorOn('side-right', { height: 70 }),
+      windowOn('side-right', { sillHeight: 30 }, 50),
+    );
     expect(errorKeys(design, 'D1')).toEqual([]);
     expect(errorKeys(design, 'F1')).toEqual([]);
   });

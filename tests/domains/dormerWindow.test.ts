@@ -16,7 +16,13 @@ import { partById } from './roofFixtures';
 const keyAsLabel = (key: string) => key;
 
 function windowOn(params: Record<string, unknown>, id = 'F1'): Instance {
-  return { id, type: 'gb.window', params: { shape: 'rect', mullions: 'none', hasShutters: false, ...params }, attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+  return {
+    id,
+    type: 'gb.window',
+    params: { shape: 'rect', mullions: 'none', hasShutters: false, ...params },
+    attachment: { socketId: 'gable-front', u: 0, v: 0, rotationDegrees: 0 },
+    children: [],
+  };
 }
 
 function dormerWith(...windows: Instance[]): Design {
@@ -81,7 +87,13 @@ describe('fönster i takkupans framvägg', () => {
   });
 
   it('föreslår ett fönster som ryms i framväggen, med husets form men mindre', () => {
-    const houseWindow: Instance = { id: 'F9', type: 'gb.window', params: { width: 30, height: 40, sillHeight: 30, shape: 'arch', mullions: 'four', hasShutters: false }, attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+    const houseWindow: Instance = {
+      id: 'F9',
+      type: 'gb.window',
+      params: { width: 30, height: 40, sillHeight: 30, shape: 'arch', mullions: 'four', hasShutters: false },
+      attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 },
+      children: [],
+    };
     const design = houseWithTallDormer([], [houseWindow]);
     const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'K1', socketId: 'gable-front', objectTypeId: 'gb.window' });
     expect(proposal.violations).toEqual([]);
@@ -99,7 +111,13 @@ describe('ny takkupa', () => {
   });
 
   it('får fönstret från förra kupan, med samma storlek, form och spröjs, före husets fönster', () => {
-    const houseWindow: Instance = { id: 'F9', type: 'gb.window', params: { width: 30, height: 40, sillHeight: 30, shape: 'arch', mullions: 'four', hasShutters: false }, attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 }, children: [] };
+    const houseWindow: Instance = {
+      id: 'F9',
+      type: 'gb.window',
+      params: { width: 30, height: 40, sillHeight: 30, shape: 'arch', mullions: 'four', hasShutters: false },
+      attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 },
+      children: [],
+    };
     const dormerWindow = windowOn({ width: 15, height: 15, sillHeight: 10, shape: 'pointed', mullions: 'two' }, 'K1:F1');
     const design = houseWithTallDormer([dormerWindow], [houseWindow]);
     const added = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-left', objectTypeId: 'gb.dormer' });

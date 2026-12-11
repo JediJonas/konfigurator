@@ -32,7 +32,13 @@ describe('brödsmulan i panelen', () => {
 
   it('visar taket när det är utfällt', () => {
     const crumbs = listCrumbs(placed, 'S2', { instanceId: 'S2', part: { groupKey: 'group.roof' } });
-    expect(crumbs.at(-1)).toEqual({ kind: 'place', instanceId: 'S2', place: { groupKey: 'group.roof' }, labelKey: 'group.roof', sideLabelKey: 'socket.roofFace1' });
+    expect(crumbs.at(-1)).toEqual({
+      kind: 'place',
+      instanceId: 'S2',
+      place: { groupKey: 'group.roof' },
+      labelKey: 'group.roof',
+      sideLabelKey: 'socket.roofFace1',
+    });
   });
 
   it('visar det valda takfallet efter taket', () => {

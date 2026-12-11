@@ -38,8 +38,18 @@ export function buildChimneyDrafts(params: ChimneyParams, thickness: Mm, hostPit
   return [
     draft('front', 'part.chimneyFront', rectangle(between, top), [vec3(1, 0, 0), vec3(-width / 2 + thickness, 0, -thickness)]),
     draft('back', 'part.chimneyBack', rectangle(between, top - backBase), [vec3(-1, 0, 0), vec3(width / 2 - thickness, backBase, -depth + thickness)]),
-    draft('side-right', 'part.chimneySide', [vec2(0, 0), vec2(depth, depth * slope), vec2(depth, top), vec2(0, top)], [vec3(0, 0, -1), vec3(width / 2 - thickness, 0, 0)]),
-    draft('side-left', 'part.chimneySide', [vec2(0, depth * slope), vec2(depth, 0), vec2(depth, top), vec2(0, top)], [vec3(0, 0, 1), vec3(-width / 2 + thickness, 0, -depth)]),
+    draft(
+      'side-right',
+      'part.chimneySide',
+      [vec2(0, 0), vec2(depth, depth * slope), vec2(depth, top), vec2(0, top)],
+      [vec3(0, 0, -1), vec3(width / 2 - thickness, 0, 0)],
+    ),
+    draft(
+      'side-left',
+      'part.chimneySide',
+      [vec2(0, depth * slope), vec2(depth, 0), vec2(depth, top), vec2(0, top)],
+      [vec3(0, 0, 1), vec3(-width / 2 + thickness, 0, -depth)],
+    ),
   ];
 }
 
@@ -57,7 +67,12 @@ function pointOnRoof(hostPitch: number, x: Mm, alongSlope: Mm): Vec3 {
 export function chimneyFootprintOnRoof(params: ChimneyParams, hostPitch: number, margin: Mm): Vec3[] {
   const half = params.width / 2 + margin;
   const back = params.depth / Math.cos(hostPitch) + margin;
-  return [pointOnRoof(hostPitch, -half, -margin), pointOnRoof(hostPitch, half, -margin), pointOnRoof(hostPitch, half, back), pointOnRoof(hostPitch, -half, back)];
+  return [
+    pointOnRoof(hostPitch, -half, -margin),
+    pointOnRoof(hostPitch, half, -margin),
+    pointOnRoof(hostPitch, half, back),
+    pointOnRoof(hostPitch, -half, back),
+  ];
 }
 
 /** Ett halvrum `normal · p ≤ offset` i skorstenens koordinater. */

@@ -51,5 +51,10 @@ function removeRegion(part: Part, modifier: Modifier): Part[] | undefined {
   const pieces = [...subtractRegion(part, region)].sort((a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)));
   if (pieces.length === 0 || (pieces.length > 1 && !modifier.mayDivide)) return undefined;
   const baseId = part.id;
-  return pieces.map((piece, index) => ({ ...part, id: index === 0 ? baseId : `${baseId}${PART_PIECE_SEPARATOR}${index + 1}`, outline: piece.outline, holes: piece.holes }));
+  return pieces.map((piece, index) => ({
+    ...part,
+    id: index === 0 ? baseId : `${baseId}${PART_PIECE_SEPARATOR}${index + 1}`,
+    outline: piece.outline,
+    holes: piece.holes,
+  }));
 }

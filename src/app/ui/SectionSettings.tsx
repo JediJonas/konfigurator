@@ -3,6 +3,7 @@ import { nameGroupSide } from '../../core/export/partNames';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import type { RuleViolation } from '../../core/rules/rule';
 import { useRuleRanges } from '../rules/useRuleRanges';
+import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import { translate } from '../activeDomain';
 import { AddToWall } from './AddToWall';
@@ -43,7 +44,9 @@ interface SectionSettingsProps {
  */
 export function SectionSettings(props: SectionSettingsProps) {
   const { entry, nested, violations, isRemovable, isOpen, onToggle, openPart, onTogglePart } = props;
-  const { setParam, selectedGroupSocket, selectGroupSocket } = useDesignStore();
+  const { setParam, selectedGroupSocket, selectGroupSocket } = useDesignStore(
+    useShallow(({ setParam, selectedGroupSocket, selectGroupSocket }) => ({ setParam, selectedGroupSocket, selectGroupSocket })),
+  );
   const bodyId = useId();
   const knownRanges = useRuleRanges(entry, isOpen, isRemovable);
   const paramFields = useParamFieldsWithinRules(entry, knownRanges);

@@ -157,10 +157,12 @@ describe('takkupa', () => {
     const toRoof = invertRigidMatrix(roof.transform);
     const hole = boundsOf(roof.holes[0] ?? []);
     const wallInside = boundsOf(
-      ['K1/side-right', 'K1/side-left'].flatMap((id) => worldCorners(partById(parts, id))).map((corner) => {
-        const local = transformPoint(toRoof, corner);
-        return { x: local.x, y: local.y };
-      }),
+      ['K1/side-right', 'K1/side-left']
+        .flatMap((id) => worldCorners(partById(parts, id)))
+        .map((corner) => {
+          const local = transformPoint(toRoof, corner);
+          return { x: local.x, y: local.y };
+        }),
     );
     expect(hole.minX).toBeGreaterThan(wallInside.minX);
     expect(hole.maxX).toBeLessThan(wallInside.maxX);

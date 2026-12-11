@@ -60,7 +60,14 @@ function addLine(data: BeadGeometryData, line: Vec3[], radius: Mm): void {
   let frame = perpendicularFrame(direction);
   const startPoint = points[0] as Vec3;
   const firstIncoming = isClosed ? directionOf(segmentCount - 1) : undefined;
-  let ring = firstIncoming && canMiter(firstIncoming, direction) ? addMiteredRing(data, { center: startPoint, frame: transportFrame(frame, direction, firstIncoming), incoming: firstIncoming, outgoing: direction }, radius) : addRing(data, startPoint, frame, radius);
+  let ring =
+    firstIncoming && canMiter(firstIncoming, direction)
+      ? addMiteredRing(
+          data,
+          { center: startPoint, frame: transportFrame(frame, direction, firstIncoming), incoming: firstIncoming, outgoing: direction },
+          radius,
+        )
+      : addRing(data, startPoint, frame, radius);
   const firstRing = ring;
   if (!firstIncoming || !canMiter(firstIncoming, direction)) addSphere(data, startPoint, radius);
   for (let segment = 0; segment < segmentCount; segment++) {
@@ -164,7 +171,11 @@ function addSphere(data: BeadGeometryData, center: Vec3, radius: Mm): void {
 
 function ringNormal(frame: Frame, step: number): Vec3 {
   const angle = (step / SIDES) * 2 * Math.PI;
-  return { x: frame.side.x * Math.cos(angle) + frame.up.x * Math.sin(angle), y: frame.side.y * Math.cos(angle) + frame.up.y * Math.sin(angle), z: frame.side.z * Math.cos(angle) + frame.up.z * Math.sin(angle) };
+  return {
+    x: frame.side.x * Math.cos(angle) + frame.up.x * Math.sin(angle),
+    y: frame.side.y * Math.cos(angle) + frame.up.y * Math.sin(angle),
+    z: frame.side.z * Math.cos(angle) + frame.up.z * Math.sin(angle),
+  };
 }
 
 function pushVertex(data: BeadGeometryData, position: Vec3, normal: Vec3): void {

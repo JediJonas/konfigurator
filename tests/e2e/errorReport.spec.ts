@@ -9,9 +9,11 @@ test('felrutan syns inte när appen startar utan fel', async ({ page }) => {
 test('felrutan visar ett fel som inte fångas och går att stänga', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toBeVisible();
-  await page.evaluate(() => setTimeout(() => {
-    throw new Error('Provfel');
-  }));
+  await page.evaluate(() =>
+    setTimeout(() => {
+      throw new Error('Provfel');
+    }),
+  );
   const box = page.getByRole('region', { name: 'Felmeddelanden' });
   await expect(box.getByRole('textbox')).toHaveValue(/Error: Provfel/);
   await expect(box.getByRole('textbox')).toHaveValue(/WebGL 2: ja/);

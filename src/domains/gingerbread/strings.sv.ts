@@ -145,38 +145,50 @@ export const gingerbreadStrings: Record<string, string> = {
   'cannotAdd.roof-surface': 'Det finns ingen plats här, inte ens för den minsta kupan. Välj ett annat takfall, eller gör huset bredare eller taket brantare.',
   'rule.rightAnglesOnly': 'Sektionen är vriden snett. Den kan bara vridas i räta vinklar.',
   'rule.extensionUpright': 'En tillbyggnad står rakt ut från väggen och kan inte vridas.',
-  'rule.extensionFitsWall': 'Sektionen ryms inte på väggen och kan inte heller stå bredvid den, t.ex. för att den saknar kontakt med väggen eller för att taken går in i varandra. Flytta den närmare väggens mitt, eller gör den lägre eller smalare.',
+  'rule.extensionFitsWall':
+    'Sektionen ryms inte på väggen och kan inte heller stå bredvid den, t.ex. för att den saknar kontakt med väggen eller för att taken går in i varandra. Flytta den närmare väggens mitt, eller gör den lägre eller smalare.',
   'rule.noSpireOnExtension': 'Tillbyggnaden har tornspira, men en tornspira kan bara stå på golvet. Välj en annan taktyp.',
   'rule.neighborUpright': 'En sektion bredvid står rakt ut från väggen och kan inte vridas.',
-  'rule.roofsMeet': 'Taket går in i taket på sektionen bredvid. Gör sektionen lägre eller smalare så att den blir en tillbyggnad, eller så mycket högre eller lägre att taken går fria.',
+  'rule.roofsMeet':
+    'Taket går in i taket på sektionen bredvid. Gör sektionen lägre eller smalare så att den blir en tillbyggnad, eller så mycket högre eller lägre att taken går fria.',
   'rule.sectionsOverlap': 'Sektionen går in i en annan sektion. Flytta den eller gör den mindre.',
   'rule.verandaUpright': 'En veranda står rakt ut från väggen och kan inte vridas.',
   'rule.verandaFitsWall': 'Verandan ryms inte på väggen. Flytta den närmare väggens mitt, eller gör den lägre eller smalare.',
   'rule.verandaOverlaps': 'Verandan går in i en sektion eller en annan veranda. Flytta den eller gör den mindre.',
-  'rule.verandaOnWall': 'Verandan står för nära ett fönster, en dörr eller en skorsten på väggen. Det behövs 5 mm vägg runt dem, men de får sitta mellan verandans sidor och under taket. Flytta något av dem eller ändra storleken.',
-  'rule.verandaRailingTooHigh': 'Räcket är för högt. Det behövs minst 5 mm öppning mellan räcket och bjälken under taket. Sänk räcket eller gör verandan högre.',
+  'rule.verandaOnWall':
+    'Verandan står för nära ett fönster, en dörr eller en skorsten på väggen. Det behövs 5 mm vägg runt dem, men de får sitta mellan verandans sidor och under taket. Flytta något av dem eller ändra storleken.',
+  'rule.verandaRailingTooHigh':
+    'Räcket är för högt. Det behövs minst 5 mm öppning mellan räcket och bjälken under taket. Sänk räcket eller gör verandan högre.',
   'rule.balconyUpright': 'En balkong står rakt ut från väggen och kan inte vridas.',
   'rule.balconyFitsWall': 'Balkongen ryms inte på väggen. Flytta den närmare väggens mitt, sänk den eller gör den mindre.',
-  'rule.balconyOnWall': 'Balkongen står för nära ett fönster, en dörr eller något annat på väggen. Det behövs 5 mm hel vägg runt golvet och sidorna, men fönster får sitta mellan sidorna ovanför golvet. Flytta balkongen eller gör den mindre.',
+  'rule.balconyOnWall':
+    'Balkongen står för nära ett fönster, en dörr eller något annat på väggen. Det behövs 5 mm hel vägg runt golvet och sidorna, men fönster får sitta mellan sidorna ovanför golvet. Flytta balkongen eller gör den mindre.',
   'rule.openingUpright': 'Fönster och dörrar sitter rakt i väggen och kan inte vridas.',
-  'rule.windowOnWall': 'Fönstret står för nära väggens kant eller något annat på väggen, t.ex. en dörr, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg runt det och vägg bakom luckorna. Flytta det eller gör det mindre.',
+  'rule.windowOnWall':
+    'Fönstret står för nära väggens kant eller något annat på väggen, t.ex. en dörr, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg runt det och vägg bakom luckorna. Flytta det eller gör det mindre.',
   'rule.windowPanesTooSmall': 'Rutorna är för små. Varje ruta måste vara minst 5 mm bred och hög. Gör fönstret större eller välj färre rutor.',
-  'rule.doorOnWall': 'Dörren står för nära väggens kant eller något annat på väggen, t.ex. ett fönster, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg på sidorna och ovanför. Flytta den eller gör den mindre.',
+  'rule.doorOnWall':
+    'Dörren står för nära väggens kant eller något annat på väggen, t.ex. ett fönster, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg på sidorna och ovanför. Flytta den eller gör den mindre.',
   'rule.oneDoorPerWall': 'Väggen har redan en dörr, och det får bara finnas en på varje vägg. Välj en annan vägg.',
   'rule.stairsMeetOther': 'Trappan går in i något annat som står på golvet, t.ex. en sektion eller en skorsten. Flytta dörren eller ta bort ett trappsteg.',
   'rule.dormerUpright': 'En takkupa står rakt på takfallet och kan inte vridas.',
-  'rule.dormerOnRoof': 'Takkupan står för nära takets kant, nocken eller en annan kupa. Det behövs 5 mm helt tak runt den, och i liv med väggen måste den rymmas på väggen. Flytta den eller gör den mindre.',
+  'rule.dormerOnRoof':
+    'Takkupan står för nära takets kant, nocken eller en annan kupa. Det behövs 5 mm helt tak runt den, och i liv med väggen måste den rymmas på väggen. Flytta den eller gör den mindre.',
   'rule.dormerRoofTooSteep': 'Kupans pulpettak lutar för mycket och möter aldrig husets tak. Det måste luta mindre än husets tak. Minska kupans taklutning.',
   'rule.dormerMeetsRoof': 'Takkupan går in i ett annat tak, t.ex. en tillbyggnads eller en annan kupas. Flytta den eller gör den mindre.',
   'rule.roofWindowUpright': 'Ett takfönster sitter rakt i takfallet och kan inte vridas.',
-  'rule.roofWindowOnRoof': 'Takfönstret står för nära takets kant, nocken eller något annat på taket, t.ex. en takkupa eller en skorsten. Det behövs 5 mm helt tak runt det. Flytta det eller gör det mindre.',
+  'rule.roofWindowOnRoof':
+    'Takfönstret står för nära takets kant, nocken eller något annat på taket, t.ex. en takkupa eller en skorsten. Det behövs 5 mm helt tak runt det. Flytta det eller gör det mindre.',
   'rule.chimneyUpright': 'En skorsten står rakt upp på takfallet och kan inte vridas.',
-  'rule.chimneyOnRoof': 'Skorstenen står för nära takets kant, nocken eller en takkupa. Det behövs 5 mm helt tak runt den, och mot en vägg får den inte täcka fönster eller dörrar. Flytta den eller gör den mindre.',
-  'rule.chimneyOnWallAtEave': 'Skorstenen ryms inte på takfallet här. Flytta den, gör den mindre eller sätt avståndet från takfoten till 0 så att den står mot väggen.',
+  'rule.chimneyOnRoof':
+    'Skorstenen står för nära takets kant, nocken eller en takkupa. Det behövs 5 mm helt tak runt den, och mot en vägg får den inte täcka fönster eller dörrar. Flytta den eller gör den mindre.',
+  'rule.chimneyOnWallAtEave':
+    'Skorstenen ryms inte på takfallet här. Flytta den, gör den mindre eller sätt avståndet från takfoten till 0 så att den står mot väggen.',
   'rule.chimneyOverWalls': 'Skorstenen står på takutsprånget, men den får bara stå ovanför väggarna. Flytta den längre in på taket.',
   'rule.chimneyWithinWall': 'Skorstenen går förbi väggens hörn. Flytta den närmare väggens mitt eller gör den smalare.',
   'rule.chimneyMeetsRoof': 'Skorstenen går in i något annat, t.ex. en tillbyggnad eller en takkupa. Flytta den eller gör den mindre.',
-  'rule.sectionFitsSheet': 'En bit av sektionen ryms inte på plåten, som är 400 × 300 mm. Gör sektionen kortare, smalare eller lägre, eller minska takutsprången eller taklutningen.',
+  'rule.sectionFitsSheet':
+    'En bit av sektionen ryms inte på plåten, som är 400 × 300 mm. Gör sektionen kortare, smalare eller lägre, eller minska takutsprången eller taklutningen.',
   'rule.verandaFitsSheet': 'En bit av verandan ryms inte på plåten, som är 400 × 300 mm. Gör verandan mindre.',
   'rule.balconyFitsSheet': 'En bit av balkongen ryms inte på plåten, som är 400 × 300 mm. Gör balkongen mindre.',
   'rule.dormerFitsSheet': 'En bit av takkupan ryms inte på plåten, som är 400 × 300 mm. Gör kupan mindre.',

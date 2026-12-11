@@ -11,14 +11,13 @@ import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
 import { VERANDA_TYPE_ID } from '../objects/veranda/veranda';
+import { hasRole, PART_ROLE } from '../partRoles';
 import { WALL_SURFACE } from '../socketKinds';
 
 /** En del räknas som upprätt (vägg eller takkant) när normalen nästan saknar höjd. */
 const UPRIGHT_NORMAL_Y = 0.01;
 /** En takyta räknas som lutande nedåt utåt när den sjunker mer än så per mm. */
 const DOWNWARD_SLOPE = 1e-6;
-/** Takytor och takskivor; takkanterna ("rim-") står upprätt och räknas inte. */
-const ROOF_PART_PREFIXES = ['roof', 'spire-'];
 /** Områden som möts längs en linje får gå så här mycket in i varandra, så att ingen tunn remsa blir kvar mellan dem. */
 const REGION_OVERLAP_MM = 0.01;
 /** En kant på en takskiva räknas som takfot när den ligger så nära skivans lägsta undersida. */
@@ -62,42 +61,45 @@ export const valleyResolver: InteractionResolver = {
   id: 'gb.valleys',
   affectsSurfaces: false,
   resolve: (placed, parts) =>
-    placed.reduce<Part[]>((current, entry) => {
-      const host = findHost(placed, entry);
-      const socket = entry.socket;
-      if (!host || !socket) return current;
-      const slabs = describeHostRoof(host);
-      const walls = hostWallPlan(host);
-      const outward = socket.frame.normal;
-      const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
-      // Värdens tak är helt så länge tillbyggnadens väggar inte går upp över värdens vägg; då kapas tillbyggnaden mot det.
-      // Annars tas värdens takutsprång ur där tillbyggnaden sitter och tillbyggnaden kapas inte där urtaget är.
-      const isOpeningHost = hasWallsAboveHost(entry);
-      const outsides = isOpeningHost ? listOutsideStrip(entry, socket) : [];
-      const clipOwn = (part: Part): Part[] => {
-        // Väggar som går upp över värdens vägg kapas mot värdens tak och kan bli flera bitar.
-        if (isUpright(part) && part.isAwaitingTrim) {
-          return removeRegionsKeepingPieces(part, reachingWallRegions(part, slabs, walls, outward)).filter((piece) => !isInsidePlan(piece, walls));
-        }
-        if (isUpright(part) && isOpeningHost) return [part];
-        const regions = isUpright(part)
-          ? uprightRegions(part, slabs)
-          : [
-              ...roofRegions(part, slabs, { walls, outward, outsides }),
-              ...insideHostRim(part, host, slabs),
-              ...besideHostWalls(part, slabs, walls, socket),
-              beyondHost(part, walls, outward),
-              ...insideHostWhenRising(part, socket),
-            ];
-        const clipped = removeRegionsFromPart(part, regions, reachOutward);
-        return clipped ? [clipped] : [];
-      };
-      const own = new Map(current.filter((part) => part.sourceInstanceId === entry.instance.id).map((part) => [part.id, clipOwn(part)]));
-      return current.flatMap((part) => {
-        if (part.sourceInstanceId === host.instance.id) return isOpeningHost && isRoofSlabPart(part) ? openHostRoof(part, entry, socket) : [part];
-        return own.get(part.id) ?? [part];
-      });
-    }, [...parts]),
+    placed.reduce<Part[]>(
+      (current, entry) => {
+        const host = findHost(placed, entry);
+        const socket = entry.socket;
+        if (!host || !socket) return current;
+        const slabs = describeHostRoof(host);
+        const walls = hostWallPlan(host);
+        const outward = socket.frame.normal;
+        const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
+        // Värdens tak är helt så länge tillbyggnadens väggar inte går upp över värdens vägg; då kapas tillbyggnaden mot det.
+        // Annars tas värdens takutsprång ur där tillbyggnaden sitter och tillbyggnaden kapas inte där urtaget är.
+        const isOpeningHost = hasWallsAboveHost(entry);
+        const outsides = isOpeningHost ? listOutsideStrip(entry, socket) : [];
+        const clipOwn = (part: Part): Part[] => {
+          // Väggar som går upp över värdens vägg kapas mot värdens tak och kan bli flera bitar.
+          if (isUpright(part) && part.isAwaitingTrim) {
+            return removeRegionsKeepingPieces(part, reachingWallRegions(part, slabs, walls, outward)).filter((piece) => !isInsidePlan(piece, walls));
+          }
+          if (isUpright(part) && isOpeningHost) return [part];
+          const regions = isUpright(part)
+            ? uprightRegions(part, slabs)
+            : [
+                ...roofRegions(part, slabs, { walls, outward, outsides }),
+                ...insideHostRim(part, host, slabs),
+                ...besideHostWalls(part, slabs, walls, socket),
+                beyondHost(part, walls, outward),
+                ...insideHostWhenRising(part, socket),
+              ];
+          const clipped = removeRegionsFromPart(part, regions, reachOutward);
+          return clipped ? [clipped] : [];
+        };
+        const own = new Map(current.filter((part) => part.sourceInstanceId === entry.instance.id).map((part) => [part.id, clipOwn(part)]));
+        return current.flatMap((part) => {
+          if (part.sourceInstanceId === host.instance.id) return isOpeningHost && isRoofSlabPart(part) ? openHostRoof(part, entry, socket) : [part];
+          return own.get(part.id) ?? [part];
+        });
+      },
+      [...parts],
+    ),
 };
 
 /** Tillbyggnader och verandor, som båda får vinkelränna mot värdens tak. */
@@ -121,21 +123,19 @@ export function isUpright(part: Part): boolean {
 
 /** Värdens lutande takytor och takskivor som de byggdes, före samverkan. */
 export function describeHostRoof(host: PlacedInstance): HostRoofSlab[] {
-  return host.parts
-    .filter((part) => ROOF_PART_PREFIXES.some((prefix) => part.id.slice(part.id.indexOf('/') + 1).startsWith(prefix)) && !isUpright(part))
-    .map((part) => {
-      const corners = (z: Mm) => part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, z)));
-      const underside = corners(0);
-      return {
-        underside: transformPoint(part.transform, vec3(0, 0, 0)),
-        normal: partNormal(part),
-        thickness: part.thickness,
-        plan: convexHull([...underside, ...corners(part.thickness)].map((point) => vec2(point.x, point.z))),
-        lowestUnderside: Math.min(...underside.map((point) => point.y)),
-        ends: describeSlabEnds(part, underside),
-        undersideCorners: underside,
-      };
-    });
+  return host.parts.filter(isRoofSlabPart).map((part) => {
+    const corners = (z: Mm) => part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, z)));
+    const underside = corners(0);
+    return {
+      underside: transformPoint(part.transform, vec3(0, 0, 0)),
+      normal: partNormal(part),
+      thickness: part.thickness,
+      plan: convexHull([...underside, ...corners(part.thickness)].map((point) => vec2(point.x, point.z))),
+      lowestUnderside: Math.min(...underside.map((point) => point.y)),
+      ends: describeSlabEnds(part, underside),
+      undersideCorners: underside,
+    };
+  });
 }
 
 function isMeeting(slab: HostRoofSlab, other: HostRoofSlab): boolean {
@@ -178,7 +178,11 @@ function insidePlan(plan: Polygon, depth: Mm): WorldHalfSpace[] {
 }
 
 function belowTopOf(slab: HostRoofSlab, depth: Mm): WorldHalfSpace {
-  const top = vec3(slab.underside.x + slab.normal.x * slab.thickness, slab.underside.y + slab.normal.y * slab.thickness, slab.underside.z + slab.normal.z * slab.thickness);
+  const top = vec3(
+    slab.underside.x + slab.normal.x * slab.thickness,
+    slab.underside.y + slab.normal.y * slab.thickness,
+    slab.underside.z + slab.normal.z * slab.thickness,
+  );
   return { normal: slab.normal, offset: dot3(slab.normal, top), depth };
 }
 
@@ -237,7 +241,12 @@ function listRegionsOutside(part: Part, spaces: WorldHalfSpace[], outsides: read
   return outsides.length === 0 ? [regionOnPart(part, spaces)] : outsides.map((outside) => regionOnPart(part, [...spaces, outside]));
 }
 
-function grooveRegions(part: Part, slabs: readonly HostRoofSlab[], crossing: (slab: HostRoofSlab) => WorldHalfSpace, outsides: readonly WorldHalfSpace[]): Vec2[][] {
+function grooveRegions(
+  part: Part,
+  slabs: readonly HostRoofSlab[],
+  crossing: (slab: HostRoofSlab) => WorldHalfSpace,
+  outsides: readonly WorldHalfSpace[],
+): Vec2[][] {
   return slabs.flatMap((slab, index) =>
     slabs.slice(index + 1).flatMap((other) => {
       if (!isMeeting(slab, other)) return [];
@@ -247,8 +256,6 @@ function grooveRegions(part: Part, slabs: readonly HostRoofSlab[], crossing: (sl
   );
 }
 
-/** Delarna i kanten runt ett platt tak heter "rim-…". */
-const RIM_PART_PREFIX = 'rim-';
 /** En takskiva räknas som plan när normalens höjd är så nära 1. */
 const LEVEL_NORMAL_Y = 1 - 1e-9;
 
@@ -260,7 +267,7 @@ const LEVEL_NORMAL_Y = 1 - 1e-9;
  * det gå in under takutsprånget till väggen som förut.
  */
 function insideHostRim(part: Part, host: PlacedInstance, slabs: readonly HostRoofSlab[]): Vec2[][] {
-  const hasRim = host.parts.some((hostPart) => hostPart.id.slice(hostPart.id.indexOf('/') + 1).startsWith(RIM_PART_PREFIX));
+  const hasRim = host.parts.some((hostPart) => hasRole(hostPart, PART_ROLE.rim));
   if (!hasRim) return [];
   return slabs
     .filter((slab) => slab.normal.y > LEVEL_NORMAL_Y)
@@ -325,9 +332,9 @@ function uprightRegions(part: Part, slabs: readonly HostRoofSlab[]): Vec2[][] {
   return slabs.map((slab) => regionOnPart(part, [...insidePlan(slab.plan, middle), aboveUndersideOf(slab, middle)]));
 }
 
-/** Takytor och takskivor, men inte takkanterna. */
+/** Takytor och takskivor, men inte takkanterna, som står upprätt. */
 function isRoofSlabPart(part: Part): boolean {
-  return ROOF_PART_PREFIXES.some((prefix) => part.id.slice(part.id.indexOf('/') + 1).startsWith(prefix)) && !isUpright(part);
+  return hasRole(part, PART_ROLE.roofFace, PART_ROLE.roofPlate) && !isUpright(part);
 }
 
 /** Om hela delen ligger innanför värdens väggar sett uppifrån, t.ex. en bit av en vägg bortom värdens nock. */
