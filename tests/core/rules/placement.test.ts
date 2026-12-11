@@ -21,14 +21,14 @@ describe('nya objekt i en kopplingspunkt', () => {
     expect(proposal.violations).toEqual([]);
     expect(proposal.instance.id).toBe('S2');
     expect(proposal.instance.attachment).toEqual({ socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 });
-    // 60 % av väggen (108 mm) avrundat nedåt, och 60 % av väggens höjd.
-    expect(proposal.instance.params).toMatchObject({ width: 100, wallHeight: 60 });
+    // 60 % av väggen (108 mm) avrundat nedåt, och 75 % av väggens höjd.
+    expect(proposal.instance.params).toMatchObject({ width: 100, wallHeight: 75 });
   });
 
   it('ger en högre tillbyggnad på gaveln, där taket ger mer plats på mitten', () => {
     const proposal = proposeChild(designWithExtensions(), gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', objectTypeId: SECTION_TYPE_ID });
     expect(proposal.violations).toEqual([]);
-    expect(proposal.instance.params).toMatchObject({ width: 80, wallHeight: 60 });
+    expect(proposal.instance.params).toMatchObject({ width: 80, wallHeight: 75 });
   });
 
   it('föreslår en sektion bredvid när väggen är för låg för den lägsta tillbyggnaden', () => {
