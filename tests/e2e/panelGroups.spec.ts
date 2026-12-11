@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { openFirstSection, openWall } from './panelSections';
 
 const VIEW_SETTLE_INTERVAL_MS = 300;
 const VIEW_SETTLE_TIMEOUT_MS = 10_000;
@@ -7,7 +8,7 @@ const VIEW_SETTLE_TIMEOUT_MS = 10_000;
 test('fäller ut ett barn i taget i en sektion', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await openFirstSection(page);
 
   // Inuti sektionen är bara ett barn utfällt: en vägg eller Tak.
   await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
@@ -32,7 +33,7 @@ test('stänger Inställningar uppe till höger när man trycker på en vägg i 3
 test('fäller ut kupans tak eller fönstret i kupan, inte båda', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tak', exact: true }).click();
+  await openWall(page, 'Tak');
   await page.getByRole('button', { name: 'Lägg till takkupa på tak sida 1' }).click();
   const dormer = page.locator('[data-instance-id="S1:K1"]');
   const dormerRoof = dormer.getByRole('button', { name: 'Kupans tak', exact: true });

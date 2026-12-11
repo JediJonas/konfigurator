@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { openWall } from './panelSections';
 
 test('numrerar om sektionerna när en tas bort', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -30,7 +31,3 @@ async function openSection(page: Page, id: string) {
   if ((await section.getAttribute('aria-expanded')) !== 'true') await section.click();
 }
 
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}

@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { openWall } from './panelSections';
 
 test('fönstrets fält stannar där fönstret inte går att bygga, även när sektionen är öppen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
+  await openWall(page, 'Vägg 2');
   // Mallens vägg är längre än fönstrets största bredd i schemat, så väggen kortas först.
   const wallLength = page.getByLabel(/^Längd/);
   await wallLength.fill('180');

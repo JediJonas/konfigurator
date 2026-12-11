@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openWall } from './panelSections';
 
 /** Så stor andel av bilden ska skuggan på bordet ta; utan den är det bara några kantpunkter. */
 const MIN_SHADOW_SHARE = 0.008;
@@ -14,7 +15,7 @@ const INSIDE_FLOOR_TOLERANCE = 12;
  */
 test('översiktsbilden har golvet inne i huset och skuggan utanpå', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Vägg 1', exact: true }).click();
+  await openWall(page, 'Vägg 1');
   await page.getByRole('button', { name: /^Lägg till dörr/ }).first().click();
   await page.getByRole('tab', { name: 'Ritning' }).click();
   const firstPage = page.locator('.drawing-page img').first();

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import { openWall } from './panelSections';
 
 test('har samma avstånd mellan måttfälten som mellan Form och Spröjs, och felet tar ingen plats', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -32,7 +32,3 @@ test('har samma avstånd mellan måttfälten som mellan Form och Spröjs, och fe
   expect(await fieldGap(width, height)).toBe(gapBefore);
 });
 
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}

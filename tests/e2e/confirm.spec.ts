@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import { openWall } from './panelSections';
 
 test('börjar om från början och glömmer det sparade huset', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -63,10 +63,6 @@ test.describe('pekskärm', () => {
   });
 });
 
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}
 
 test('Ta bort har halv bredd och papperskorg som de andra knapparna, och Esc ångrar sig', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { countHousePixels, isSameView, takeViewSnapshot, waitForViewToSettle } from './viewPixels';
+import { openWall } from './panelSections';
 
 test('sparar ett hus under ett namn och öppnar det igen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -177,10 +178,6 @@ async function openSavedHouses(page: Page) {
 }
 
 /** Fäller ut en vägg på den öppna sektionen, t.ex. "Vägg 1". */
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}
 
 /** Ett hus som öppnas medan Ritning är vald visas på ritningen, även i översiktsbilden. */
 test('visar det öppnade huset på ritningen när Ritning är vald', async ({ page }) => {

@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { openFirstSection } from './panelSections';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
+  await openFirstSection(page);
 });
 
 test('kopierar ett fönster och klistrar in det på en vägg, och tar bort det med Delete', async ({ page }) => {

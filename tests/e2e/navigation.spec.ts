@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { waitForViewToSettle } from './viewPixels';
+import { openWall } from './panelSections';
 
 test('visar var man är och går tillbaka med brödsmulan', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const breadcrumb = page.getByRole('navigation', { name: 'Du är här' });
-  await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
+  await openWall(page, 'Vägg 2');
   await expect(breadcrumb).toHaveText(/Hus.*Sektion 1.*Vägg 2/);
   await expect(breadcrumb.locator('[aria-current="location"]')).toHaveText('Vägg 2');
   await breadcrumb.getByRole('button', { name: 'Gå till sektion 1' }).click();
@@ -21,7 +22,7 @@ test('väljer en öppen rubrik med första trycket och fäller ihop den med näs
   const current = page.getByRole('navigation', { name: 'Du är här' }).locator('[aria-current="location"]');
   const section = page.getByRole('button', { name: 'Sektion 1', exact: true });
   const wall = page.getByRole('button', { name: 'Vägg 2', exact: true });
-  await wall.click();
+  await openWall(page, 'Vägg 2');
   await page.getByRole('button', { name: 'Lägg till fönster' }).click();
   await expect(current).toHaveText('Fönster 1');
   // Står man på fönstret väljer ett tryck på väggen väggen.
@@ -40,7 +41,7 @@ test('väljer en öppen rubrik med första trycket och fäller ihop den med näs
 test('lägger till ett fönster med snabbvalen i 3D-vyn och tar bort det igen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
+  await openWall(page, 'Vägg 2');
   const wallActions = page.getByRole('toolbar', { name: 'Snabbval för vägg 2' });
   await expect(page.locator('.panel-content [data-current]')).toContainText('Vägg 2');
   await wallActions.getByRole('button', { name: 'Fönster' }).click();
@@ -106,7 +107,7 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Bygg' }).click();
   await expect(page.getByRole('img', { name: /^Sida 1 av/ })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toBeVisible();
 });
 
 test('bläddrar ritningens sidor med svep i mobilen', async ({ browser }) => {
