@@ -12,15 +12,41 @@ describe('parallella kanter', () => {
         { start: vec3(0, 0, 0), end: vec3(0, 10, 0) },
         { start: vec3(5, 0, 0), end: vec3(5, 10, 0) },
       ],
-      MERGE_DISTANCE_MM,
+      { mergeDistance: MERGE_DISTANCE_MM },
     );
     expect(merged).toEqual([{ start: vec3(2.5, 0, 0), end: vec3(2.5, 10, 0) }]);
+  });
+
+  // Hålens rand är flyttad 1,6 mm ut på ytan, så materialet mellan två hål är randens avstånd plus 3,2 mm.
+  const INSET_MM = 1.6;
+  const MAX_INSET_GAP_MM = 5;
+  const holeEdgesWithGap = (gap: number) => [
+    { start: vec3(0, 0, 0), end: vec3(0, 40, 0), inset: INSET_MM },
+    { start: vec3(gap - 2 * INSET_MM, 0, 0), end: vec3(gap - 2 * INSET_MM, 40, 0), inset: INSET_MM },
+  ];
+
+  it('slår ihop kanterna runt två hål med en spröjs bredd mellan sig', () => {
+    const merged = mergeParallelSegments(holeEdgesWithGap(5), { mergeDistance: MERGE_DISTANCE_MM, maxInsetGap: MAX_INSET_GAP_MM });
+    expect(merged).toHaveLength(1);
+  });
+
+  it('låter två hål med mer än 5 mm mellan sig behålla var sin kant, fast kanterna ligger närmare än avståndet för hopslagning', () => {
+    const merged = mergeParallelSegments(holeEdgesWithGap(10), { mergeDistance: MERGE_DISTANCE_MM, maxInsetGap: MAX_INSET_GAP_MM });
+    expect(merged).toHaveLength(2);
+  });
+
+  it('räknar materialet också mellan ett hål och delens kant', () => {
+    const outline = { start: vec3(0, 0, 0), end: vec3(0, 40, 0) };
+    const holeEdgeAt = (gap: number) => ({ start: vec3(gap - INSET_MM, 0, 0), end: vec3(gap - INSET_MM, 40, 0), inset: INSET_MM });
+    const options = { mergeDistance: MERGE_DISTANCE_MM, maxInsetGap: MAX_INSET_GAP_MM };
+    expect(mergeParallelSegments([outline, holeEdgeAt(5)], options)).toHaveLength(1);
+    expect(mergeParallelSegments([outline, holeEdgeAt(6)], options)).toHaveLength(2);
   });
 
   it('låter korta kanter gå upp i en lång bredvid, så att den långa förblir rak', () => {
     const long = { start: vec3(0, 0, 4), end: vec3(0, 40, 4) };
     const shorts = [0, 15, 30].map((y) => ({ start: vec3(0, y, 0), end: vec3(0, y + 10, 0) }));
-    expect(mergeParallelSegments([...shorts, long], MERGE_DISTANCE_MM)).toEqual([long]);
+    expect(mergeParallelSegments([...shorts, long], { mergeDistance: MERGE_DISTANCE_MM })).toEqual([long]);
   });
 });
 

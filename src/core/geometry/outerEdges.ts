@@ -48,6 +48,12 @@ export interface OuterEdgeOptions {
    * kanten och ovanför framsidan, så att den ligger kant i kant med delen.
    */
   holeMargin: Mm;
+  /**
+   * Kanterna runt två hål, eller ett hål och konturen, slås bara ihop när
+   * materialet mellan dem är högst så här brett, t.ex. en spröjs. Med mer
+   * mellan sig får de var sin rand. Saknas gränsen gäller bara `mergeDistance`.
+   */
+  maxHoleGap?: Mm;
   /** Topparna på linjerna, t.ex. taknocken, rundas så här mycket; utan värde rundas de inte. */
   cornerRadius?: Mm;
 }
@@ -129,7 +135,7 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
         ? [owner.part.isEdgeBeadOnBack === true ? 0 : owner.part.thickness]
         : owner.outerZs;
     const ringTarget = isOnFace ? faceSegments : isSeparate ? separateSegments : segments;
-    const addEdge = ({ from, to }: { from: Vec2; to: Vec2 }, z: Mm, edgeOutward: Vec3, target: Segment3[] = ringTarget) => {
+    const addEdge = ({ from, to }: { from: Vec2; to: Vec2 }, z: Mm, edgeOutward: Vec3, target: Segment3[] = ringTarget, inset?: Mm) => {
       const ownerNormal = findOuterNormal(owner, z);
       const isCovered = (at: Vec3) =>
         at.y <= GROUND_LEVEL_MM ||
@@ -138,14 +144,13 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
       const start = transformPoint(owner.part.transform, { x: from.x, y: from.y, z });
       const end = transformPoint(owner.part.transform, { x: to.x, y: to.y, z });
       for (const visible of listVisibleSegments(start, end, isCovered)) {
-        if (isOnFace) target.push(visible);
-        else
-          target.push(
-            ...shiftIntoCorners(visible, ownerNormal, (point) => findInwardCornerNormal(point, prepared, ownerIndex), {
+        const pieces = isOnFace
+          ? [visible]
+          : shiftIntoCorners(visible, ownerNormal, (point) => findInwardCornerNormal(point, prepared, ownerIndex), {
               radius: options.holeMargin,
               edgeOutward,
-            }),
-          );
+            });
+        target.push(...(inset === undefined ? pieces : pieces.map((piece) => ({ ...piece, inset }))));
       }
     };
     for (const { points: ring, isHole, isEdgeSkipped } of rings) {
@@ -153,7 +158,14 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
         ring.forEach((point, index) => {
           if (isEdgeSkipped(index)) return;
           const next = ring[(index + 1) % ring.length] ?? point;
-          addEdge({ from: point, to: next }, z, findEdgeOutward(owner, ring, { start: point, end: next }, isHole));
+          // Hålets kant är flyttad ut på ytan, så materialet mellan två hål är bredare än avståndet mellan deras rand.
+          addEdge(
+            { from: point, to: next },
+            z,
+            findEdgeOutward(owner, ring, { start: point, end: next }, isHole),
+            ringTarget,
+            isHole ? options.holeMargin : undefined,
+          );
         });
       }
     }
@@ -170,8 +182,9 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
         );
     }
   });
+  const mergeOptions = { mergeDistance: options.mergeDistance, maxInsetGap: options.maxHoleGap };
   const edges = joinEdgeLines(
-    mergeParallelSegments(segments, options.mergeDistance).map((segment) => [segment.start, segment.end]),
+    mergeParallelSegments(segments, mergeOptions).map((segment) => [segment.start, segment.end]),
     options.mergeDistance,
   );
   const faceEdges = joinEdgeLines(
@@ -181,7 +194,7 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
   // Hålets rand läggs först; dörrbladets rand läggs sedan runt bladet, men inte där den bara går intill hålets rand (gångjärnskanten), så att den inte blir dubbelt tjock.
   const separateEdges = dropCoveredLines(
     joinEdgeLines(
-      mergeParallelSegments(separateSegments, options.mergeDistance).map((segment) => [segment.start, segment.end]),
+      mergeParallelSegments(separateSegments, mergeOptions).map((segment) => [segment.start, segment.end]),
       options.mergeDistance,
     ),
     edges,
