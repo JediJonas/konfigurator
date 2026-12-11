@@ -9,6 +9,16 @@ const RESIZE_ACTIONS: readonly ArrowKeyAction[] = [
   { kind: 'resize', dimension: 'height', direction: 1 },
 ];
 
+/** Det som avgör vilka tips som går att följa. */
+export interface HintDevice {
+  /** Mus eller styrplatta, där det oftast finns ett tangentbord. */
+  hasKeyboard: boolean;
+  /** Panelen är ett ark som fälls upp med Visa konfiguration, som i mobilen. */
+  hasSheet: boolean;
+  /** Snabbmenyn har knappar för att lägga till på det valda. */
+  canAddToTarget: boolean;
+}
+
 /**
  * Tipset nertill i 3D-vyn, ett i taget (ägarens önskan): först att vrida och
  * zooma, sedan att trycka på en vägg eller på taket, även på pekskärm. Med
@@ -19,16 +29,14 @@ const RESIZE_ACTIONS: readonly ArrowKeyAction[] = [
  * panelen, t.ex. när sidan laddas, är inte markerad i 3D-vyn och ger inget
  * tips om piltangenterna (ägarens önskan). I mobilen, utan tangentbord och med
  * arket nertill, visas i stället att man fäller upp arket med Visa
- * konfiguration för att ändra läget eller storleken (ägarens önskan).
+ * konfiguration för att ändra läget eller storleken (ägarens önskan). När en
+ * vägg eller ett takfall är valt och snabbmenyn har knappar för att lägga till
+ * visas först att man väljer där vad som ska läggas till (ägarens önskan).
  */
-export function chooseViewportHint(
-  seen: Record<HintId, boolean>,
-  target: SelectionTarget | undefined,
-  hasKeyboard: boolean,
-  hasSheet = false,
-): HintId | undefined {
+export function chooseViewportHint(seen: Record<HintId, boolean>, target: SelectionTarget | undefined, device: HintDevice): HintId | undefined {
   if (!seen.view) return 'view';
-  const changeHint = target && target.kind !== 'section' ? chooseChangeHint(seen, target, hasKeyboard, hasSheet) : undefined;
+  if (!seen.quickAdd && target?.kind === 'socket' && device.canAddToTarget) return 'quickAdd';
+  const changeHint = target && target.kind !== 'section' ? chooseChangeHint(seen, target, device.hasKeyboard, device.hasSheet) : undefined;
   if (changeHint) return changeHint;
   return seen.pick ? undefined : 'pick';
 }

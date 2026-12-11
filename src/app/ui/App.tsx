@@ -6,6 +6,7 @@ import type { OverviewImage } from '../three/OverviewCapture';
 import type { Part } from '../../core/model/part';
 import { useDesignView } from '../rules/useDesignView';
 import { activeDomain, translate } from '../activeDomain';
+import { listWallObjectTypes } from '../rules/wallProposals';
 import { useDesignStore } from '../state/designStore';
 import type { HintId } from '../state/seenHints';
 import { useSeenHints } from '../state/seenHints';
@@ -38,6 +39,7 @@ import { Focus } from 'lucide-react';
 const VIEWPORT_HINT_TEXTS: Record<HintId, string> = {
   view: uiStrings.viewHint,
   pick: uiStrings.pickHint,
+  quickAdd: uiStrings.quickAddHint,
   sheet: uiStrings.sheetHint,
   arrowMove: uiStrings.arrowMoveHint,
   arrowResize: uiStrings.arrowResizeHint,
@@ -138,7 +140,14 @@ export function App() {
   );
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
   useArrowKeySteps(mode === 'build' ? selectionTarget : undefined);
-  const viewportHint = mode === 'build' ? chooseViewportHint(seenHints, selectionTarget, hasKeyboard(), hasSheet()) : undefined;
+  const viewportHint =
+    mode === 'build'
+      ? chooseViewportHint(seenHints, selectionTarget, {
+          hasKeyboard: hasKeyboard(),
+          hasSheet: hasSheet(),
+          canAddToTarget: selectionTarget?.kind === 'socket' && listWallObjectTypes(activeDomain, selectionTarget.entry, selectionTarget.socket).length > 0,
+        })
+      : undefined;
 
   return (
     <div className="app">
