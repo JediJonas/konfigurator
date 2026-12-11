@@ -31,9 +31,9 @@ test('flyttar skorstenen ut till väggen under takfoten och längs väggen', asy
   await eaveDistance.fill('0');
   await eaveDistance.blur();
   await expect(page.getByLabel('Läge längs väggen')).toBeVisible();
-  // Mot väggen får den flyttas till hörnet men inte förbi: väggen är 300 mm och skorstenen 25 mm bred.
+  // Mot väggen får den flyttas till hörnet men inte förbi: väggen är 200 mm och skorstenen 25 mm bred, och läget snäpper till 5 mm.
   const offset = page.locator('[data-instance-id="S1:SK1"]').getByRole('spinbutton').first();
-  await expect(offset).toHaveAttribute('max', '135', { timeout: 15_000 });
+  await expect(offset).toHaveAttribute('max', '85', { timeout: 15_000 });
   await eaveDistance.fill('60');
   await eaveDistance.blur();
   await expect(page.getByLabel('Läge längs taket')).toBeVisible();
