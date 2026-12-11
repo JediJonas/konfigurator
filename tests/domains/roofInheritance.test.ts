@@ -25,7 +25,7 @@ function propose(design: Design, objectTypeId: string, socketId = 'side-right'):
 
 describe('tak som ärvs till en ny tillbyggnad eller veranda (ägarens önskan)', () => {
   it('ger en tillbyggnad husets taktyp med 75 % av lutningen', () => {
-    expect(propose(houseWith({ roof: 'hip', roofPitch: 45 }), SECTION_TYPE_ID)).toMatchObject({ roof: 'hip', roofPitch: 34 });
+    expect(propose(houseWith({ roof: 'hip', roofPitch: 45 }), SECTION_TYPE_ID)).toMatchObject({ roof: 'hip', roofPitch: 35 });
   });
 
   it('ger en tillbyggnad förra tillbyggnadens tak som det är', () => {
@@ -35,7 +35,7 @@ describe('tak som ärvs till en ny tillbyggnad eller veranda (ägarens önskan)'
 
   it('ger en veranda husets taktyp, utsprång och 75 % av lutningen, som en tillbyggnad', () => {
     const params = propose(houseWith({ roof: 'gable', roofPitch: 45, eaveOverhang: 10, gableOverhang: 10 }), VERANDA_TYPE_ID);
-    expect(params).toMatchObject({ roof: 'gable', roofPitch: 34, eaveOverhang: 10, gableOverhang: 10, depth: 50 });
+    expect(params).toMatchObject({ roof: 'gable', roofPitch: 35, eaveOverhang: 10, gableOverhang: 10, depth: 50 });
   });
 
   it('ger en veranda förra verandans tak som det är', () => {
@@ -49,6 +49,11 @@ describe('tak som ärvs till en ny tillbyggnad eller veranda (ägarens önskan)'
 
   it('gör aldrig lutningen flackare än fältets minsta', () => {
     expect(flattenParentRoof({ roofPitch: 12 })).toMatchObject({ roofPitch: 10 });
+  });
+
+  it('avrundar lutningen till närmaste hela fem grader', () => {
+    expect(flattenParentRoof({ roofPitch: 50 })).toMatchObject({ roofPitch: 40 });
+    expect(flattenParentRoof({ roofPitch: 35 })).toMatchObject({ roofPitch: 25 });
     expect(flattenParentRoof({ roof: 'flat' })).toEqual({ roof: 'flat' });
   });
 });

@@ -98,6 +98,6 @@ describe('tillbyggnader på varandras gavlar', () => {
     host.params = { ...HOST_PARAMS, roofPitch: 35, eaveOverhang: 12, gableOverhang: 6 };
     const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', objectTypeId: SECTION_TYPE_ID });
     expect(proposal.violations).toEqual([]);
-    expect(proposal.instance.params).toMatchObject({ roofPitch: 26, eaveOverhang: 12, gableOverhang: 6 });
+    expect(proposal.instance.params).toMatchObject({ roofPitch: 25, eaveOverhang: 12, gableOverhang: 6 });
   });
 });

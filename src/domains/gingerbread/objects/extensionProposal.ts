@@ -35,20 +35,22 @@ const ROOF_PITCH_FIELD_STEP_DEGREES = sectionParams.shape.roofPitch.meta()?.step
 
 /**
  * En ny tillbyggnad eller veranda får så här stor del av förälderns taklutning
- * (ägarens önskan), så att taket blir lite flackare än husets, t.ex. 34° under 45°.
+ * (ägarens önskan), så att taket blir lite flackare än husets, t.ex. 35° under 45°.
  */
 const PARENT_ROOF_PITCH_SHARE = 0.75;
+/** Den ärvda lutningen avrundas till närmaste hela fem grader (ägarens önskan). */
+const PARENT_ROOF_PITCH_ROUNDING_DEGREES = 5;
 
 /**
  * Förälderns värden för en ny tillbyggnad eller veranda (`ObjectType.adaptParentParams`):
- * samma tak, men 75 % av lutningen, avrundad till fältets steg och aldrig under
+ * samma tak, men 75 % av lutningen, avrundad till närmaste fem grader och aldrig under
  * minsta lutningen. Finns redan en tillbyggnad eller veranda på föräldern ärvs
  * dess tak som det är, och då används inte den här.
  */
 export function flattenParentRoof(params: Record<string, unknown>): Record<string, unknown> {
   const pitch = params.roofPitch;
   if (typeof pitch !== 'number') return params;
-  const flatter = Math.round((pitch * PARENT_ROOF_PITCH_SHARE) / ROOF_PITCH_FIELD_STEP_DEGREES) * ROOF_PITCH_FIELD_STEP_DEGREES;
+  const flatter = Math.round((pitch * PARENT_ROOF_PITCH_SHARE) / PARENT_ROOF_PITCH_ROUNDING_DEGREES) * PARENT_ROOF_PITCH_ROUNDING_DEGREES;
   return { ...params, roofPitch: Math.max(SECTION_MIN_ROOF_PITCH_DEGREES, flatter) };
 }
 

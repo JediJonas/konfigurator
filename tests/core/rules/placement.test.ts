@@ -116,8 +116,8 @@ describe('tak som ärvs till en ny tillbyggnad', () => {
   it('behåller ett ärvt pulpettak på gaveln, eftersom väggarna får gå upp i värdens tak (ägarens önskan)', () => {
     const proposal = proposeChild(houseWithShedRoof(45), gingerbreadDomain, { parentId: 'S1', socketId: 'gable-front', objectTypeId: SECTION_TYPE_ID });
     expect(proposal.violations).toEqual([]);
-    // 75 % av husets 45° (ägarens önskan).
-    expect(proposal.instance.params).toMatchObject({ roof: 'shed', roofPitch: 34 });
+    // 75 % av husets 45°, avrundat till närmaste fem grader (ägarens önskan).
+    expect(proposal.instance.params).toMatchObject({ roof: 'shed', roofPitch: 35 });
   });
 
   it('behåller 75 % av förälderns lutning när någon storlek ryms med den', () => {
