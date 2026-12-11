@@ -100,8 +100,9 @@ describe('veranda', () => {
     expect(roofs.map((part) => part.id)).toEqual(['V1/roof-right', 'V1/roof-left']);
   });
 
-  it('är fel när räcket inte ryms under bjälken', () => {
-    expect(errorKeys(designWithExtensions(verandaOn('side-right', { wallHeight: 40, railingHeight: 25 })), 'V1')).toEqual(['rule.verandaRailingTooHigh']);
+  it('är fel när räcket inte lämnar 5 mm öppning under bjälken', () => {
+    expect(errorKeys(designWithExtensions(verandaOn('side-right', { wallHeight: 40, railingHeight: 30 })), 'V1')).toEqual(['rule.verandaRailingTooHigh']);
+    expect(errorKeys(designWithExtensions(verandaOn('side-right', { wallHeight: 40, railingHeight: 25 })), 'V1')).toEqual([]);
   });
 
   it('får inte gå in i en tillbyggnad', () => {

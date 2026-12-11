@@ -77,6 +77,11 @@ describe('balkong', () => {
     expect(errorKeys(design, 'B1')).toEqual([]);
   });
 
+  it('får ha golvet 5 mm över fatet', () => {
+    const design = designWithExtensions(balconyOn('side-right', { floorHeight: 5 }));
+    expect(errorKeys(design, 'B1')).toEqual([]);
+  });
+
   it('får ha ett fönster mellan sidorna ovanför golvet, men inte för nära golvet', () => {
     expect(errorKeys(designWithExtensions(windowOn('side-right', { sillHeight: 75 }), balconyOn('side-right', {}, 0, 'B1')), 'B1')).toEqual([]);
     expect(errorKeys(designWithExtensions(windowOn('side-right', { sillHeight: 72 }), balconyOn('side-right', {}, 0, 'B1')), 'B1')).toEqual(['rule.balconyOnWall']);
@@ -106,7 +111,7 @@ describe('ny balkong', () => {
   it('föreslås en bit upp på en tom vägg', () => {
     const design = addProposedChild(simpleHousePreset.create(), gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: BALCONY_TYPE_ID });
     const balcony = design.root.children[0]?.children.find((child) => child.type === BALCONY_TYPE_ID);
-    expect(balcony?.params).toMatchObject({ width: 60, depth: 30, floorHeight: 85, railingHeight: 25 });
+    expect(balcony?.params).toMatchObject({ width: 60, depth: 30, floorHeight: 55, railingHeight: 25 });
     expect(errorKeys(design, 'S1:B1')).toEqual([]);
   });
 });

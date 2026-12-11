@@ -7,6 +7,7 @@ import type { Mm } from '../../../../core/geometry/vector';
 import { vec2, vec3 } from '../../../../core/geometry/vector';
 import type { WallSide } from '../sectionWalls';
 import { listWallSides } from '../sectionWalls';
+import { CLEARANCE_MM } from '../clearance';
 import type { PartDraft } from '../uprightPart';
 import type { VerandaParams } from './verandaParams';
 
@@ -16,10 +17,10 @@ export const POST_WIDTH_MM = 10;
 export const MAX_BAY_MM = 80;
 /** Bjälken under taket, som håller ihop stolparna upptill. */
 export const BEAM_HEIGHT_MM = 10;
-/** Kortare fält än så blir inget fält; då går ingången ända ut till hörnstolparna. */
-const MIN_BAY_MM = 10;
-/** En öppning lägre än så görs inte, så att räcket och bjälken inte möts i en tunn remsa. */
-export const MIN_OPENING_HEIGHT_MM = 10;
+/** Kortare fält än så blir inget fält; då går ingången ända ut till hörnstolparna (ägarens val, förut 10 mm). */
+const MIN_BAY_MM = CLEARANCE_MM;
+/** En öppning lägre än så görs inte, så att räcket och bjälken inte möts i en tunn remsa (ägarens val, förut 10 mm). */
+export const MIN_OPENING_HEIGHT_MM = CLEARANCE_MM;
 /** Öppningen går en bit under golvet, så att den skär rent genom väggens nederkant. */
 const OPENING_OVERCUT_MM = 1;
 

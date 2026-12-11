@@ -11,10 +11,10 @@ describe('mallens hus', () => {
     expect(violations).toEqual([]);
   });
 
-  it('är större än schemats standardmått, som sparade hus och länkar räknar med', () => {
+  it('har långsidan 20 cm och står i mallen, inte i schemats standardmått som sparade hus och länkar räknar med', () => {
     const params = simpleHousePreset.create().root.children[0]?.params;
     const defaults = sectionParams.parse({});
-    expect(params).toEqual({ width: 250, depth: 300, wallHeight: 140 });
+    expect(params).toEqual({ width: 165, depth: 200, wallHeight: 95 });
     expect(defaults).toMatchObject({ width: 140, depth: 180, wallHeight: 100 });
   });
 });
