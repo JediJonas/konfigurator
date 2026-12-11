@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Socket } from '../../core/model/objectType';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
-import { useWallProposals } from '../rules/useWallProposals';
+import { useAddPreparedChild, useWallProposals } from '../rules/useWallProposals';
 import { listWallObjectTypes } from '../rules/wallProposals';
 import { useDesignStore } from '../state/designStore';
 import { ConfirmAction } from './ConfirmAction';
@@ -157,7 +157,7 @@ function useQuickActionKeys(handlers: QuickActionHandlers): number {
 
 /** En knapp per objekttyp som kan fästa på väggen eller takfallet; de som inte ryms går inte att trycka på. */
 function AddButtons({ entry, socket }: { entry: PlacedInstance; socket: Socket }) {
-  const { addChild } = useDesignStore();
+  const addPrepared = useAddPreparedChild();
   const states = useWallProposals(entry, socket);
   return listWallObjectTypes(activeDomain, entry, socket).map((objectType) => {
     const state = states?.find((candidate) => candidate.objectTypeId === objectType.id);
@@ -168,13 +168,7 @@ function AddButtons({ entry, socket }: { entry: PlacedInstance; socket: Socket }
         className="quick-action"
         disabled={state ? !state.canAdd : false}
         title={state?.canAdd === false ? state.blockingMessage : undefined}
-        onClick={() =>
-          addChild({
-            parentId: entry.instance.id,
-            socketId: socket.id,
-            objectTypeId: objectType.id,
-          })
-        }
+        onClick={() => addPrepared({ parentId: entry.instance.id, socketId: socket.id, objectTypeId: objectType.id })}
       >
         <AddIcon />
         {translate(objectType.labelKey)}

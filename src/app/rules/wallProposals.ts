@@ -1,9 +1,9 @@
-import type { Design } from '../../core/model/design';
+import type { Design, Instance } from '../../core/model/design';
 import type { Domain } from '../../core/model/domain';
 import type { Socket } from '../../core/model/objectType';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { placeInstances } from '../../core/pipeline/placeInstances';
-import { proposeChild } from '../../core/rules/placement';
+import { prepareChild } from '../../core/rules/addProposedChild';
 
 /** Vilka knappar för att bygga till en vägg som går, räknade för en viss design. */
 export interface WallProposalRequest {
@@ -20,6 +20,8 @@ export interface WallProposalState {
   canAdd: boolean;
   /** Regelns text när en regel stoppar, t.ex. en dörr per vägg. */
   blockingMessage?: string;
+  /** Det färdiga objektet, så att ett tryck kan lägga in det utan att räkna förslaget igen. */
+  instance?: Instance;
 }
 
 export interface WallProposalResult {
@@ -49,8 +51,8 @@ export function computeWallProposals(request: WallProposalRequest, domain: Domai
   const states =
     entry && wall
       ? listWallObjectTypes(domain, entry, wall).map((objectType) => {
-          const proposal = proposeChild(request.design, domain, { parentId: request.parentId, socketId: request.socketId, objectTypeId: objectType.id }, resolveLabel);
-          return { objectTypeId: objectType.id, canAdd: proposal.violations.length === 0, blockingMessage: proposal.blockingMessage };
+          const prepared = prepareChild(request.design, domain, { parentId: request.parentId, socketId: request.socketId, objectTypeId: objectType.id }, resolveLabel);
+          return { objectTypeId: objectType.id, canAdd: prepared.instance !== undefined, ...prepared };
         })
       : [];
   return { requestId: request.id, wallKey: wallKey(request.parentId, request.socketId), states };

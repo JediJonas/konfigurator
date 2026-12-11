@@ -6,7 +6,7 @@ import { findRemoval, removeAndRenumber } from '../../core/model/instanceNumberi
 import type { ChildRequest } from '../../core/rules/placement';
 import { setParamWithinRules } from '../../core/rules/paramAdjustment';
 import { snapAttachmentOffset } from '../../core/rules/placement';
-import { addProposedChild } from '../../core/rules/addProposedChild';
+import { addProposedChild, addProposedInstance } from '../../core/rules/addProposedChild';
 import { pasteInstance } from '../../core/rules/pasteInstance';
 import type { StepDirection } from '../../core/rules/stepInstance';
 import { stepAlongSocket, stepParam } from '../../core/rules/stepInstance';
@@ -14,6 +14,12 @@ import { activeDomain } from '../activeDomain';
 import type { CameraView } from './cameraView';
 import type { DesignHistory } from './designHistory';
 import { EMPTY_HISTORY, recordChange, redoChange, undoChange } from './designHistory';
+
+/** Ett objekt som redan föreslagits vid sidan av, för designen det räknades för. */
+export interface PreparedAddition {
+  basedOn: Design;
+  instance: Instance;
+}
 
 /** Objektet eller fältgruppen som öppnades med ett tryck i 3D-vyn. */
 export interface FocusedInstance {
@@ -79,8 +85,11 @@ interface DesignState {
   /** Väljer takfallet som knapparna under Tak lägger till på, utan att öppna eller rulla något. */
   selectGroupSocket: (socket: SocketRef) => void;
   setOpenInstanceId: (instanceId: string | undefined) => void;
-  /** Lägger till ett objekt som snäpper mitt i kopplingspunkten. Gör inget om reglerna inte tillåter det. */
-  addChild: (request: ChildRequest) => void;
+  /**
+   * Lägger till ett objekt som snäpper mitt i kopplingspunkten. Gör inget om reglerna inte tillåter det.
+   * Ett förslag som redan räknats för samma design läggs in direkt, eftersom förslaget kan ta en halv sekund.
+   */
+  addChild: (request: ChildRequest, prepared?: PreparedAddition) => void;
   removeChild: (instanceId: string) => void;
   /** Objektet som Kopiera sparade, med det som sitter på det. Gäller bara medan sidan är öppen. */
   copiedInstance?: Instance;
@@ -134,7 +143,6 @@ export interface ViewRequest {
 
 type DesignStateUpdate = Partial<DesignState>;
 
-/** Ny design och historik efter en ändring; `mergeKey` slår ihop täta ändringar av samma sak till ett steg. */
 /** Visar designen efter ett steg med piltangenterna; falskt när steget inte gick. */
 function applyStep(set: (update: DesignStateUpdate) => void, get: () => DesignState, next: Design | undefined, mergeKey: string): boolean {
   if (!next) return false;
@@ -142,6 +150,7 @@ function applyStep(set: (update: DesignStateUpdate) => void, get: () => DesignSt
   return true;
 }
 
+/** Ny design och historik efter en ändring; `mergeKey` slår ihop täta ändringar av samma sak till ett steg. */
 function changeDesign(state: DesignState, design: Design, mergeKey?: string): DesignStateUpdate {
   if (design === state.design) return {};
   return { design, history: recordChange(state.history, state.design, design, { mergeKey, at: Date.now() }) };
@@ -224,7 +233,13 @@ export const useDesignStore = create<DesignState>((set, get) => ({
     })),
   selectGroupSocket: (selectedGroupSocket) => set({ selectedGroupSocket, isOpenInstanceHighlighted: true }),
   setOpenInstanceId: (openInstanceId) => set({ openInstanceId, isOpenInstanceHighlighted: true }),
-  addChild: (request) => set((state) => changeDesign(state, addProposedChild(state.design, activeDomain, request))),
+  addChild: (request, prepared) =>
+    set((state) =>
+      changeDesign(
+        state,
+        prepared?.basedOn === state.design ? addProposedInstance(state.design, request.parentId, prepared.instance) : addProposedChild(state.design, activeDomain, request),
+      ),
+    ),
   removeChild: (instanceId) => set((state) => removeFromDesign(state, instanceId)),
   copyInstance: (instanceId) => set((state) => ({ copiedInstance: findInstance(state.design.root, instanceId) })),
   pasteInto: (target) => {
