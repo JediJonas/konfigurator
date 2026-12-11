@@ -4,6 +4,7 @@ import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { activeDomain, translate } from '../activeDomain';
 import { useAddPreparedChild, useWallProposals } from '../rules/useWallProposals';
 import { listWallObjectTypes } from '../rules/wallProposals';
+import { useSeenHints } from '../state/seenHints';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import { ConfirmAction } from './ConfirmAction';
@@ -172,7 +173,10 @@ function AddButtons({ entry, socket }: { entry: PlacedInstance; socket: Socket }
         className="quick-action"
         disabled={state ? !state.canAdd : false}
         title={state?.canAdd === false ? state.blockingMessage : undefined}
-        onClick={() => addPrepared({ parentId: entry.instance.id, socketId: socket.id, objectTypeId: objectType.id })}
+        onClick={() => {
+          useSeenHints.getState().markHintSeen('quickAdd');
+          addPrepared({ parentId: entry.instance.id, socketId: socket.id, objectTypeId: objectType.id });
+        }}
       >
         <AddIcon />
         {translate(objectType.labelKey)}

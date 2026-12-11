@@ -71,10 +71,13 @@ test.describe('i mobilen', () => {
     const box = await page.locator('.viewport canvas').boundingBox();
     if (!box) throw new Error('3D-vyn saknas');
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height * 0.6);
+    const quickAddHint = page.getByText('Välj i snabbmenyn ovanför vad du vill lägga till.');
+    await expect(quickAddHint).toBeVisible();
     await page
       .getByRole('button', { name: /Fönster/ })
       .first()
       .click();
+    await expect(quickAddHint).toHaveCount(0);
     const sheetHint = page.getByText('Tryck på Visa konfiguration för att ändra läge eller storlek.');
     await expect(sheetHint).toBeVisible();
     await expect(page.getByText('Tryck på piltangenterna för att flytta.')).toHaveCount(0);
