@@ -4,6 +4,7 @@ export const uiStrings = {
   christmasGreeting: 'God Jul',
   viewHint: 'Dra för att vrida, nyp eller scrolla för att zooma.',
   pickHint: 'Tryck på vägg eller tak för att lägga till något.',
+  sheetHint: 'Tryck på Visa konfiguration för att ändra läge eller storlek.',
   arrowMoveHint: 'Tryck på piltangenterna för att flytta.',
   arrowResizeHint: 'Håll ned Shift och tryck på piltangenterna för att ändra storleken.',
   fitView: 'Centrera',

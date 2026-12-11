@@ -38,6 +38,7 @@ import { Focus } from 'lucide-react';
 const VIEWPORT_HINT_TEXTS: Record<HintId, string> = {
   view: uiStrings.viewHint,
   pick: uiStrings.pickHint,
+  sheet: uiStrings.sheetHint,
   arrowMove: uiStrings.arrowMoveHint,
   arrowResize: uiStrings.arrowResizeHint,
 };
@@ -45,6 +46,14 @@ const VIEWPORT_HINT_TEXTS: Record<HintId, string> = {
 /** Sant med mus eller styrplatta, där det oftast finns ett tangentbord; på pekskärm visas inga tips om piltangenterna. */
 function hasKeyboard(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
+/** Samma bredd som i app.css, där panelen blir ett ark nertill med knappen Visa konfiguration. */
+const SHEET_MEDIA_QUERY = '(max-width: 48rem)';
+
+/** Sant när panelen är ett ark som fälls upp med knappen, som i mobilen. */
+function hasSheet(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia(SHEET_MEDIA_QUERY).matches;
 }
 
 export function App() {
@@ -129,7 +138,7 @@ export function App() {
   );
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
   useArrowKeySteps(mode === 'build' ? selectionTarget : undefined);
-  const viewportHint = mode === 'build' ? chooseViewportHint(seenHints, selectionTarget, hasKeyboard()) : undefined;
+  const viewportHint = mode === 'build' ? chooseViewportHint(seenHints, selectionTarget, hasKeyboard(), hasSheet()) : undefined;
 
   return (
     <div className="app">
