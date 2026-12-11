@@ -5,7 +5,7 @@ import type { Part } from '../../core/model/part';
 import type { DesignEvaluation } from '../../core/rules/evaluateDesign';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import { placeInstances } from '../../core/pipeline/placeInstances';
-import type { BeadGeometryData } from '../three/edgeBeadGeometry';
+import type { BeadBuffers } from './designView';
 import { activeDomain, translate } from '../activeDomain';
 import type { DesignViewRequest, DesignViewResult } from './designView';
 import { computeDesignView } from './designView';
@@ -17,7 +17,7 @@ export interface ShownDesign {
   error?: string;
   /** Delarna som 3D-vyn visar, de senaste som gick att räkna. */
   shownParts: Part[];
-  bead?: BeadGeometryData;
+  bead?: BeadBuffers;
 }
 
 type ResultListener = (result: DesignViewResult) => void;
@@ -68,7 +68,7 @@ function placeOrFail(design: Design): { placed: PlacedInstance[]; error?: string
 export function useDesignView(design: Design, edgeBead: EdgeBead | undefined, houseCount: number): ShownDesign {
   const [shown, setShown] = useState(() => ({ houseCount, result: computeNow(design, undefined) }));
   if (shown.houseCount !== houseCount) setShown({ houseCount, result: computeNow(design, undefined) });
-  const [lastGood, setLastGood] = useState<{ parts: Part[]; bead?: BeadGeometryData }>(() => ({ parts: shown.result.parts }));
+  const [lastGood, setLastGood] = useState<{ parts: Part[]; bead?: BeadBuffers }>(() => ({ parts: shown.result.parts }));
   const requestIdRef = useRef(0);
 
   useEffect(() => {

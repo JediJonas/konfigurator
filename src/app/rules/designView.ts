@@ -1,4 +1,3 @@
-import type { BeadGeometryData } from '../three/edgeBeadGeometry';
 import { buildBeadGeometry } from '../three/edgeBeadGeometry';
 import { listOuterEdges } from '../../core/geometry/outerEdges';
 import type { Design } from '../../core/model/design';
@@ -15,13 +14,23 @@ export interface DesignViewRequest {
   edgeBead?: EdgeBead;
 }
 
+/**
+ * Randens geometri i typade listor, som workern kan lämna över utan att
+ * kopiera; som vanliga listor tog överföringen längre tid än att visa den.
+ */
+export interface BeadBuffers {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+}
+
 /** Det 3D-vyn och panelen visar för en design, utan placeringen, som har funktioner och räknas där den används. */
 export interface DesignViewResult {
   requestId: number;
   parts: Part[];
   violations: RuleViolation[];
   /** Randens geometri, färdig att visa. Saknas när randen inte visas eller designen inte gick att räkna. */
-  bead?: BeadGeometryData;
+  bead?: BeadBuffers;
   /** Varför designen inte gick att räkna, t.ex. ett ogiltigt värde. */
   error?: string;
 }
@@ -35,12 +44,13 @@ export function computeDesignView(request: DesignViewRequest, domain: Domain, re
   try {
     const { parts, violations } = evaluateDesign(request.design, domain, resolveLabel);
     const { edgeBead } = request;
-    const bead = edgeBead
+    const data = edgeBead
       ? buildBeadGeometry(
           listOuterEdges(parts, { mergeDistance: edgeBead.mergeDistance, holeMargin: edgeBead.radius, cornerRadius: edgeBead.cornerRadius }),
           edgeBead.radius,
         )
       : undefined;
+    const bead = data && { positions: new Float32Array(data.positions), normals: new Float32Array(data.normals), indices: new Uint32Array(data.indices) };
     return { requestId: request.id, parts, violations, bead };
   } catch (error) {
     return { requestId: request.id, parts: [], violations: [], error: error instanceof Error ? error.message : String(error) };

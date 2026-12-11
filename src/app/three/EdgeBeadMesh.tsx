@@ -1,10 +1,10 @@
 import { useEffect, useMemo } from 'react';
-import { BufferGeometry, Float32BufferAttribute } from 'three';
-import type { BeadGeometryData } from './edgeBeadGeometry';
+import { BufferAttribute, BufferGeometry } from 'three';
+import type { BeadBuffers } from '../rules/designView';
 import type { FloorOffset } from './plateCentering';
 
 interface EdgeBeadMeshProps {
-  data: BeadGeometryData;
+  data: BeadBuffers;
   color: string;
   /** Samma flytt som delarna får för att stå mitt på fatet; randen räknas på delarna där de står i designen. */
   offset: FloorOffset;
@@ -18,9 +18,9 @@ interface EdgeBeadMeshProps {
 export function EdgeBeadMesh({ data, color, offset }: EdgeBeadMeshProps) {
   const geometry = useMemo(() => {
     const result = new BufferGeometry();
-    result.setAttribute('position', new Float32BufferAttribute(data.positions, 3));
-    result.setAttribute('normal', new Float32BufferAttribute(data.normals, 3));
-    result.setIndex(data.indices);
+    result.setAttribute('position', new BufferAttribute(data.positions, 3));
+    result.setAttribute('normal', new BufferAttribute(data.normals, 3));
+    result.setIndex(new BufferAttribute(data.indices, 1));
     return result;
   }, [data]);
   useEffect(() => () => geometry.dispose(), [geometry]);

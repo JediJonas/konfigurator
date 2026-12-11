@@ -18,6 +18,9 @@ self.onmessage = (event: MessageEvent<DesignViewRequest>) => {
     // Väntar ett varv, så att en begäran som kommer direkt efter tar över.
     await yieldToMessages();
     if (latestId !== request.id) return;
-    self.postMessage(computeDesignView(request, activeDomain, translate));
+    const result = computeDesignView(request, activeDomain, translate);
+    // Randens listor lämnas över i stället för att kopieras.
+    const buffers = result.bead ? [result.bead.positions.buffer, result.bead.normals.buffer, result.bead.indices.buffer] : [];
+    self.postMessage(result, buffers);
   })();
 };

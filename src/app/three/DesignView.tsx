@@ -10,7 +10,7 @@ import type { EdgeBead } from '../../core/model/domain';
 import type { ViewRequest } from '../state/designStore';
 import { CameraFitting } from './CameraFitting';
 import { EdgeBeadMesh } from './EdgeBeadMesh';
-import type { BeadGeometryData } from './edgeBeadGeometry';
+import type { BeadBuffers } from '../rules/designView';
 import { listInsideFloors } from './insideFloor';
 import { PartMesh } from './PartMesh';
 import type { PickArea } from './pickAreas';
@@ -47,7 +47,7 @@ interface DesignViewProps {
   /** Randen längs ytterkanterna, t.ex. kristyr, när den ska visas. */
   edgeBead?: EdgeBead;
   /** Randens geometri, räknad vid sidan av för delarna som visas (`useDesignView`). */
-  bead?: BeadGeometryData;
+  bead?: BeadBuffers;
   /** Anropas när man själv vrider, zoomar eller flyttar vyn, inte när vyn centreras. */
   onUserMoveView: () => void;
 }
