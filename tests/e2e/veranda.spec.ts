@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { downloadDrawing } from './drawingDownload';
+import { openWall } from './panelSections';
 
 test('lägger en veranda framför dörren och visar den under väggen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -29,7 +29,3 @@ test('lägger en veranda framför dörren och visar den under väggen', async ({
   await expect(page.getByRole('heading', { name: 'Veranda 1' })).toHaveCount(0);
 });
 
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}

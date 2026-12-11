@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
 import { downloadDrawing } from './drawingDownload';
+import { openWall } from './panelSections';
 
 test('lägger en skorsten på taket och visar den under Tak', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -53,7 +53,3 @@ test('lägger skorstenen på takfallet som är valt under Tak', async ({ page })
   await expect(page.getByLabel('Läge längs taket')).toBeVisible();
 });
 
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}

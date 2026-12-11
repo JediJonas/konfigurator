@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { openWall } from './panelSections';
 
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -17,7 +18,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`uppfyller WCAG 2.2 AA med en vägg och ett fönster öppna i ${colorScheme === 'light' ? 'ljust' : 'mörkt'} läge`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.goto('/');
-    await page.getByRole('button', { name: 'Vägg 2', exact: true }).click();
+    await openWall(page, 'Vägg 2');
     await page.getByRole('button', { name: 'Lägg till fönster' }).click();
     await expect(page.getByRole('heading', { name: 'Fönster 1' })).toBeVisible();
     expect(await listAxeViolations(page)).toEqual([]);

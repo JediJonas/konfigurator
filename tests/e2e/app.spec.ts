@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { countHousePixels, waitForViewToSettle } from './viewPixels';
 import { downloadDrawing } from './drawingDownload';
+import { openFirstSection, openWall } from './panelSections';
 
 /** Luft mellan sista knappen och skärmens nederkant på pekskärm, se CLAUDE.md. */
 const BOTTOM_GAP_PX = 16;
@@ -197,7 +198,7 @@ test('fäller ut takets fält när man trycker på taket i 3D-vyn', async ({ pag
 test('öppnar sektionen och väggen när man trycker på väggen, även samma vägg igen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Sektion 1', exact: true }).click();
+  // Mallens hus öppnas med Hus valt och ingen sektion utfälld.
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await waitForViewToSettle(page);
   await page.mouse.click(540, 660);
@@ -214,6 +215,7 @@ test('öppnar sektionen och väggen när man trycker på väggen, även samma v�
 test('ställer en sektion bredvid huset när den blir högre än väggen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
+  await openFirstSection(page);
   // Varje vägg visas en gång, med en knapp för sektion.
   await expect(page.getByRole('button', { name: /^Vägg \d$/ })).toHaveCount(4);
   await openWall(page, 'Vägg 2');
@@ -234,7 +236,7 @@ test('ställer en sektion bredvid huset när den blir högre än väggen', async
 test('visar takets mått först när man fäller ut Tak', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByLabel('Taklutning')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Tak', exact: true }).click();
+  await openWall(page, 'Tak');
   await expect(page.getByLabel('Taklutning')).toBeVisible();
   await expect(page.getByLabel('Taktyp')).toBeVisible();
 });
@@ -255,7 +257,7 @@ test('visar tjockleken under Inställningar uppe till höger och pappersformatet
 
 test('visar bara takets fält för vald taktyp', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tak', exact: true }).click();
+  await openWall(page, 'Tak');
   await expect(page.getByLabel('Kantens höjd')).toHaveCount(0);
   await page.getByLabel('Taktyp').selectOption({ label: 'Platt tak med kant' });
   await expect(page.getByLabel('Kantens höjd')).toBeVisible();
@@ -472,7 +474,3 @@ async function measureHeadingGap(page: Page, name: RegExp) {
   return Math.abs(Math.round(headingTop - contentTop));
 }
 
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}

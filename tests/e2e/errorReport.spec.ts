@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 test('felrutan syns inte när appen startar utan fel', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Felmeddelanden' })).toHaveCount(0);
 });
 
 test('felrutan visar ett fel som inte fångas och går att stänga', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Vägg 2', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toBeVisible();
   await page.evaluate(() => setTimeout(() => {
     throw new Error('Provfel');
   }));

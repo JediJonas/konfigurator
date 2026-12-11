@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { openWall } from './panelSections';
 
 test('ångrar och gör om med knapparna vid Centrera och med kortkommandon', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -49,7 +50,3 @@ function stepButton(page: Page, fieldLabel: string, name: 'Öka' | 'Minska') {
 }
 
 /** Fäller ut en vägg på den öppna sektionen, t.ex. "Vägg 1". */
-async function openWall(page: Page, name: string) {
-  const wall = page.getByRole('button', { name, exact: true });
-  if ((await wall.getAttribute('aria-expanded')) !== 'true') await wall.click();
-}
