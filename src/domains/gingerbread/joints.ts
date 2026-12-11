@@ -4,7 +4,7 @@ import type { CornerRole, CornerWall, JointStyle } from '../../core/model/joint'
 const EQUAL_LENGTH_TOLERANCE_MM = 0.5;
 
 /**
- * Stumfog med hörnregeln (ägarens val, se CLAUDE.md): en vägg med sned
+ * Stumfog med hörnregeln (ägarens val, se docs/beslut.md): en vägg med sned
  * överkant går hela vägen ut, och väggar med rak överkant står mellan. Då
  * följer den sneda väggen takets undersida ut till hörnet och inget hål syns
  * under taket. Har alla väggar rak överkant går de längsta ut. Är väggarna
