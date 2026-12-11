@@ -11,14 +11,13 @@ import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
 import { VERANDA_TYPE_ID } from '../objects/veranda/veranda';
+import { hasRole, PART_ROLE } from '../partRoles';
 import { WALL_SURFACE } from '../socketKinds';
 
 /** En del räknas som upprätt (vägg eller takkant) när normalen nästan saknar höjd. */
 const UPRIGHT_NORMAL_Y = 0.01;
 /** En takyta räknas som lutande nedåt utåt när den sjunker mer än så per mm. */
 const DOWNWARD_SLOPE = 1e-6;
-/** Takytor och takskivor; takkanterna ("rim-") står upprätt och räknas inte. */
-const ROOF_PART_PREFIXES = ['roof', 'spire-'];
 /** Områden som möts längs en linje får gå så här mycket in i varandra, så att ingen tunn remsa blir kvar mellan dem. */
 const REGION_OVERLAP_MM = 0.01;
 /** En kant på en takskiva räknas som takfot när den ligger så nära skivans lägsta undersida. */
@@ -124,21 +123,19 @@ export function isUpright(part: Part): boolean {
 
 /** Värdens lutande takytor och takskivor som de byggdes, före samverkan. */
 export function describeHostRoof(host: PlacedInstance): HostRoofSlab[] {
-  return host.parts
-    .filter((part) => ROOF_PART_PREFIXES.some((prefix) => part.id.slice(part.id.indexOf('/') + 1).startsWith(prefix)) && !isUpright(part))
-    .map((part) => {
-      const corners = (z: Mm) => part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, z)));
-      const underside = corners(0);
-      return {
-        underside: transformPoint(part.transform, vec3(0, 0, 0)),
-        normal: partNormal(part),
-        thickness: part.thickness,
-        plan: convexHull([...underside, ...corners(part.thickness)].map((point) => vec2(point.x, point.z))),
-        lowestUnderside: Math.min(...underside.map((point) => point.y)),
-        ends: describeSlabEnds(part, underside),
-        undersideCorners: underside,
-      };
-    });
+  return host.parts.filter(isRoofSlabPart).map((part) => {
+    const corners = (z: Mm) => part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, z)));
+    const underside = corners(0);
+    return {
+      underside: transformPoint(part.transform, vec3(0, 0, 0)),
+      normal: partNormal(part),
+      thickness: part.thickness,
+      plan: convexHull([...underside, ...corners(part.thickness)].map((point) => vec2(point.x, point.z))),
+      lowestUnderside: Math.min(...underside.map((point) => point.y)),
+      ends: describeSlabEnds(part, underside),
+      undersideCorners: underside,
+    };
+  });
 }
 
 function isMeeting(slab: HostRoofSlab, other: HostRoofSlab): boolean {
@@ -259,8 +256,6 @@ function grooveRegions(
   );
 }
 
-/** Delarna i kanten runt ett platt tak heter "rim-…". */
-const RIM_PART_PREFIX = 'rim-';
 /** En takskiva räknas som plan när normalens höjd är så nära 1. */
 const LEVEL_NORMAL_Y = 1 - 1e-9;
 
@@ -272,7 +267,7 @@ const LEVEL_NORMAL_Y = 1 - 1e-9;
  * det gå in under takutsprånget till väggen som förut.
  */
 function insideHostRim(part: Part, host: PlacedInstance, slabs: readonly HostRoofSlab[]): Vec2[][] {
-  const hasRim = host.parts.some((hostPart) => hostPart.id.slice(hostPart.id.indexOf('/') + 1).startsWith(RIM_PART_PREFIX));
+  const hasRim = host.parts.some((hostPart) => hasRole(hostPart, PART_ROLE.rim));
   if (!hasRim) return [];
   return slabs
     .filter((slab) => slab.normal.y > LEVEL_NORMAL_Y)
@@ -337,9 +332,9 @@ function uprightRegions(part: Part, slabs: readonly HostRoofSlab[]): Vec2[][] {
   return slabs.map((slab) => regionOnPart(part, [...insidePlan(slab.plan, middle), aboveUndersideOf(slab, middle)]));
 }
 
-/** Takytor och takskivor, men inte takkanterna. */
+/** Takytor och takskivor, men inte takkanterna, som står upprätt. */
 function isRoofSlabPart(part: Part): boolean {
-  return ROOF_PART_PREFIXES.some((prefix) => part.id.slice(part.id.indexOf('/') + 1).startsWith(prefix)) && !isUpright(part);
+  return hasRole(part, PART_ROLE.roofFace, PART_ROLE.roofPlate) && !isUpright(part);
 }
 
 /** Om hela delen ligger innanför värdens väggar sett uppifrån, t.ex. en bit av en vägg bortom värdens nock. */

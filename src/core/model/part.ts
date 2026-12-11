@@ -95,6 +95,11 @@ export interface Part {
    * framvägg som står i liv med väggen under. Det som satt på dem sitter nu på denna.
    */
   mergedPartIds?: string[];
+  /**
+   * Delens sort i domänen, t.ex. en takyta, så att samverkan kan känna igen
+   * delen utan att läsa dess id. Domänen bestämmer värdena.
+   */
+  role?: string;
 }
 
 /**

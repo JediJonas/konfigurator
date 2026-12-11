@@ -6,6 +6,7 @@ import type { Vec2, Vec3 } from '../../../../core/geometry/vector';
 import { cross3, dot3, length3, subtract3, vec2, vec3 } from '../../../../core/geometry/vector';
 import { BUILD_STEP } from '../../buildOrder';
 import { buttJoint } from '../../joints';
+import { PART_ROLE } from '../../partRoles';
 import type { SectionParams } from '../sectionParams';
 import type { PartDraft, UprightLine } from '../uprightPart';
 import { planeMatrix, rectangle, uprightTransform } from '../uprightPart';
@@ -29,7 +30,9 @@ function buildFaceParts(layout: RoofLayout, params: SectionParams, context: Roof
     const region = lowestPlaneRegion(planes, index, layout.plan);
     const placed = placePlanarPolygon(region);
     if (!placed) return [];
-    return [{ id: face.id, labelKey: face.labelKey, buildStep: BUILD_STEP.roof, ...placed, ...markAwaitingTrim(region, params, context) }];
+    return [
+      { id: face.id, labelKey: face.labelKey, role: PART_ROLE.roofFace, buildStep: BUILD_STEP.roof, ...placed, ...markAwaitingTrim(region, params, context) },
+    ];
   });
 }
 
@@ -37,7 +40,18 @@ function buildPlatePart(params: SectionParams, layout: RoofLayout, context: Roof
   if (!layout.plate) return [];
   const region = layout.plate.map((point) => vec3(point.x, params.wallHeight, point.y));
   const placed = placePlanarPolygon(region);
-  return placed ? [{ id: 'roof-plate', labelKey: 'part.roofPlate', buildStep: BUILD_STEP.roof, ...placed, ...markAwaitingTrim(region, params, context) }] : [];
+  return placed
+    ? [
+        {
+          id: 'roof-plate',
+          labelKey: 'part.roofPlate',
+          role: PART_ROLE.roofPlate,
+          buildStep: BUILD_STEP.roof,
+          ...placed,
+          ...markAwaitingTrim(region, params, context),
+        },
+      ]
+    : [];
 }
 
 /**
@@ -71,7 +85,14 @@ function buildRimParts(params: SectionParams, layout: RoofLayout, context: RoofC
   const height = layout.rim.height;
   const rim = (id: string, line: UprightLine): PartDraft => {
     const length = Math.hypot(line.outerEnd.x - line.outerStart.x, line.outerEnd.y - line.outerStart.y);
-    return { id, labelKey: 'part.rim', outline: rectangle(length, height), transform: uprightTransform(line, thickness, base), buildStep: BUILD_STEP.roof };
+    return {
+      id,
+      labelKey: 'part.rim',
+      role: PART_ROLE.rim,
+      outline: rectangle(length, height),
+      transform: uprightTransform(line, thickness, base),
+      buildStep: BUILD_STEP.roof,
+    };
   };
   const rims = [
     rim('rim-front', { outerStart: vec2(plate.minX + endInset, front), outerEnd: vec2(plate.maxX - endInset, front) }),
