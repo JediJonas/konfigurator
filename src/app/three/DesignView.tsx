@@ -10,6 +10,7 @@ import type { EdgeBead } from '../../core/model/domain';
 import type { ViewRequest } from '../state/designStore';
 import { CameraFitting } from './CameraFitting';
 import { EdgeBeadMesh } from './EdgeBeadMesh';
+import type { BeadGeometryData } from './edgeBeadGeometry';
 import { listInsideFloors } from './insideFloor';
 import { PartMesh } from './PartMesh';
 import type { PickArea } from './pickAreas';
@@ -45,6 +46,8 @@ interface DesignViewProps {
   onSelectInstance: (instanceId: string) => void;
   /** Randen längs ytterkanterna, t.ex. kristyr, när den ska visas. */
   edgeBead?: EdgeBead;
+  /** Randens geometri, räknad vid sidan av för delarna som visas (`useDesignView`). */
+  bead?: BeadGeometryData;
   /** Anropas när man själv vrider, zoomar eller flyttar vyn, inte när vyn centreras. */
   onUserMoveView: () => void;
 }
@@ -65,7 +68,7 @@ const INSIDE_FLOOR_HEIGHT_MM = -0.25;
 /** Närmaste avstånd till vyns mittpunkt. Husets egna väggar och tak stoppar zoomen långt innan dess. */
 const MIN_ORBIT_DISTANCE_MM = 20;
 
-export function DesignView({ parts: designParts, color, captureRef, fitRef, viewRequest, highlight, onSelectPart, pickAreas: designPickAreas, onSelectInstance, edgeBead, onUserMoveView }: DesignViewProps) {
+export function DesignView({ parts: designParts, color, captureRef, fitRef, viewRequest, highlight, onSelectPart, pickAreas: designPickAreas, onSelectInstance, edgeBead, bead, onUserMoveView }: DesignViewProps) {
   // Huset med alla tillbyggnader och sektioner står alltid mitt på fatet (ägarens önskan).
   const stableParts = useStableShapes(designParts);
   const offset = useMemo(() => measurePlateCenteringOffset(stableParts), [stableParts]);
@@ -111,7 +114,7 @@ export function DesignView({ parts: designParts, color, captureRef, fitRef, view
           ))}
         </group>
       </Bounds>
-      {edgeBead ? <EdgeBeadMesh parts={parts} bead={edgeBead} /> : null}
+      {edgeBead && bead ? <EdgeBeadMesh data={bead} color={edgeBead.color} offset={offset} /> : null}
       {pickAreas.map((area, index) => (
         <PickAreaMesh key={`${area.instanceId}/${index}`} area={area} isSelected={area.instanceId === highlight.pickInstanceId} onSelect={onSelectInstance} />
       ))}
