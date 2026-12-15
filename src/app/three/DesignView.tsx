@@ -17,6 +17,8 @@ import { PartMesh } from './PartMesh';
 import type { PickArea } from './pickAreas';
 import { PickAreaMesh } from './PickAreaMesh';
 import type { SelectionHighlight } from '../ui/selectionHighlight';
+import type { SectionOutline } from '../ui/sectionOutline';
+import { SectionOutlineEffect } from './SectionOutlineEffect';
 import { hasLightMoved, lightPositionForView } from './viewerLight';
 import { requestShadowUpdate, updateShadowsOnRequest } from './shadowUpdates';
 import { movingPixelRatio, SHARP_AGAIN_AFTER_MS } from './movingResolution';
@@ -41,6 +43,8 @@ interface DesignViewProps {
   viewRequest: ViewRequest;
   /** Det som är valt, t.ex. en vägg, ett tak eller ett fönster; det visas i en annan färg. */
   highlight: SelectionHighlight;
+  /** Sektionen som är vald, med en gul ram runt det som syns av den. */
+  sectionOutline?: SectionOutline;
   /**
    * Anropas när man trycker på en del, eller på tomma ytan (utan id).
    * `isAdding` är sant med Ctrl, Cmd eller Shift nedtryckt, som lägger till i markeringen.
@@ -81,6 +85,7 @@ export function DesignView({
   fitRef,
   viewRequest,
   highlight,
+  sectionOutline,
   onSelectPart,
   pickAreas: designPickAreas,
   onSelectInstance,
@@ -147,6 +152,7 @@ export function DesignView({
       {pickAreas.map((area, index) => (
         <PickAreaMesh key={`${area.instanceId}/${index}`} area={area} isSelected={highlight.pickInstanceIds.has(area.instanceId)} onSelect={onSelectInstance} />
       ))}
+      {sectionOutline ? <SectionOutlineEffect outline={sectionOutline} /> : null}
       <OverviewCapture partsRef={partsRef} captureRef={captureRef} />
       <CameraClearance parts={parts} />
       <HorizonLeveling />

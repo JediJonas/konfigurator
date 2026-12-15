@@ -50,7 +50,9 @@ export function describeHighlight(placed: readonly PlacedInstance[], parts: read
       areas: NO_AREAS,
     };
   }
-  if (selectedSocket) {
+  // En vägg på en annan sektion än den som är öppen hör till förra valet, t.ex. väggen man lade till sektionen på; den öppna sektionen får ramen (`describeSectionOutline`).
+  const isSocketOnOtherSection = open !== undefined && !isShownUnderParent(open) && selectedSocket?.instanceId !== open.instance.id;
+  if (selectedSocket && !isSocketOnOtherSection) {
     const ownerPartId = placed
       .find((entry) => entry.instance.id === selectedSocket.instanceId)
       ?.sockets.find((socket) => socket.id === selectedSocket.socketId)?.ownerPartId;

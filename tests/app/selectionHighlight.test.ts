@@ -76,4 +76,9 @@ describe('markeringen i 3D-vyn', () => {
     expect([...highlight.pickInstanceIds]).toEqual(['F1']);
     expect([...highlight.partIds].sort()).toEqual(['F1/shutter-left', 'F1/shutter-right']);
   });
+
+  it('markerar inte väggen på huset när en sektion som lades till där är öppen, eftersom sektionen får ramen', () => {
+    const highlight = describeHighlight(placed, parts, { selectedSocket: { instanceId: 'S1', socketId: 'side-right' }, openInstanceId: 'S2' });
+    expect(highlight.partIds.size).toBe(0);
+  });
 });

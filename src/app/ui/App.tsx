@@ -32,6 +32,7 @@ import { waitForRedraw } from './waitForRedraw';
 import { QuickActions } from './QuickActions';
 import { useArrowKeySteps } from './useArrowKeySteps';
 import { describeMarkedTargets, describeSelectionTarget } from './selectionTarget';
+import { describeSectionOutline } from './sectionOutline';
 import { chooseViewportHint } from './viewportHint';
 import { uiStrings } from './strings.sv';
 import { Focus } from 'lucide-react';
@@ -154,6 +155,11 @@ export function App() {
     () => (error ? undefined : describeMarkedTargets(evaluation.placed, markedInstanceIds)),
     [error, evaluation.placed, markedInstanceIds],
   );
+  // En vald sektion får en gul ram i 3D-vyn; flera markerade visas hela gula i stället.
+  const sectionOutline = useMemo(
+    () => (mode === 'build' && !markedTargets ? describeSectionOutline(evaluation.placed, shownDesign.shownParts, selectionTarget) : undefined),
+    [mode, markedTargets, evaluation.placed, shownDesign.shownParts, selectionTarget],
+  );
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
   useArrowKeySteps(mode === 'build' ? selectionTarget : undefined, mode === 'build' ? markedTargets : undefined);
 
@@ -201,6 +207,7 @@ export function App() {
             fitRef={fitRef}
             viewRequest={viewRequest}
             highlight={highlight}
+            sectionOutline={sectionOutline}
             onSelectPart={(partId, isAdding) => {
               // Med Ctrl, Cmd eller Shift markeras hela objektet: fönstret, dörren, kupan eller sektionen man tryckte på.
               if (isAdding) {
