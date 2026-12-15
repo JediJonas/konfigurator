@@ -3,6 +3,7 @@ import { describeParams } from '../../src/core/model/paramForm';
 import { coreStrings } from '../../src/core/text/strings.sv';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { gingerbreadStrings } from '../../src/domains/gingerbread/strings.sv';
+import { WALL_PARAMS } from '../../src/domains/gingerbread/objects/sectionSockets';
 import { uiStrings } from '../../src/app/ui/strings.sv';
 
 /** Felmeddelandena följer standarden i CLAUDE.md (Texter i gränssnittet). */
@@ -56,8 +57,10 @@ describe('hjälptexter', () => {
     expect(splitSentences(hint).length).toBeLessThanOrEqual(2);
   });
 
-  it('varje fälts hjälptext finns bland domänens texter', () => {
-    const hintKeys = gingerbreadDomain.objectTypes.flatMap((objectType) => describeParams(objectType.params).flatMap((field) => field.meta.hintKey ?? []));
+  it('varje fälts och väggs hjälptext finns bland domänens texter', () => {
+    const fieldHintKeys = gingerbreadDomain.objectTypes.flatMap((objectType) => describeParams(objectType.params).flatMap((field) => field.meta.hintKey ?? []));
+    const wallHintKeys = Object.values(WALL_PARAMS).flatMap((params) => params.flatMap((param) => param.hintKey ?? []));
+    const hintKeys = [...fieldHintKeys, ...wallHintKeys];
     expect(hintKeys.length).toBeGreaterThan(0);
     for (const key of hintKeys) expect(gingerbreadStrings[key], key).toBeDefined();
   });

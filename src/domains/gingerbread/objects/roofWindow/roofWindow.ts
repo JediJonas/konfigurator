@@ -31,12 +31,7 @@ const PROPOSAL_SCALES = [1, 0.8, 0.6, 0.45];
  * också längs lutningen. Formerna och spröjsen är fönstrets.
  */
 export const roofWindowParams = z.object({
-  eaveDistance: z
-    .number()
-    .min(0)
-    .max(300)
-    .default(40)
-    .meta({ labelKey: 'param.roofWindowEaveDistance', hintKey: 'hint.roofWindowEaveDistance', unit: 'mm', step: 5, isInherited: true }),
+  eaveDistance: z.number().min(0).max(300).default(40).meta({ labelKey: 'param.roofWindowEaveDistance', unit: 'mm', step: 5, isInherited: true }),
   width: z.number().min(MIN_WINDOW_SIZE_MM).max(200).default(25).meta({ labelKey: 'param.openingWidth', unit: 'mm', step: 5, isInherited: true }),
   height: z
     .number()
@@ -45,7 +40,7 @@ export const roofWindowParams = z.object({
     .default(30)
     .meta({
       labelKey: 'param.openingHeight',
-      hintKey: 'hint.roofWindowHeight',
+
       unit: 'mm',
       step: 5,
       isInherited: true,
