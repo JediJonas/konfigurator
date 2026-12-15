@@ -95,7 +95,7 @@ export function ToolbarActions() {
       ) : null}
       {open === 'settings' ? (
         <section id={settingsId} className="toolbar-popover" aria-label={uiStrings.settings}>
-          <HouseSettings onStartedOver={closeSettings} />
+          <HouseSettings onHouseChanged={closeSettings} />
         </section>
       ) : null}
       {open === 'menu' ? (
@@ -108,7 +108,7 @@ export function ToolbarActions() {
           <h2 className="toolbar-popover-heading">{uiStrings.savedHouses}</h2>
           <SavedHouses onOpened={closeMenu} onSaved={closeMenu} />
           <h2 className="toolbar-popover-heading">{uiStrings.settings}</h2>
-          <HouseSettings onStartedOver={closeMenu} />
+          <HouseSettings onHouseChanged={closeMenu} />
         </section>
       ) : null}
     </div>

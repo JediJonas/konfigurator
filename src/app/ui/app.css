@@ -1587,3 +1587,13 @@ body {
 .quick-actions:has(.quick-action-confirm) > :not(.quick-action-confirm) {
   display: none;
 }
+
+/* Skala huset: procenten och knappen under varandra, knappen vänsterställd som Börja om. */
+.scale-house {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.scale-house > button {
+  justify-self: start;
+}

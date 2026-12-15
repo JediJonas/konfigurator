@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Design, Instance } from '../../core/model/design';
 import type { PaperFormat } from '../../core/layout/paper';
 import { findInstance } from '../../core/model/instanceTree';
+import { scaleDesign } from '../../core/model/scaleDesign';
 import { findRemoval, removeAndRenumber } from '../../core/model/instanceNumbering';
 import type { ChildRequest } from '../../core/rules/placement';
 import { setParamWithinRules } from '../../core/rules/paramAdjustment';
@@ -75,6 +76,8 @@ interface DesignState {
   /** Sätter ett fält. Gör ett nytt val, t.ex. taktypen, att en ärvd lutning inte går flyttas lutningen till närmaste som går. */
   setParam: (instanceId: string, key: string, value: unknown) => void;
   setThickness: (thickness: number) => void;
+  /** Skalar alla mått i huset, t.ex. 1,1 för 10 % större. Går att ångra med ett steg. */
+  scaleHouse: (factor: number) => void;
   setPaper: (paper: PaperFormat['id']) => void;
   selectSocket: (socket: SocketRef | undefined) => void;
   /**
@@ -217,6 +220,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   setParam: (instanceId, key, value) =>
     set((state) => changeDesign(state, setParamWithinRules(state.design, activeDomain, { instanceId, key, value }), `param:${instanceId}:${key}`)),
   setThickness: (thickness) => set((state) => changeDesign(state, { ...state.design, material: { ...state.design.material, thickness } }, 'thickness')),
+  scaleHouse: (factor) => set((state) => changeDesign(state, scaleDesign(state.design, activeDomain.objectTypes, factor))),
   setPaper: (paper) => set({ paper }),
   isOpenInstanceHighlighted: true,
   selectSocket: (socket) =>
