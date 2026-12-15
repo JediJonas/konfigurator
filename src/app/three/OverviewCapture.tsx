@@ -5,6 +5,7 @@ import { Box3, PerspectiveCamera, Sphere, Vector3 } from 'three';
 import type { Group, Object3D, Scene, WebGLRenderer } from 'three';
 import { croppedVerticalFovDegrees, overviewCameraPose } from './overviewCamera';
 import { lightPositionForView } from './viewerLight';
+import { requestShadowUpdate } from './shadowUpdates';
 
 export interface OverviewImage {
   dataUrl: string;
@@ -64,6 +65,8 @@ export function OverviewCapture({ partsRef, captureRef }: OverviewCaptureProps) 
       overviewCamera.updateProjectionMatrix();
       pointLightAt(scene.getObjectByName(VIEWER_LIGHT_NAME), pose.position, sphere.center);
       const restore = hideBackground(scene, gl);
+      // Lampan står någon annanstans än i vyn, så skuggan räknas om för bilden.
+      requestShadowUpdate(gl);
       gl.render(scene, overviewCamera);
       restore();
       const image = copyRegion(canvas, crop);
