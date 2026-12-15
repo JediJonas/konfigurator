@@ -84,6 +84,43 @@ export function removeAndRenumber(root: Instance, instanceId: string): InstanceR
   return { root: renumbered.root, removedId: instanceId, removedIds: removedInstances.map((instance) => instance.id), renames: renumbered.renames };
 }
 
+/** Flera objekt som togs bort på en gång. `renames` och `removedIds` gäller id:n i designen före borttagningen. */
+export interface InstancesRemoval {
+  root: Instance;
+  removedIds: string[];
+  renames: Map<string, string>;
+}
+
+/**
+ * Tar bort flera objekt, ett i taget med omnumrering emellan, t.ex. fönster 1
+ * och fönster 3, där fönster 3 heter fönster 2 när det tas bort. Ett objekt som
+ * redan försvann med det det satt på hoppas över.
+ */
+export function removeAllAndRenumber(root: Instance, instanceIds: readonly string[]): InstancesRemoval {
+  let current = root;
+  // Varje objekts id i den ursprungliga designen och i den som tagits bort ur hittills.
+  const currentIdOf = new Map(listInstances(root).map((instance) => [instance.id, instance.id]));
+  const removedIds: string[] = [];
+  for (const originalId of instanceIds) {
+    const id = currentIdOf.get(originalId);
+    if (id === undefined || !findInstance(current, id)) continue;
+    const removal = removeAndRenumber(current, id);
+    current = removal.root;
+    const removedNow = new Set(removal.removedIds);
+    for (const [original, now] of currentIdOf) {
+      if (removedNow.has(now)) {
+        currentIdOf.delete(original);
+        removedIds.push(original);
+      } else {
+        const renamed = removal.renames.get(now);
+        if (renamed !== undefined) currentIdOf.set(original, renamed);
+      }
+    }
+  }
+  const renames = new Map([...currentIdOf].filter(([original, now]) => original !== now));
+  return { root: current, removedIds, renames };
+}
+
 /**
  * Borttagningen som gör `before` till `after`, om det är en, t.ex. för att veta
  * vilket objekt som kommer tillbaka och vilka nummer som flyttas när man ångrar.

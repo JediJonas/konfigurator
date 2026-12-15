@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Instance } from '../../src/core/model/design';
 import { listInstances, removeInstance } from '../../src/core/model/instanceTree';
-import { findRemoval, nextInstanceId, readShownNumber, removeAndRenumber, renumberInstances } from '../../src/core/model/instanceNumbering';
+import {
+  findRemoval,
+  nextInstanceId,
+  readShownNumber,
+  removeAllAndRenumber,
+  removeAndRenumber,
+  renumberInstances,
+} from '../../src/core/model/instanceNumbering';
 
 const node = (id: string, type: string, children: Instance[] = []): Instance => ({ id, type, params: { name: id }, children });
 const idsOf = (root: Instance) => listInstances(root).map((instance) => instance.id);
@@ -93,5 +100,19 @@ describe('numrering efter borttagning', () => {
     const after = removeAndRenumber(root, 'S2').root;
     expect(findRemoval(root, after)?.removedId).toBe('S2');
     expect(findRemoval(after, root)).toBeUndefined();
+  });
+});
+
+describe('flera objekt tas bort på en gång', () => {
+  it('tar bort S2 och S4 med deras fönster och numrerar om resten, med id:n från före borttagningen', () => {
+    const removal = removeAllAndRenumber(root, ['S2', 'S4']);
+    expect(idsOf(removal.root)).toEqual(['S1', 'S1:F1', 'S2', 'S1:SK1']);
+    expect(removal.renames).toEqual(new Map([['S3', 'S2']]));
+    expect(removal.removedIds.sort()).toEqual(['S2', 'S2:F1', 'S2:F2', 'S4', 'S4:F1']);
+  });
+
+  it('hoppar över ett fönster som redan försvann med sin sektion', () => {
+    const removal = removeAllAndRenumber(root, ['S2', 'S2:F1']);
+    expect(idsOf(removal.root)).toEqual(idsOf(removeAndRenumber(root, 'S2').root));
   });
 });

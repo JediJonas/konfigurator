@@ -8,8 +8,8 @@ import { isShownUnderParent } from './socketSelection';
 /** Det som visas markerat i 3D-vyn. */
 export interface SelectionHighlight {
   partIds: ReadonlySet<string>;
-  /** Objektet vars tryckytor, t.ex. fönsterhålen, visas markerade. */
-  pickInstanceId?: string;
+  /** Objekten vars tryckytor, t.ex. fönsterhålen, visas markerade. */
+  pickInstanceIds: ReadonlySet<string>;
 }
 
 interface SelectionState {
@@ -20,6 +20,8 @@ interface SelectionState {
   isOpenInstanceHighlighted?: boolean;
   /** Takfallet som knapparna under Tak lägger till på. */
   selectedGroupSocket?: SocketRef;
+  /** Objekten som är markerade med Ctrl/Cmd- eller Shift-klick. */
+  markedInstanceIds?: readonly string[];
 }
 
 /**
@@ -29,17 +31,22 @@ interface SelectionState {
  * tak, markeras helt.
  */
 export function describeHighlight(placed: readonly PlacedInstance[], parts: readonly Part[], selection: SelectionState): SelectionHighlight {
-  const { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted = true, selectedGroupSocket } = selection;
+  const { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted = true, selectedGroupSocket, markedInstanceIds = [] } = selection;
+  // Flera markerade objekt visas hela, med sina tryckytor.
+  if (markedInstanceIds.length > 1) {
+    const marked = new Set(markedInstanceIds);
+    return { partIds: idsOf(parts.filter((part) => marked.has(part.sourceInstanceId))), pickInstanceIds: marked };
+  }
   // Fönstret, dörren eller kupan som är öppen går före väggen den sitter på, som står kvar vald.
   const open = placed.find((entry) => entry.instance.id === openInstanceId);
   if (open && isShownUnderParent(open) && isOpenInstanceHighlighted) {
-    return { partIds: idsOf(parts.filter((part) => part.sourceInstanceId === open.instance.id)), pickInstanceId: open.instance.id };
+    return { partIds: idsOf(parts.filter((part) => part.sourceInstanceId === open.instance.id)), pickInstanceIds: new Set([open.instance.id]) };
   }
   if (selectedSocket) {
     const ownerPartId = placed
       .find((entry) => entry.instance.id === selectedSocket.instanceId)
       ?.sockets.find((socket) => socket.id === selectedSocket.socketId)?.ownerPartId;
-    return { partIds: idsOf(parts.filter((part) => ownerPartId !== undefined && isPieceOf(part, ownerPartId))) };
+    return { partIds: idsOf(parts.filter((part) => ownerPartId !== undefined && isPieceOf(part, ownerPartId))), pickInstanceIds: NO_IDS };
   }
   const groupKey = focusedInstance?.groupKey;
   if (groupKey && focusedInstance.instanceId === openInstanceId) {
@@ -47,10 +54,12 @@ export function describeHighlight(placed: readonly PlacedInstance[], parts: read
     const groupSockets = section ? listGroupSockets(section, [], groupKey).sockets : [];
     const ownerPartId = findChosenGroupSocket(groupSockets, openInstanceId, selectedGroupSocket)?.ownerPartId;
     const inGroup = parts.filter((part) => part.sourceInstanceId === openInstanceId && part.paramGroupKey === groupKey);
-    return { partIds: idsOf(ownerPartId ? inGroup.filter((part) => isPieceOf(part, ownerPartId)) : inGroup) };
+    return { partIds: idsOf(ownerPartId ? inGroup.filter((part) => isPieceOf(part, ownerPartId)) : inGroup), pickInstanceIds: NO_IDS };
   }
-  return { partIds: new Set() };
+  return { partIds: NO_IDS, pickInstanceIds: NO_IDS };
 }
+
+const NO_IDS: ReadonlySet<string> = new Set();
 
 function idsOf(parts: readonly Part[]): Set<string> {
   return new Set(parts.map((part) => part.id));

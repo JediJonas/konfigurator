@@ -14,7 +14,7 @@ import { nameGroupSide } from '../../core/export/partNames';
 import { AddIcon, CopyIcon, PasteIcon, RemoveIcon } from './quickActionIcons';
 import { NOTICE_VISIBLE_MS } from './noticeTiming';
 import { readQuickActionShortcut } from './quickActionShortcut';
-import type { SelectionTarget } from './selectionTarget';
+import type { MarkedTarget, SelectionTarget } from './selectionTarget';
 import { uiStrings } from './strings.sv';
 
 /**
@@ -25,10 +25,19 @@ import { uiStrings } from './strings.sv';
  * likadant för alla objekt; en sektion kopieras t.ex. för en borg med flera
  * torn). Sektionen som står på fatet går inte att ta bort. Samma knappar finns
  * i panelen, utom Kopiera och Klistra in; här slipper man leta efter dem.
+ * Med flera markerade objekt finns bara Ta bort, som tar bort alla, även
+ * olika sorter (ägarens val).
  */
-export function QuickActions({ target }: { target: SelectionTarget | undefined }) {
-  const { design, removeChild, copiedInstance, copyInstance, pasteInto } = useDesignStore(
-    useShallow(({ design, removeChild, copiedInstance, copyInstance, pasteInto }) => ({ design, removeChild, copiedInstance, copyInstance, pasteInto })),
+export function QuickActions({ target, marked }: { target: SelectionTarget | undefined; marked?: readonly MarkedTarget[] }) {
+  const { design, removeChild, removeChildren, copiedInstance, copyInstance, pasteInto } = useDesignStore(
+    useShallow(({ design, removeChild, removeChildren, copiedInstance, copyInstance, pasteInto }) => ({
+      design,
+      removeChild,
+      removeChildren,
+      copiedInstance,
+      copyInstance,
+      pasteInto,
+    })),
   );
   // Ett nytt objekt varje gång, så att samma text visas igen och tiden börjar om.
   const [status, setStatus] = useState<{ text: string }>();
@@ -42,29 +51,59 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
   const pasteSocket =
     target?.kind === 'socket' && copiedType && listWallObjectTypes(activeDomain, target.entry, target.socket).includes(copiedType) ? target.socket : undefined;
   const copiedName = copiedType ? translate(copiedType.labelKey) : '';
-  const actions = {
-    remove: target?.kind === 'object' || (target?.kind === 'section' && target.isRemovable) ? target.entry.instance.id : undefined,
-    copy:
-      target && target.kind !== 'socket'
-        ? () => {
-            copyInstance(target.entry.instance.id);
-            showStatus(uiStrings.copied(nameInstance(design.root, target.entry.instance.id)));
-          }
-        : undefined,
-    paste:
-      target && pasteSocket
-        ? () => {
-            if (
-              !pasteInto({
-                parentId: target.entry.instance.id,
-                socketId: pasteSocket.id,
-              })
-            )
-              showStatus(uiStrings.pasteFailed(copiedName));
-          }
-        : undefined,
-  };
+  // Sektionen på fatet går inte att ta bort, och ett objekt i ett annat markerat följer med det.
+  const removableIds = marked
+    ?.filter((candidate) => (candidate.kind === 'object' || candidate.isRemovable) && !candidate.isInsideMarked)
+    .map((candidate) => candidate.entry.instance.id);
+  const actions = marked
+    ? { remove: removableIds && removableIds.length > 0 ? removableIds.join(',') : undefined }
+    : {
+        remove: target?.kind === 'object' || (target?.kind === 'section' && target.isRemovable) ? target.entry.instance.id : undefined,
+        copy:
+          target && target.kind !== 'socket'
+            ? () => {
+                copyInstance(target.entry.instance.id);
+                showStatus(uiStrings.copied(nameInstance(design.root, target.entry.instance.id)));
+              }
+            : undefined,
+        paste:
+          target && pasteSocket
+            ? () => {
+                if (
+                  !pasteInto({
+                    parentId: target.entry.instance.id,
+                    socketId: pasteSocket.id,
+                  })
+                )
+                  showStatus(uiStrings.pasteFailed(copiedName));
+              }
+            : undefined,
+      };
   const removeRequest = useQuickActionKeys(actions);
+  if (marked) {
+    const names = marked.map((candidate) => nameInstance(design.root, candidate.entry.instance.id));
+    const removedNames = (removableIds ?? []).map((instanceId) => nameInstance(design.root, instanceId));
+    const markedName = uiStrings.markedNames(names);
+    return (
+      <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(markedName)}>
+        <span className="quick-actions-name" aria-hidden="true">
+          {markedName}
+        </span>
+        {removableIds && actions.remove ? (
+          <ConfirmAction
+            key={actions.remove}
+            label={uiStrings.remove}
+            icon={<RemoveIcon />}
+            question={uiStrings.removeMarkedQuestion(removedNames)}
+            confirmLabel={uiStrings.confirmRemove}
+            onConfirm={() => removeChildren(removableIds)}
+            className="quick-action"
+            confirmRequest={removeRequest}
+          />
+        ) : null}
+      </div>
+    );
+  }
   if (!target) return null;
   const { entry } = target;
   const name = target.kind !== 'socket' ? nameInstance(design.root, entry.instance.id) : translate(target.socket.labelKey);
@@ -114,7 +153,7 @@ export function QuickActions({ target }: { target: SelectionTarget | undefined }
 }
 
 interface QuickActionHandlers {
-  /** Objektet som Delete tar bort, efter en bekräftelse. */
+  /** Objektet som Delete tar bort, efter en bekräftelse; flera markerade som id:n med komma emellan. */
   remove?: string;
   copy?: () => void;
   paste?: () => void;

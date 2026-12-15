@@ -31,7 +31,7 @@ import { ModeTabs } from './ModeTabs';
 import { waitForRedraw } from './waitForRedraw';
 import { QuickActions } from './QuickActions';
 import { useArrowKeySteps } from './useArrowKeySteps';
-import { describeSelectionTarget } from './selectionTarget';
+import { describeMarkedTargets, describeSelectionTarget } from './selectionTarget';
 import { chooseViewportHint } from './viewportHint';
 import { uiStrings } from './strings.sv';
 import { Focus } from 'lucide-react';
@@ -68,6 +68,8 @@ export function App() {
   const openInstanceId = useDesignStore((state) => state.openInstanceId);
   const isOpenInstanceHighlighted = useDesignStore((state) => state.isOpenInstanceHighlighted);
   const selectedGroupSocket = useDesignStore((state) => state.selectedGroupSocket);
+  const markedInstanceIds = useDesignStore((state) => state.markedInstanceIds);
+  const toggleMarked = useDesignStore((state) => state.toggleMarked);
   const seenHints = useSeenHints((state) => state.seen);
   const markHintSeen = useSeenHints((state) => state.markHintSeen);
   const isEdgeBeadShown = useViewSettings((state) => state.isEdgeBeadShown);
@@ -85,8 +87,9 @@ export function App() {
         openInstanceId,
         isOpenInstanceHighlighted,
         selectedGroupSocket,
+        markedInstanceIds,
       }),
-    [evaluation, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
+    [evaluation, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket, markedInstanceIds],
   );
 
   const paper = useDesignStore((state) => state.paper);
@@ -147,8 +150,18 @@ export function App() {
         : describeSelectionTarget(evaluation.placed, { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket }),
     [error, evaluation.placed, selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted, selectedGroupSocket],
   );
+  const markedTargets = useMemo(
+    () => (error ? undefined : describeMarkedTargets(evaluation.placed, markedInstanceIds)),
+    [error, evaluation.placed, markedInstanceIds],
+  );
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
-  useArrowKeySteps(mode === 'build' ? selectionTarget : undefined);
+  useArrowKeySteps(mode === 'build' ? selectionTarget : undefined, mode === 'build' ? markedTargets : undefined);
+
+  /** Ctrl/Cmd- eller Shift-klick: lägger till objektet i markeringen eller tar bort det, med det som var valt innan. */
+  function toggleMarkedInstance(instanceId: string) {
+    markHintSeen('pick');
+    toggleMarked(instanceId, selectionTarget?.entry.instance.id);
+  }
   const viewportHint =
     mode === 'build'
       ? chooseViewportHint(seenHints, selectionTarget, {
@@ -157,6 +170,11 @@ export function App() {
           canAddToTarget: selectionTarget?.kind === 'socket' && listWallObjectTypes(activeDomain, selectionTarget.entry, selectionTarget.socket).length > 0,
         })
       : undefined;
+
+  /** Objektet som delen hör till, t.ex. sektionen för en vägg. */
+  function findPartSource(partId: string): string | undefined {
+    return evaluation.parts.find((part) => part.id === partId)?.sourceInstanceId;
+  }
 
   return (
     <div className="app">
@@ -178,7 +196,13 @@ export function App() {
             fitRef={fitRef}
             viewRequest={viewRequest}
             highlight={highlight}
-            onSelectPart={(partId) => {
+            onSelectPart={(partId, isAdding) => {
+              // Med Ctrl, Cmd eller Shift markeras hela objektet: fönstret, dörren, kupan eller sektionen man tryckte på.
+              if (isAdding) {
+                const markedId = partId ? (findLeafInstanceOf(evaluation.placed, evaluation.parts, partId) ?? findPartSource(partId)) : undefined;
+                if (markedId) toggleMarkedInstance(markedId);
+                return;
+              }
               if (partId) markHintSeen('pick');
               // En fönsterlucka eller ett dörrblad öppnar sitt fönster eller sin dörr.
               const leafId = partId ? findLeafInstanceOf(evaluation.placed, evaluation.parts, partId) : undefined;
@@ -191,7 +215,8 @@ export function App() {
               selectSocket(socket);
             }}
             pickAreas={error ? [] : pickAreas}
-            onSelectInstance={(instanceId) => {
+            onSelectInstance={(instanceId, isAdding) => {
+              if (isAdding) return toggleMarkedInstance(instanceId);
               markHintSeen('pick');
               focusInstance(instanceId);
             }}
@@ -205,7 +230,7 @@ export function App() {
             </p>
           ) : null}
           {mode === 'build' ? <ChristmasGreeting /> : null}
-          <QuickActions target={selectionTarget} />
+          <QuickActions target={selectionTarget} marked={markedTargets} />
           {/* 3D-vyn står kvar under sidorna, så att översiktsbilden till PDF:en går att ta. */}
           {drawing ? <DrawingPreview pages={drawing.pages} /> : null}
           <div className="view-actions" data-covers-view="top">

@@ -56,3 +56,40 @@ function isRemovableSection(placed: readonly PlacedInstance[], entry: PlacedInst
   const parent = placed.find((candidate) => candidate.instance.id === entry.parentId);
   return parent?.parentId !== undefined;
 }
+
+/**
+ * Objekten som är markerade med Ctrl/Cmd- eller Shift-klick, när de är fler
+ * än ett, i husets ordning. Varje objekt ges som det skulle ha getts ensamt: ett fönster som
+ * objekt och en sektion som sektion.
+ */
+export function describeMarkedTargets(placed: readonly PlacedInstance[], markedInstanceIds: readonly string[]): MarkedTarget[] | undefined {
+  // I husets ordning, så att t.ex. fönster 1 står före fönster 2 i snabbvalen.
+  const targets = placed.flatMap((entry): MarkedTarget[] => {
+    if (!markedInstanceIds.includes(entry.instance.id)) return [];
+    const isInsideMarked = hasAncestorIn(placed, entry, markedInstanceIds);
+    return [
+      isShownUnderParent(entry)
+        ? { kind: 'object', entry, isInsideMarked }
+        : { kind: 'section', entry, isRemovable: isRemovableSection(placed, entry), isInsideMarked },
+    ];
+  });
+  return targets.length > 1 ? targets : undefined;
+}
+
+/**
+ * Ett av flera markerade objekt. `isInsideMarked` är sant när det sitter på ett
+ * annat markerat objekt, t.ex. ett fönster i ett markerat torn, och då följer
+ * med när det flyttas.
+ */
+export type MarkedTarget = Extract<SelectionTarget, { kind: 'object' | 'section' }> & { isInsideMarked: boolean };
+
+/** Sant när något som objektet sitter på, närmast eller längre ner, finns bland `instanceIds`. */
+function hasAncestorIn(placed: readonly PlacedInstance[], entry: PlacedInstance, instanceIds: readonly string[]): boolean {
+  let parentId = entry.parentId;
+  while (parentId !== undefined) {
+    if (instanceIds.includes(parentId)) return true;
+    const currentId: string = parentId;
+    parentId = placed.find((candidate) => candidate.instance.id === currentId)?.parentId;
+  }
+  return false;
+}

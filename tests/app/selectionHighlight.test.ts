@@ -55,25 +55,25 @@ describe('markeringen i 3D-vyn', () => {
 
   it('markerar fönstret som är öppet i panelen, med hålet och luckorna', () => {
     const highlight = describeHighlight(placed, parts, { openInstanceId: 'F1' });
-    expect(highlight.pickInstanceId).toBe('F1');
+    expect([...highlight.pickInstanceIds]).toEqual(['F1']);
     expect([...highlight.partIds].sort()).toEqual(['F1/shutter-left', 'F1/shutter-right']);
   });
 
   it('släcker fönstret efter ett tryck utanför huset', () => {
     const highlight = describeHighlight(placed, parts, { openInstanceId: 'F1', isOpenInstanceHighlighted: false });
-    expect(highlight.pickInstanceId).toBeUndefined();
+    expect(highlight.pickInstanceIds.size).toBe(0);
     expect(highlight.partIds.size).toBe(0);
   });
 
   it('markerar väggen som är vald', () => {
     const highlight = describeHighlight(placed, parts, { selectedSocket: { instanceId: 'S1', socketId: 'side-left' }, openInstanceId: 'S1' });
     expect([...highlight.partIds]).toEqual(['S1/side-left']);
-    expect(highlight.pickInstanceId).toBeUndefined();
+    expect(highlight.pickInstanceIds.size).toBe(0);
   });
 
   it('markerar fönstret som är öppet före väggen det sitter på', () => {
     const highlight = describeHighlight(placed, parts, { selectedSocket: { instanceId: 'S1', socketId: 'side-left' }, openInstanceId: 'F1' });
-    expect(highlight.pickInstanceId).toBe('F1');
+    expect([...highlight.pickInstanceIds]).toEqual(['F1']);
     expect([...highlight.partIds].sort()).toEqual(['F1/shutter-left', 'F1/shutter-right']);
   });
 });
