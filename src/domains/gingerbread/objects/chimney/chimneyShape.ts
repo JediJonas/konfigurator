@@ -1,32 +1,37 @@
 import type { Polygon } from '../../../../core/geometry/polygon';
-import type { Mm, Vec3 } from '../../../../core/geometry/vector';
+import type { Mm, Vec2, Vec3 } from '../../../../core/geometry/vector';
 import { vec2, vec3 } from '../../../../core/geometry/vector';
 import type { PartDraft } from '../uprightPart';
 import { planeMatrix, rectangle } from '../uprightPart';
 import type { ChimneyParams } from './chimneyParams';
 import { CLEARANCE_MM } from '../clearance';
+import type { RoofUnderChimney } from './chimneyRoof';
+import { alongRoofAt, pointOnRoof, ridgeDepth, roofHeightAt } from './chimneyRoof';
 
-/** Så mycket helt tak som behövs runt skorstenen, mot takets kanter, nocken och andra objekt (som runt fönster, `CLEARANCE_MM`). */
+/** Så mycket helt tak som behövs runt skorstenen, mot takets kanter och andra objekt (som runt fönster, `CLEARANCE_MM`). */
 export const CHIMNEY_MARGIN_MM = CLEARANCE_MM;
 
 const UP = vec3(0, 1, 0);
+/** Så mycket får skorstenens mitt gå förbi nocken för avrundning. */
+const RIDGE_LIMIT_TOLERANCE_MM = 0.01;
 
 /**
  * Skorstenens egna koordinater är som takkupans: x längs taket (åt höger sett
  * utifrån), y uppåt och z vågrätt utåt, ner mot takfoten. Origo ligger mitt
- * på framsidans utsida, på husets takyta, som stiger inåt (−z) med lutningen.
+ * på framsidans utsida, på husets takyta, som stiger inåt (−z) med lutningen
+ * och faller igen bortom nocken när skorstenen står över den.
  *
- * Sidorna har sned nederkant mot takplanet (SPEC.md avsnitt 8) och går hela
- * vägen ut, som väggar med sned kant i hörnregeln; fram- och baksidan står
- * mellan dem. Varje sida når ner till takytan vid sin nedre yta, så att det
- * inte blir någon glipa som syns.
+ * Sidorna har nederkanten mot takytan (SPEC.md avsnitt 8), snedskuren eller
+ * med en spets vid nocken, och går hela vägen ut, som väggar med sned kant i
+ * hörnregeln; fram- och baksidan står mellan dem. Varje sida når ner till
+ * takytan vid sin nedre yta, så att det inte blir någon glipa som syns.
  */
-export function buildChimneyDrafts(params: ChimneyParams, thickness: Mm, hostPitch: number): PartDraft[] {
+export function buildChimneyDrafts(params: ChimneyParams, thickness: Mm, roof: RoofUnderChimney): PartDraft[] {
   const { width, depth } = params;
-  const slope = Math.tan(hostPitch);
-  const top = chimneyTop(params, hostPitch);
+  const top = chimneyTop(params, roof);
   const between = width - 2 * thickness;
-  const backBase = (depth - thickness) * slope;
+  const backBase = Math.min(roofHeightAt(roof, depth - thickness), roofHeightAt(roof, depth));
+  const bottom = sideBottom(params, roof);
   const draft = (id: string, labelKey: string, outline: Polygon, [u, origin]: [Vec3, Vec3]): PartDraft => ({
     id,
     labelKey,
@@ -38,41 +43,53 @@ export function buildChimneyDrafts(params: ChimneyParams, thickness: Mm, hostPit
   return [
     draft('front', 'part.chimneyFront', rectangle(between, top), [vec3(1, 0, 0), vec3(-width / 2 + thickness, 0, -thickness)]),
     draft('back', 'part.chimneyBack', rectangle(between, top - backBase), [vec3(-1, 0, 0), vec3(width / 2 - thickness, backBase, -depth + thickness)]),
-    draft(
-      'side-right',
-      'part.chimneySide',
-      [vec2(0, 0), vec2(depth, depth * slope), vec2(depth, top), vec2(0, top)],
-      [vec3(0, 0, -1), vec3(width / 2 - thickness, 0, 0)],
-    ),
+    draft('side-right', 'part.chimneySide', [...bottom, vec2(depth, top), vec2(0, top)], [vec3(0, 0, -1), vec3(width / 2 - thickness, 0, 0)]),
     draft(
       'side-left',
       'part.chimneySide',
-      [vec2(0, depth * slope), vec2(depth, 0), vec2(depth, top), vec2(0, top)],
+      [...bottom.map((point) => vec2(depth - point.x, point.y)).reverse(), vec2(depth, top), vec2(0, top)],
       [vec3(0, 0, 1), vec3(-width / 2 + thickness, 0, -depth)],
     ),
   ];
 }
 
-/** Skorstenens överkant över framsidans fot: höjden över taket på baksidan plus takets stigning under skorstenen. */
-export function chimneyTop(params: ChimneyParams, hostPitch: number): Mm {
-  return params.height + params.depth * Math.tan(hostPitch);
+/** Sidans nederkant mot takytan, från framsidan in till baksidan, med en spets där den går över nocken. */
+function sideBottom(params: ChimneyParams, roof: RoofUnderChimney): Vec2[] {
+  const ridge = ridgeDepth(roof);
+  const atRidge = ridge > 0 && ridge < params.depth ? [vec2(ridge, roofHeightAt(roof, ridge))] : [];
+  return [vec2(0, 0), ...atRidge, vec2(params.depth, roofHeightAt(roof, params.depth))];
 }
 
-/** En punkt på husets takyta, `alongSlope` uppför den från framsidans utsida. */
-function pointOnRoof(hostPitch: number, x: Mm, alongSlope: Mm): Vec3 {
-  return vec3(x, alongSlope * Math.sin(hostPitch), -alongSlope * Math.cos(hostPitch));
+/**
+ * Skorstenens överkant över framsidans fot: höjden över taket där det är
+ * högst under skorstenen, på baksidan eller vid nocken när den står över den.
+ */
+export function chimneyTop(params: ChimneyParams, roof: RoofUnderChimney): Mm {
+  return params.height + roofHeightAt(roof, Math.min(params.depth, ridgeDepth(roof)));
 }
 
-/** Det skorstenen tar av takfallet, på takytan. Med `margin` blir ytan så mycket större åt alla håll. */
-export function chimneyFootprintOnRoof(params: ChimneyParams, hostPitch: number, margin: Mm): Vec3[] {
+/** Sant när skorstenen går längre över nocken än till mitten (ägarens val: som längst halvvägs). */
+export function isPastRidgeLimit(params: ChimneyParams, roof: RoofUnderChimney): boolean {
+  return ridgeDepth(roof) < params.depth / 2 - RIDGE_LIMIT_TOLERANCE_MM;
+}
+
+/** Det skorstenen tar av takfallet och av takfallet på andra sidan nocken, på takytan. Tomt där den inte når. */
+export interface ChimneyFootprint {
+  near: Vec3[];
+  far: Vec3[];
+}
+
+/**
+ * Det skorstenen tar av takytan. Med `margin` blir ytan så mycket större åt
+ * alla håll. Över nocken delas den: takfallets del slutar vid nocken och andra
+ * sidans börjar där dess del börjar, så att skåran mellan dem inte räknas.
+ */
+export function chimneyFootprintOnRoof(params: ChimneyParams, roof: RoofUnderChimney, margin: Mm): ChimneyFootprint {
   const half = params.width / 2 + margin;
-  const back = params.depth / Math.cos(hostPitch) + margin;
-  return [
-    pointOnRoof(hostPitch, -half, -margin),
-    pointOnRoof(hostPitch, half, -margin),
-    pointOnRoof(hostPitch, half, back),
-    pointOnRoof(hostPitch, -half, back),
-  ];
+  const back = alongRoofAt(roof, params.depth) + margin;
+  const strip = (from: Mm, to: Mm) =>
+    to > from ? [pointOnRoof(roof, -half, from), pointOnRoof(roof, half, from), pointOnRoof(roof, half, to), pointOnRoof(roof, -half, to)] : [];
+  return { near: strip(-margin, Math.min(back, roof.nearEnd)), far: strip(Math.max(-margin, roof.farStart), back) };
 }
 
 /** Ett halvrum `normal · p ≤ offset` i skorstenens koordinater. */
@@ -81,15 +98,33 @@ export interface ChimneyHalfSpace {
   offset: number;
 }
 
-/** Skorstenens kropp: ovanför husets takyta, under överkanten och innanför sidorna. Ett annat objekt som går in i den krockar med skorstenen. */
-export function chimneyBody(params: ChimneyParams, hostPitch: number): ChimneyHalfSpace[] {
-  const [cos, sin] = [Math.cos(hostPitch), Math.sin(hostPitch)];
-  return [
-    { normal: vec3(0, -cos, -sin), offset: 0 },
+/**
+ * Skorstenens kropp, ovanför husets takyta, under överkanten och innanför
+ * sidorna, som en eller två konvexa delar: den på takfallet och den bortom
+ * nocken. Ett annat objekt som går in i den krockar med skorstenen.
+ */
+export function chimneyBodies(params: ChimneyParams, roof: RoofUnderChimney): ChimneyHalfSpace[][] {
+  const [cos, sin] = [Math.cos(roof.pitch), Math.sin(roof.pitch)];
+  const ridge = ridgeDepth(roof);
+  const top = chimneyTop(params, roof);
+  const around = [
     { normal: vec3(1, 0, 0), offset: params.width / 2 },
     { normal: vec3(-1, 0, 0), offset: params.width / 2 },
-    { normal: vec3(0, 0, 1), offset: 0 },
-    { normal: vec3(0, 0, -1), offset: params.depth },
-    { normal: vec3(0, 1, 0), offset: chimneyTop(params, hostPitch) },
+    { normal: vec3(0, 1, 0), offset: top },
   ];
+  const near = [
+    ...around,
+    { normal: vec3(0, -cos, -sin), offset: 0 },
+    { normal: vec3(0, 0, 1), offset: 0 },
+    { normal: vec3(0, 0, -1), offset: Math.min(params.depth, ridge) },
+  ];
+  if (ridge >= params.depth) return [near];
+  const [farCos, farSin] = [Math.cos(roof.farPitch), Math.sin(roof.farPitch)];
+  const far = [
+    ...around,
+    { normal: vec3(0, -farCos, farSin), offset: -(roofHeightAt(roof, ridge) * farCos + ridge * farSin) },
+    { normal: vec3(0, 0, 1), offset: -ridge },
+    { normal: vec3(0, 0, -1), offset: params.depth },
+  ];
+  return [near, far];
 }

@@ -9,6 +9,7 @@ import type { Socket } from '../../../core/model/objectType';
 import type { Part } from '../../../core/model/part';
 import { isPieceOf } from '../../../core/model/part';
 import type { InteractionConflict, InteractionResolver } from '../../../core/pipeline/interaction';
+import { isOverRidge, pitchOfNormal } from '../objects/roofMount';
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
 import { regionOnPart, regionThroughPart, removeRegionsFromPart } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
@@ -126,7 +127,7 @@ function findHost(placed: readonly PlacedInstance[], entry: PlacedInstance): Pla
  */
 function belowContinuation(socket: Socket): Pick<WorldHalfSpace, 'normal' | 'offset'>[] {
   const continuation = socket.continuation;
-  if (!continuation || continuation.bendRadians <= 0) return [];
+  if (!continuation || continuation.bendRadians <= 0 || isOverRidge(continuation, pitchOfNormal(socket.frame.normal))) return [];
   const normal = scale(socket.frame.normal, 1 / length3(socket.frame.normal));
   const upSlope = cross3(socket.frame.u, normal);
   const upSlopeUnit = scale(upSlope, 1 / length3(upSlope));

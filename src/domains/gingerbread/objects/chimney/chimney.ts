@@ -4,10 +4,11 @@ import type { BuildContext, ObjectType, Socket, SurfaceArea } from '../../../../
 import type { Part } from '../../../../core/model/part';
 import { BUILD_STEP } from '../../buildOrder';
 import { ROOF_SURFACE, WALL_SURFACE } from '../../socketKinds';
-import { measureHostPitch, pitchOfNormal, uprightOnRoofMatrix } from '../roofMount';
+import { pitchOfNormal, uprightOnRoofMatrix } from '../roofMount';
 import type { ChimneyParams } from './chimneyParams';
 import { chimneyParams, MIN_CHIMNEY_SIZE_MM } from './chimneyParams';
 import { buildWallChimneyDrafts, describeWallChimneySurface, wallChimneyBase, wallChimneyMountMatrix, wallChimneyTop } from './chimneyOnWall';
+import { describeRoofUnderChimney } from './chimneyRoof';
 import { buildChimneyDrafts, CHIMNEY_MARGIN_MM, chimneyFootprintOnRoof } from './chimneyShape';
 
 export const CHIMNEY_TYPE_ID = 'gb.chimney';
@@ -57,7 +58,7 @@ export function isOnWall(context: BuildContext): boolean {
 function buildChimneyParts(instance: Instance, params: ChimneyParams, context: BuildContext): Part[] {
   const drafts = isOnWall(context)
     ? buildWallChimneyDrafts(params, context.thickness, wallChimneyTop(params, context))
-    : buildChimneyDrafts(params, context.thickness, measureHostPitch(context));
+    : buildChimneyDrafts(params, context.thickness, describeRoofUnderChimney(params.eaveDistance, context));
   return drafts.map((draft) => ({
     ...draft,
     id: `${instance.id}/${draft.id}`,
@@ -68,13 +69,24 @@ function buildChimneyParts(instance: Instance, params: ChimneyParams, context: B
   }));
 }
 
-/** Skorstenen ska stå på helt tak med en kant runt sig, och den får inte ta samma yta som en kupa eller en annan skorsten. */
+/**
+ * Skorstenen ska stå på helt tak med en kant runt sig, och den får inte ta
+ * samma yta som en kupa eller en annan skorsten. Över nocken gäller det även
+ * takfallet på andra sidan.
+ */
 function describeChimneySurface(params: ChimneyParams, context: BuildContext): SurfaceArea[] {
   const targetPartId = context.socket?.ownerPartId;
   if (!targetPartId) return [];
   if (isOnWall(context)) return describeWallChimneySurface(params, context, wallChimneyTop(params, context));
-  const pitch = measureHostPitch(context);
-  return [{ targetPartId, solidRegion: chimneyFootprintOnRoof(params, pitch, CHIMNEY_MARGIN_MM), coveredRegion: chimneyFootprintOnRoof(params, pitch, 0) }];
+  const roof = describeRoofUnderChimney(params.eaveDistance, context);
+  const solid = chimneyFootprintOnRoof(params, roof, CHIMNEY_MARGIN_MM);
+  const covered = chimneyFootprintOnRoof(params, roof, 0);
+  const areas = [
+    { targetPartId, solidRegion: solid.near, coveredRegion: covered.near },
+    { targetPartId: roof.farPartId ?? '', solidRegion: solid.far, coveredRegion: covered.far },
+  ];
+  // Står skorstenen helt bortom nocken har takfallet ingen yta under den, och utan nock finns ingen bortom.
+  return areas.filter((area) => area.targetPartId !== '' && area.solidRegion.length > 0);
 }
 
 /**

@@ -2,7 +2,7 @@ import type { Matrix4 } from '../../../core/geometry/matrix';
 import { basisMatrix } from '../../../core/geometry/matrix';
 import type { Mm, Vec3 } from '../../../core/geometry/vector';
 import { degreesToRadians, vec3 } from '../../../core/geometry/vector';
-import type { BuildContext } from '../../../core/model/objectType';
+import type { BuildContext, SurfaceContinuation } from '../../../core/model/objectType';
 
 /** Husets taklutning när objektet ännu inte sitter på något tak, t.ex. i tester. */
 const FALLBACK_PITCH_DEGREES = 45;
@@ -16,6 +16,14 @@ export function measureHostPitch(context: BuildContext): number {
 /** Lutningen i radianer på en yta med normalen `normal`. */
 export function pitchOfNormal(normal: Vec3): number {
   return Math.acos(Math.min(1, Math.max(-1, normal.y / Math.hypot(normal.x, normal.y, normal.z))));
+}
+
+/**
+ * Sant när takytan fortsätter över en nock, nedför takfallet på andra sidan,
+ * och inte i ett flackare takfall ovanför en brytlinje: knycken är större än lutningen.
+ */
+export function isOverRidge(continuation: SurfaceContinuation, hostPitch: number): boolean {
+  return continuation.bendRadians > hostPitch;
 }
 
 /**
