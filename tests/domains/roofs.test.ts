@@ -102,6 +102,19 @@ describe('mansardtak', () => {
   });
 });
 
+describe('platt tak utan kant', () => {
+  const parts = partsFor({ roof: 'flat', rimHeight: 0 });
+
+  it('har bara takskivan när kantens höjd är 0', () => {
+    expect(parts.some((part) => part.id === 'S1/roof-plate')).toBe(true);
+    expect(parts.filter((part) => part.id.includes('/rim-'))).toEqual([]);
+  });
+
+  it('godtar 0 mm som kantens höjd', () => {
+    expect(sectionParams.shape.rimHeight.safeParse(0).success).toBe(true);
+  });
+});
+
 describe('platt tak med kant', () => {
   const parts = partsFor({ roof: 'flat', rimHeight: 15 });
 

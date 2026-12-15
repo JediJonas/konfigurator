@@ -259,7 +259,7 @@ test('visar bara takets fält för vald taktyp', async ({ page }) => {
   await page.goto('/');
   await openWall(page, 'Tak');
   await expect(page.getByLabel('Kantens höjd')).toHaveCount(0);
-  await page.getByLabel('Taktyp').selectOption({ label: 'Platt tak med kant' });
+  await page.getByLabel('Taktyp').selectOption({ label: 'Platt tak' });
   await expect(page.getByLabel('Kantens höjd')).toBeVisible();
   await expect(page.getByLabel(/^Taklutning/)).toHaveCount(0);
   await expect(page.getByLabel('Takutsprång vid gavel')).toHaveCount(0);
