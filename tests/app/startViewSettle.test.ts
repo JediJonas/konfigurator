@@ -17,4 +17,17 @@ describe('createSettleWatcher', () => {
     expect(isSettled([0, 0, 500], MAX_SETTLE_WAIT_MS - 1)).toBe(false);
     expect(isSettled([0, 0, 500], MAX_SETTLE_WAIT_MS)).toBe(true);
   });
+
+  it('räknar glidningen som klar när den har bromsat in, före sista biten', () => {
+    // Samma inbromsning som 3D-vyns glidning på 1 s, i 60 bilder per sekund.
+    const easeGlide = (share: number) => 1 - Math.exp(-5 * share) + 0.007 * share;
+    const frameMs = 1000 / 60;
+    const isSettled = createSettleWatcher(0);
+    let settledAtMs: number | undefined;
+    for (let atMs = 0; atMs <= 1000 && settledAtMs === undefined; atMs += frameMs) {
+      if (isSettled([0, 0, 900 - 400 * easeGlide(atMs / 1000)], atMs)) settledAtMs = atMs;
+    }
+    expect(settledAtMs).toBeGreaterThan(500);
+    expect(settledAtMs).toBeLessThan(700);
+  });
 });
