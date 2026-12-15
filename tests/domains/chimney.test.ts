@@ -92,9 +92,10 @@ describe('skorsten', () => {
 describe('skorstenens regler', () => {
   it('behöver helt tak mot takfoten och får som längst gå halvvägs över nocken', () => {
     expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 0 })))).toContain('rule.chimneyOnRoof');
-    // Nocken ligger 109 mm från takfoten längs lutningen: med 90 mm står mitten av 20 mm djup före den, med 95 mm bortom.
-    expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 90 })))).toEqual([]);
-    expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 95 })))).toEqual(['rule.chimneyPastRidge']);
+    // Nocken ligger 109 mm från takfoten längs lutningen, och mitten av 20 mm djup står på den vid 94,9 mm.
+    // Med 95 mm ställs den där, och ett steg till är för långt.
+    expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 95 })))).toEqual([]);
+    expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 100 })))).toEqual(['rule.chimneyPastRidge']);
   });
 
   it('får inte stå på samma yta som en takkupa', () => {

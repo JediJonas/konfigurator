@@ -79,13 +79,20 @@ describe('skorsten över nocken', () => {
   it('kan flyttas från under nocken tills mitten står på den, men inte längre', () => {
     const below = designWithExtensions(chimneyOn('roof-right', { ...OVER_RIDGE, eaveDistance: 60 }));
     const range = findAllowedParamRange(below, gingerbreadDomain, { instanceId: 'SK1', param: 'eaveDistance', current: 60, step: 5, min: 0, max: 300 });
-    expect(range.max).toBe(90);
+    expect(range.max).toBe(95);
   });
 
   it('går att pröva när baksidan står vid nocken och något annat står på andra sidan', () => {
     // Baksidan slutar strax under nocken, så kanten av helt tak når över den men skorstenen själv inte.
     const design = designWithExtensions(chimneyOn('roof-right', { ...OVER_RIDGE, eaveDistance: 80 }), dormerOn('roof-left'));
     expect(errorKeys(design)).toEqual([]);
+  });
+
+  it('står med mitten precis på nocken när det sista steget går förbi den', () => {
+    const centered = buildParts(designWithExtensions(chimneyOn('roof-right', { ...OVER_RIDGE, eaveDistance: 95 })), gingerbreadDomain);
+    const peak = partById(centered, 'SK1/side-right').outline[1];
+    expect(peak?.x).toBeCloseTo(OVER_RIDGE.depth / 2, 6);
+    expect(partById(centered, 'SK1/side-left').outline[1]?.x).toBeCloseTo(OVER_RIDGE.depth / 2, 6);
   });
 
   it('står inte över nocken på ett pulpettak, som inte har någon', () => {
