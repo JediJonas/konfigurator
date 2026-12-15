@@ -116,6 +116,8 @@ describe('markeringen i designStore', () => {
     expect(store.getState().pasteInto({ parentId: 'S1', socketId: 'gable-back' })).toBe(true);
     const copies = ['S1:F1', 'S1:F2'].map((id) => findInstance(store.getState().design.root, id)?.attachment);
     expect(copies.map((attachment) => attachment?.socketId)).toEqual(['gable-back', 'gable-back']);
+    // Kopiorna står markerade, så att de kan flyttas tillsammans.
+    expect(store.getState().markedInstanceIds).toEqual(['S1:F1', 'S1:F2']);
     store.getState().undo();
     expect(store.getState().design).toEqual(design);
   });

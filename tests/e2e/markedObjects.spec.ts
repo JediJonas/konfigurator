@@ -51,6 +51,8 @@ test('kopierar två markerade fönster med Ctrl+C och klistrar in båda på en a
   // Fönstren numreras i sektionen, så kopiorna på vägg 3 blir fönster 3 och 4.
   await expect(page.getByRole('button', { name: 'Fönster 3', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Fönster 4', exact: true })).toBeVisible();
+  // Kopiorna står markerade efteråt, så att de kan flyttas tillsammans.
+  await expect(page.getByRole('toolbar', { name: 'Snabbval för fönster 3 och fönster 4' })).toBeVisible();
 });
 
 test('markerar två fönster med Ctrl-klick, ändrar storleken på båda med Shift + pil och tar bort båda', async ({ page }) => {

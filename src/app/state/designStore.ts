@@ -117,7 +117,7 @@ interface DesignState {
   copyInstances: (instanceIds: readonly string[]) => void;
   /**
    * Klistrar in kopian på väggen eller takfallet närmast mitten där den ryms,
-   * och flera kopior med samma avstånd mellan sig. Falskt när de inte ryms någonstans.
+   * och flera kopior med samma avstånd mellan sig, markerade. Falskt när de inte ryms någonstans.
    */
   pasteInto: (target: { parentId: string; socketId: string }) => boolean;
   /** Flyttar ett objekt längs sin kopplingspunkt till närmaste tillåtna snäppläge. */
@@ -128,6 +128,11 @@ interface DesignState {
   stepParam: (instanceId: string, key: string, direction: StepDirection) => boolean;
   /** Tar ett steg med alla markerade objekt; alla eller inget. Falskt när det inte går. */
   stepMarked: (steps: readonly InstanceStep[], mergeKey: string) => boolean;
+  /**
+   * Ökar varje gång ett annat hus öppnas eller man börjar om, så att panelen
+   * stänger det som var öppet i förra huset i stället för att öppna något i det nya.
+   */
+  houseCount: number;
   /** Namnet huset senast sparades eller öppnades under; föreslås när man sparar igen. */
   houseName?: string;
   /**
@@ -339,7 +344,21 @@ export const useDesignStore = create<DesignState>((set, get) => ({
         ? pasteInstance(design, activeDomain, { ...target, copied: single })
         : pasteInstances(design, activeDomain, { ...target, copied: copiedInstances });
     if (pasted === design) return false;
-    set((state) => changeDesign(state, pasted));
+    // Flera kopior står markerade efteråt, så att de kan flyttas tillsammans (ägarens önskan).
+    const before = new Set(findInstance(design.root, target.parentId)?.children.map((child) => child.id));
+    const copyIds = (findInstance(pasted.root, target.parentId)?.children ?? []).map((child) => child.id).filter((id) => !before.has(id));
+    const last = copyIds.at(-1);
+    set((state) => ({
+      ...changeDesign(state, pasted),
+      ...(copyIds.length > 1 && last
+        ? {
+            markedInstanceIds: copyIds,
+            selectedSocket: undefined,
+            focusedInstance: { instanceId: last, count: (state.focusedInstance?.count ?? 0) + 1 },
+            isOpenInstanceHighlighted: true,
+          }
+        : {}),
+    }));
     return true;
   },
   moveAlongSocket: (instanceId, u) =>
@@ -351,6 +370,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   stepMarked: (steps, mergeKey) => applyStep(set, get, stepInstances(get().design, activeDomain, steps), mergeKey),
   replaceDesign: (design, houseName, view) =>
     set((state) => ({
+      houseCount: state.houseCount + 1,
       design,
       houseName,
       history: EMPTY_HISTORY,
@@ -361,8 +381,10 @@ export const useDesignStore = create<DesignState>((set, get) => ({
       markedInstanceIds: [],
     })),
   viewRequest: { count: 0 },
+  houseCount: 0,
   openDesign: (design, houseName, view, isGliding) =>
     set((state) => ({
+      houseCount: state.houseCount + 1,
       ...changeDesign(state, design),
       houseName,
       viewRequest: { count: state.viewRequest.count + 1, view, ...(isGliding ? { isGliding } : {}) },
@@ -374,6 +396,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   setHouseName: (houseName) => set({ houseName }),
   resetDesign: () =>
     set((state) => ({
+      houseCount: state.houseCount + 1,
       ...changeDesign(state, createStartDesign()),
       houseName: undefined,
       viewRequest: { count: state.viewRequest.count + 1, isFromStart: true },
