@@ -45,11 +45,13 @@ describe('degreceptet', () => {
     expect(createDrawingRequest({ ...input, isRecipeIncluded: true }).overview.recipe?.title).toBe('Degrecept');
   });
 
-  it('är av från början och kommer ihåg valet', () => {
+  it('är på från början och kommer ihåg valet, även när det är av', () => {
     const storage = createMemoryStorage();
+    expect(readIncludeRecipe(storage)).toBe(true);
+    rememberIncludeRecipe(storage, false);
     expect(readIncludeRecipe(storage)).toBe(false);
     rememberIncludeRecipe(storage, true);
     expect(readIncludeRecipe(storage)).toBe(true);
-    expect(readIncludeRecipe(undefined)).toBe(false);
+    expect(readIncludeRecipe(undefined)).toBe(true);
   });
 });
