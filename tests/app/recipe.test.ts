@@ -25,7 +25,6 @@ describe('degreceptet', () => {
     expect(Math.abs(estimate.grams - WEIGHED_GRAMS)).toBeLessThan(5);
     expect(estimate.batches).toBe(0.5);
     const page = describeRecipe(GINGERBREAD_DOUGH, parts);
-    expect(page?.estimate).toBe('Huset tar cirka 960 g deg med spill. Gör en halv sats, så räcker det med marginal.');
     expect(page?.ingredients.slice(0, 2)).toEqual(['125 g smör', '1 dl ljus sirap']);
   });
 
@@ -35,7 +34,6 @@ describe('degreceptet', () => {
     expect(page?.title).toBe('Degrecept');
     expect(page?.ingredients[0]).toMatch(/^\d+ g smör$/);
     expect(page?.ingredients).toContain(`${String(13 * estimateRecipe(parts, DOUGH_RECIPE).batches).replace('.', ',')} dl vetemjöl`);
-    expect(page?.estimate).toMatch(/^Huset tar cirka [\d,]+ (g|kg) deg med spill\. Gör ([\d,]+ satse?r?|en halv sats), så räcker det med marginal\.$/);
     expect(page?.steps).toHaveLength(6);
   });
 
@@ -43,8 +41,8 @@ describe('degreceptet', () => {
     const design = simpleHousePreset.create();
     const parts = evaluateDesign(design, gingerbreadDomain, (key) => key).parts;
     const input = { design, parts, placed: [], paper: PAPER_FORMATS.A4 };
-    expect(createDrawingRequest(input).recipe).toBeUndefined();
-    expect(createDrawingRequest({ ...input, isRecipeIncluded: true }).recipe?.title).toBe('Degrecept');
+    expect(createDrawingRequest(input).overview.recipe).toBeUndefined();
+    expect(createDrawingRequest({ ...input, isRecipeIncluded: true }).overview.recipe?.title).toBe('Degrecept');
   });
 
   it('är av från början och kommer ihåg valet', () => {

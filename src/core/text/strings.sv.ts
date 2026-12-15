@@ -20,10 +20,6 @@ export const coreStrings = {
   cannotAttachHere: 'Det kan inte sitta här. Ta bort det och lägg till ett nytt på en annan plats.',
   ingredientsTitle: 'Ingredienser',
   stepsTitle: 'Gör så här',
-  /** "en halv sats", "1 sats", "1,5 satser". */
-  batchCount: (batches: number) => (batches === 0.5 ? 'en halv sats' : `${formatDecimal(batches)} ${batches === 1 ? 'sats' : 'satser'}`),
-  /** Gram under ett kilo, annars kilo med en decimal: "850 g", "2,1 kg". */
-  weight: (grams: number) => (grams < 1000 ? `${Math.round(grams / 10) * 10} g` : `${formatDecimal(grams / 1000)} kg`),
   materialLine: (material: string, thickness: number) => `Material: ${material}, ${formatMm(thickness)} mm tjockt`,
 } as const;
 

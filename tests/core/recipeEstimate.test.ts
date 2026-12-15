@@ -66,16 +66,24 @@ describe('receptet i ritningen', () => {
     resolveLabel: (key: string) => key,
     overview: { title: 'Hus', materialLabel: 'M', thickness: 4, buildSteps: [], notes: [] },
   };
-  const page = { title: 'Recept', estimate: 'Gör 1 sats.', ingredients: ['250 g smör'], steps: ['Smält smöret.'] };
+  const page = { title: 'Recept', ingredients: ['250 g smör'], steps: ['Smält smöret.'] };
 
-  it('står sist på en egen sida och räknas med i sidnumren', () => {
+  it('står under byggordningen på dellistans sida när det ryms', () => {
     const without = buildDrawingPages(request);
-    const pages = buildDrawingPages({ ...request, recipe: page });
+    const pages = buildDrawingPages({ ...request, overview: { ...request.overview, recipe: page } });
+    expect(pages).toHaveLength(without.length);
+    expect(pages[0]).toContain('250 g smör');
+    expect(pages[0]).toContain('1. Smält smöret.');
+  });
+
+  it('får en egen sida direkt efter dellistan när det inte ryms, och räknas med i sidnumren', () => {
+    const longRecipe = { ...page, steps: Array.from({ length: 60 }, (_, index) => `Steg ${index + 1}.`) };
+    const without = buildDrawingPages(request);
+    const pages = buildDrawingPages({ ...request, overview: { ...request.overview, recipe: longRecipe } });
     expect(pages).toHaveLength(without.length + 1);
-    const last = pages[pages.length - 1] ?? '';
-    expect(last).toContain('250 g smör');
-    expect(last).toContain('1. Smält smöret.');
-    expect(last).toContain(`Sida ${pages.length} av ${pages.length}`);
-    expect(pages[1]).toContain(`av ${pages.length}`);
+    expect(pages[0]).not.toContain('250 g smör');
+    expect(pages[1]).toContain('250 g smör');
+    expect(pages[1]).toContain(`Sida 2 av ${pages.length}`);
+    expect(pages[pages.length - 1]).toContain(`Sida ${pages.length} av ${pages.length}`);
   });
 });
