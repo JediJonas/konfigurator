@@ -10,6 +10,7 @@ import { regionOnPart, regionThroughPart, removeRegionsFromPart, removeRegionsKe
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
 import type { Socket } from '../../../core/model/objectType';
 import { SECTION_TYPE_ID } from '../objects/section';
+import { FLUSH_DEPTH_MM } from '../objects/sectionParams';
 import { VERANDA_TYPE_ID } from '../objects/veranda/veranda';
 import { hasRole, PART_ROLE } from '../partRoles';
 import { WALL_SURFACE } from '../socketKinds';
@@ -72,7 +73,7 @@ export const valleyResolver: InteractionResolver = {
         const reachOutward = (points: Vec3[]) => Math.max(...points.map((point) => dot3(point, outward)));
         // Värdens tak är helt så länge tillbyggnadens väggar inte går upp över värdens vägg; då kapas tillbyggnaden mot det.
         // Annars tas värdens takutsprång ur där tillbyggnaden sitter och tillbyggnaden kapas inte där urtaget är.
-        const isOpeningHost = hasWallsAboveHost(entry);
+        const isOpeningHost = hasWallsAboveHost(entry) || isFlush(entry);
         const outsides = isOpeningHost ? listOutsideStrip(entry, socket) : [];
         const clipOwn = (part: Part): Part[] => {
           // Väggar som går upp över värdens vägg kapas mot värdens tak och kan bli flera bitar.
@@ -321,6 +322,11 @@ function besideHostWalls(part: Part, slabs: readonly HostRoofSlab[], walls: Poly
   return [...besideRoof, ...underOverhang];
 }
 
+/** En tillbyggnad i liv med väggen, vars gavel är en del av värdens vägg. */
+function isFlush(extension: PlacedInstance): boolean {
+  return extension.instance.type === SECTION_TYPE_ID && Number(extension.params.depth) === FLUSH_DEPTH_MM;
+}
+
 /** Om någon av tillbyggnadens väggar går upp över värdens vägg, så att den är öppen mot värdens tak. */
 function hasWallsAboveHost(extension: PlacedInstance): boolean {
   return extension.parts.some((part) => isUpright(part) && part.isAwaitingTrim);
@@ -361,7 +367,8 @@ function reachingWallRegions(part: Part, slabs: readonly HostRoofSlab[], walls: 
 
 /**
  * Urtagets sidor och bakre gräns: tillbyggnadens bredd, eller bredare där dess tak
- * går ut över väggarna med takutsprång, och värdens vägg.
+ * går ut över väggarna med takutsprång, och värdens vägg. I liv med väggen går
+ * urtaget genom hela väggens tjocklek, där gavelspetsen står.
  */
 function describeStrip(extension: PlacedInstance, socket: Socket) {
   const outward = socket.frame.normal;
@@ -378,7 +385,7 @@ function describeStrip(extension: PlacedInstance, socket: Socket) {
   return {
     right: { normal: across, offset: dot3(across, origin) + reachRight },
     left: { normal: reverse, offset: dot3(reverse, origin) + reachLeft },
-    behind: { normal: inward, offset: dot3(inward, socket.frame.origin) },
+    behind: { normal: inward, offset: dot3(inward, socket.frame.origin) + (isFlush(extension) ? wallThicknessOf(extension) : 0) },
   };
 }
 
@@ -392,6 +399,11 @@ function describeStrip(extension: PlacedInstance, socket: Socket) {
 function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
   const { right, left, behind } = describeStrip(extension, socket);
   return removeRegionsKeepingPieces(part, [regionThroughPart(part, [right, left, behind, ...listRoofLimits(extension)])]);
+}
+
+/** Skivornas tjocklek, samma för väggar och tak. */
+function wallThicknessOf(extension: PlacedInstance): Mm {
+  return extension.context.thickness;
 }
 
 /** Det som ligger utanför urtaget: bortom en sida, eller innanför värdens vägg. Varje halvrum är ett alternativ. */

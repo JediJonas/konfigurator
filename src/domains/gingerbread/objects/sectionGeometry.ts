@@ -8,6 +8,7 @@ import { WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
 import type { RoofContext } from './roof/roofLayout';
 import { buildRoofParts } from './roof/roofParts';
 import type { SectionParams } from './sectionParams';
+import { FLUSH_DEPTH_MM, isRoofTurned, MIN_SECTION_DEPTH_MM } from './sectionParams';
 
 /**
  * Mått som sektionens delar, kopplingspunkter och regler delar på.
@@ -17,6 +18,22 @@ import type { SectionParams } from './sectionParams';
 /** En tillbyggnad sitter mot en vägg och har ingen egen vägg eller takutsprång där. */
 export function isExtension(context: BuildContext): boolean {
   return context.socket?.kind === WALL_SURFACE;
+}
+
+/** En tillbyggnad med Längd 0, i liv med väggen den sitter på (se `FLUSH_DEPTH_MM`). */
+export function isFlushExtension(params: SectionParams, context: BuildContext): boolean {
+  return isExtension(context) && params.depth === FLUSH_DEPTH_MM;
+}
+
+/**
+ * Om längden går att bygga (ägarens val): minst `MIN_SECTION_DEPTH_MM`, eller
+ * 0 för en tillbyggnad med sadeltak som inte är vridet, på en vägg där husets
+ * tak lutar ner mot väggen. Väggen har då takfallen ovanför sig som alternativ.
+ */
+export function isDepthBuildable(params: SectionParams, context: BuildContext): boolean {
+  if (params.depth >= MIN_SECTION_DEPTH_MM) return true;
+  const isUnderEave = (context.socket?.alternativePartIds?.length ?? 0) > 0;
+  return isFlushExtension(params, context) && isUnderEave && params.roof === 'gable' && !isRoofTurned(params);
 }
 
 /** En sektion som står på fatet bredvid en annan sektions vägg. Den är ingen tillbyggnad och har alla sina väggar. */

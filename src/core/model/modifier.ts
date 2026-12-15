@@ -1,8 +1,8 @@
 import type { Vec3 } from '../geometry/vector';
 
 /**
- * Hur ett objekt ändrar delar som hör till ett annat objekt, SPEC.md avsnitt 3.
- * Bara `removeRegion` finns än; klippning och borttagning kommer med taken.
+ * Hur ett objekt ändrar delar som hör till ett annat objekt, SPEC.md avsnitt 3:
+ * tar bort ett område (`removeRegion`) eller lägger till ett (`addRegion`).
  */
 export interface RemoveRegionModifier {
   kind: 'removeRegion';
@@ -20,4 +20,16 @@ export interface RemoveRegionModifier {
   mayDivide?: boolean;
 }
 
-export type Modifier = RemoveRegionModifier;
+/**
+ * Ett område som läggs till en annan del i samma plan, så att de blir en bit,
+ * t.ex. en vägg som fortsätter upp i en gavelspets.
+ */
+export interface AddRegionModifier {
+  kind: 'addRegion';
+  /** Hela id:t på delen som området läggs till. */
+  targetPartId: string;
+  /** Området, som punkter i objektets eget koordinatsystem, i ett plan parallellt med delen. */
+  region: Vec3[];
+}
+
+export type Modifier = RemoveRegionModifier | AddRegionModifier;

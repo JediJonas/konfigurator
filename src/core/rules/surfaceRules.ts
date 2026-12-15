@@ -29,7 +29,7 @@ function isOnSolidPart(entry: PlacedInstance, area: SurfaceArea, parts: readonly
   if (!first) return false;
   const toPart = invertRigidMatrix(first.transform);
   const ownOpenings = entry.modifiers
-    .filter((modifier) => modifier.targetPartId === area.targetPartId)
+    .filter((modifier) => modifier.kind === 'removeRegion' && modifier.targetPartId === area.targetPartId)
     .map((modifier) => ({ outline: projectOnto(toPart, modifier.region), holes: [] }));
   return uncoveredArea(projectOnto(toPart, area.solidRegion), [...pieces, ...ownOpenings]) <= SOLID_TOLERANCE_MM2;
 }

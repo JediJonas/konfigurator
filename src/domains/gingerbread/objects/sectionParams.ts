@@ -49,9 +49,16 @@ export const MAX_WALL_HEIGHT_MM = 400;
  */
 export const MIN_SECTION_DEPTH_MM = 10;
 
+/**
+ * En tillbyggnad med Längd 0 står i liv med väggen (ägarens önskan): den har
+ * inga långväggar, dess gavel blir en del av värdens vägg och taket sitter
+ * kvar, som en frontespis. Mellan 0 och `MIN_SECTION_DEPTH_MM` går inget.
+ */
+export const FLUSH_DEPTH_MM = 0;
+
 export const sectionParams = z.object({
   width: z.number().min(60).max(400).default(140).meta({ labelKey: 'param.width', unit: 'mm', step: 5 }),
-  depth: z.number().min(MIN_SECTION_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5 }),
+  depth: z.number().min(FLUSH_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5 }),
   wallHeight: z.number().min(40).max(MAX_WALL_HEIGHT_MM).default(100).meta({ labelKey: 'param.wallHeight', unit: 'mm', step: 5 }),
   roof: z
     .enum(ROOF_TYPES)

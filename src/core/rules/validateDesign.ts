@@ -75,7 +75,7 @@ function findFailingInstances(rule: Rule, entries: PlacedInstance[], design: Des
     case 'maxCountPerSocket':
       return findBeyondCount(entries, rule.max);
     case 'validParams':
-      return entries.filter((entry) => entry.objectType.isParamsValid?.(entry.params) === false).map((entry) => entry.instance.id);
+      return entries.filter((entry) => entry.objectType.isParamsValid?.(entry.params, entry.context) === false).map((entry) => entry.instance.id);
     case 'fitsOnSheet':
       return findTooBigForSheet(entries, design.parts, rule.sheet, design.hasAllInteractions);
   }
