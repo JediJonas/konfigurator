@@ -7,6 +7,8 @@ import { useClickableCursor } from './clickableCursor';
 import { isAddingToSelection } from './selectionClick';
 import type { Polygon } from '../../core/geometry/polygon';
 import type { Part } from '../../core/model/part';
+import { vec2 } from '../../core/geometry/vector';
+import { findPartIdAt } from '../ui/selectedArea';
 
 interface PartMeshProps {
   part: Part;
@@ -46,7 +48,9 @@ export function PartMesh({ part, color, isSelected, selectedArea, onSelect }: Pa
     if (event.delta > TAP_MAX_MOVEMENT_PX) return;
     // Bara den närmaste delen under fingret ska väljas, inte de bakom.
     event.stopPropagation();
-    onSelect(part.id, isAddingToSelection(event.nativeEvent));
+    // På en hopslagen vägg väljs väggen man tryckte på, t.ex. tillbyggnadens gavel i husets vägg.
+    const local = event.point.clone().applyMatrix4(matrix.clone().invert());
+    onSelect(findPartIdAt(part, vec2(local.x, local.y)), isAddingToSelection(event.nativeEvent));
   }
   return (
     <mesh geometry={geometry} matrix={matrix} matrixAutoUpdate={false} castShadow receiveShadow onClick={handleClick} {...cursorHandlers}>
