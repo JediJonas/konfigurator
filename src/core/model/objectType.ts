@@ -184,8 +184,11 @@ export interface ObjectType<P = Record<string, unknown>> {
    * en typ i `inheritsFromParentTypes`. Saknas den ärvs förälderns värden som de är.
    */
   adaptParentParams?(lineage: readonly InheritedAncestor[], socket: Socket): Record<string, unknown>;
-  /** Sant när parametrarna går att tillverka tillsammans, t.ex. rutor som inte är för små. Prövas av regeln `validParams`. */
-  isParamsValid?(params: P): boolean;
+  /**
+   * Sant när parametrarna går att tillverka tillsammans, t.ex. rutor som inte
+   * är för små, även i sammanhanget där objektet sitter. Prövas av regeln `validParams`.
+   */
+  isParamsValid?(params: P, context: BuildContext): boolean;
   paramCandidates?(socket: Socket, context: BuildContext, inherited: Record<string, unknown>, findRelated: RelatedParamsLookup): Record<string, unknown>[];
   /**
    * Samma objekt, med samma storlek, på andra lägen i kopplingspunkten än längs

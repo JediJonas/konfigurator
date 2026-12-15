@@ -6,7 +6,7 @@ import { listExtensionCandidates } from './extensionProposal';
 import { listNeighborCandidates } from './neighborProposal';
 import { inheritSectionParams } from './sectionInheritance';
 import { buildRoofParts } from './roof/roofParts';
-import { isExtension, roofContext } from './sectionGeometry';
+import { isDepthBuildable, isExtension, isFlushExtension, roofContext } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import { ROOF_GROUP_KEY, sectionParams } from './sectionParams';
 import {
@@ -22,6 +22,8 @@ import { buildWallParts } from './sectionWalls';
 import type { PartDraft } from './uprightPart';
 
 export const SECTION_TYPE_ID = 'gb.section';
+/** Gaveln som en tillbyggnad i liv med väggen behåller. */
+export const FLUSH_GABLE_ID = 'gable-front';
 
 /**
  * Sektion: fyra väggar och ett tak av vald taktyp. Koordinater: origo mitt på
@@ -35,7 +37,8 @@ export const SECTION_TYPE_ID = 'gb.section';
  * Som tillbyggnad står sektionen med bakre änden mot en vägg på en annan
  * sektion. Den har då ingen bakre gavel, tar upp en öppning i värdens vägg,
  * och taket förlängs in över värden så att vinkelrännan kan klippa det
- * (`interactions/valleys.ts`).
+ * (`interactions/valleys.ts`). Med Längd 0 står den i liv med väggen: den
+ * har inga långväggar, och gaveln blir en del av värdens vägg.
  *
  * En sektion kan också stå på fatet bredvid en annan sektions vägg, med alla
  * sina väggar. Den får vara högre och bredare än väggen; där väggarna möts
@@ -51,10 +54,11 @@ export const sectionType: ObjectType<SectionParams> = {
   sockets: (instance, params, context) => buildSectionSockets(instance, params, context),
   parts: (instance, params, context) =>
     [
-      ...buildWallParts(params, roofContext(context, true), isExtension(context), listWallIdsAboveHost(params, context)),
+      ...buildSectionWalls(params, context),
       ...buildRoofParts(params, roofContext(context, true)).map((draft) => ({ ...draft, paramGroupKey: ROOF_GROUP_KEY })),
     ].map((draft) => sectionPart(instance, context, draft)),
   modifiers: (_instance, params, context) => buildOpening(params, context),
+  isParamsValid: (params, context) => isDepthBuildable(params, context),
   mountMatrix: (params, context) => wallMountMatrix(params, context),
   footprint: (params, context) => sectionBodyFootprint(params, context),
   socketOutline: (params, context) => sectionSocketOutline(params, context),
@@ -64,6 +68,15 @@ export const sectionType: ObjectType<SectionParams> = {
   paramCandidates: (socket, context, inherited) =>
     socket.kind === WALL_BESIDE ? listNeighborCandidates(socket, inherited) : listExtensionCandidates(socket, context, inherited),
 };
+
+/**
+ * Väggarna. I liv med väggen har tillbyggnaden bara sin gavel, som samverkan
+ * slår ihop med värdens vägg (`interactions/flushExtensions.ts`).
+ */
+function buildSectionWalls(params: SectionParams, context: BuildContext): PartDraft[] {
+  const walls = buildWallParts(params, roofContext(context, true), isExtension(context), listWallIdsAboveHost(params, context));
+  return isFlushExtension(params, context) ? walls.filter((wall) => wall.id === FLUSH_GABLE_ID) : walls;
+}
 
 /** Gemensamma fält för alla delar i en sektion. Väggarnas, kanternas och takets insida ligger vid z = 0. */
 function sectionPart(instance: Instance, context: BuildContext, draft: PartDraft): Part {

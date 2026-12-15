@@ -8,6 +8,8 @@ import { roundToStep } from './wallOpening';
  */
 
 export const MIN_WINDOW_SIZE_MM = 15;
+/** Minsta bredd för ett fönster i väggen (ägarens önskan: 1 cm breda fönster). */
+export const MIN_WINDOW_WIDTH_MM = 10;
 export const MIN_SILL_HEIGHT_MM = 5;
 /** Det största fönstret som föreslås är så högt i förhållande till väggens höjd vid hörnen. */
 const PROPOSED_HEIGHT_SHARE = 0.45;

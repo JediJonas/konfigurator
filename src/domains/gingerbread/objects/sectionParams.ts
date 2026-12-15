@@ -42,15 +42,23 @@ export const MAX_WALL_HEIGHT_MM = 400;
 
 /**
  * Minsta djup för en sektion (ägarens önskan: kortare tillbyggnader än 60 mm).
- * Långväggarna blir djupet minus tjockleken, 16 mm vid 20 mm, vilket går att
- * skära och hantera. Under ungefär 12 mm slås kristyrens kanter i väggarnas
- * ändar ihop (`ICING_MERGE_DISTANCE_MM`), och vid 4 mm försvinner långväggarna.
+ * Ägaren vill kunna ha 1 cm breda sidoväggar, så Längd går ner till 10 mm.
+ * Långväggarna blir då 6 mm på en tillbyggnad och 2 mm mellan två gavlar.
+ * Under ungefär 12 mm slås kristyrens kanter i väggarnas ändar ihop
+ * (`ICING_MERGE_DISTANCE_MM`).
  */
-export const MIN_SECTION_DEPTH_MM = 20;
+export const MIN_SECTION_DEPTH_MM = 10;
+
+/**
+ * En tillbyggnad med Längd 0 står i liv med väggen (ägarens önskan): den har
+ * inga långväggar, dess gavel blir en del av värdens vägg och taket sitter
+ * kvar, som en frontespis. Mellan 0 och `MIN_SECTION_DEPTH_MM` går inget.
+ */
+export const FLUSH_DEPTH_MM = 0;
 
 export const sectionParams = z.object({
   width: z.number().min(60).max(400).default(140).meta({ labelKey: 'param.width', unit: 'mm', step: 5 }),
-  depth: z.number().min(MIN_SECTION_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5 }),
+  depth: z.number().min(FLUSH_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5 }),
   wallHeight: z.number().min(40).max(MAX_WALL_HEIGHT_MM).default(100).meta({ labelKey: 'param.wallHeight', unit: 'mm', step: 5 }),
   roof: z
     .enum(ROOF_TYPES)

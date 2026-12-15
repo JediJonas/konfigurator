@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { signedArea } from '../../src/core/geometry/polygon';
 import { buildParts } from '../../src/core/pipeline/buildParts';
+import { isPieceOf } from '../../src/core/model/part';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { setParamWithinRules } from '../../src/core/rules/paramAdjustment';
 import { findInstance } from '../../src/core/model/instanceTree';
@@ -83,11 +84,12 @@ describe('tillbyggnad vars väggar går upp över värdens vägg (ägarens önsk
     const tall = setParamWithinRules(design, gingerbreadDomain, { instanceId: 'S2', key: 'wallHeight', value: HOST_RIDGE_MM + 10 });
     expect(findInstance(tall.root, 'S2')?.attachment?.socketId).toBe('beside-side-right');
     const tallParts = buildParts(tall, gingerbreadDomain);
-    expect(tallParts.some((part) => part.id === 'S2/gable-back')).toBe(true);
+    // Tornets bakre gavel är en bit med husets vägg (ägarens önskan).
+    expect(tallParts.some((part) => isPieceOf(part, 'S2/gable-back'))).toBe(true);
   });
 
   it('kapar en sektion bredvid mot huset som förut', () => {
     const tower = houseWithTower({ width: 60, depth: 60, wallHeight: 190, roof: 'spire8' });
-    expect(buildParts(tower, gingerbreadDomain).some((part) => part.id === 'S2/gable-back')).toBe(true);
+    expect(buildParts(tower, gingerbreadDomain).some((part) => isPieceOf(part, 'S2/gable-back'))).toBe(true);
   });
 });

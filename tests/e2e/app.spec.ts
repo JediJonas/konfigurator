@@ -55,7 +55,7 @@ test('ändrar huset när ett mått ändras', async ({ page }) => {
   const width = page.getByLabel(/^Längd/);
   await width.fill('500');
   // Långväggen ryms på plåten (400 × 300 mm) upp till 380 mm med 10 mm takutsprång vid gavlarna.
-  await expect(page.getByText('Välj ett värde mellan 20 och 380.')).toBeVisible();
+  await expect(page.getByText('Välj ett värde mellan 10 och 380.')).toBeVisible();
   await width.fill('200');
   await expect(width).toHaveAttribute('aria-invalid', 'false');
 });

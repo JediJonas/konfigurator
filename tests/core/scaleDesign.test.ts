@@ -1,3 +1,4 @@
+import { MIN_WINDOW_WIDTH_MM } from '../../src/domains/gingerbread/objects/openings/openingProposal';
 import { describe, expect, it } from 'vitest';
 import type { Design } from '../../src/core/model/design';
 import { findLargestScale, scaleDesign } from '../../src/core/model/scaleDesign';
@@ -54,9 +55,9 @@ describe('scaleDesign', () => {
 
   it('låter ett mått stanna vid sitt minsta värde när huset blir mindre', () => {
     const design = createHouseWithOpenings();
-    design.root.children[0]!.children[0]!.params.width = 15;
+    design.root.children[0]!.children[0]!.params.width = MIN_WINDOW_WIDTH_MM;
     const scaled = scaleDesign(design, objectTypes, 0.8);
-    expect(findParams(scaled, 'S1:F1').width).toBe(15);
+    expect(findParams(scaled, 'S1:F1').width).toBe(MIN_WINDOW_WIDTH_MM);
   });
 
   it('ger ett hus som går att bygga, både större och mindre', () => {

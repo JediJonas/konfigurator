@@ -153,6 +153,8 @@ export const gingerbreadStrings: Record<string, string> = {
   'rule.openingUpright': 'Fönster och dörrar sitter rakt i väggen och kan inte vridas.',
   'rule.windowOnWall':
     'Fönstret står för nära väggens kant eller något annat på väggen, t.ex. en dörr, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg runt det och vägg bakom luckorna. Flytta det eller gör det mindre.',
+  'rule.sectionTooShort':
+    'Sektionen är kortare än 10 mm. Bara en tillbyggnad med sadeltak på en vägg under takfoten kan vara 0 mm. Gör den längre eller välj en sådan vägg.',
   'rule.windowPanesTooSmall': 'Rutorna är för små. Varje ruta måste vara minst 5 mm bred och hög. Gör fönstret större eller välj färre rutor.',
   'rule.doorOnWall':
     'Dörren står för nära väggens kant eller något annat på väggen, t.ex. ett fönster, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg på sidorna och ovanför. Flytta den eller gör den mindre.',

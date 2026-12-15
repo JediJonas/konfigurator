@@ -1,4 +1,6 @@
+import type { ShapeWithHoles } from '../../../core/geometry/clipping';
 import { addRegion, subtractRegions } from '../../../core/geometry/clipping';
+import { regionThroughPart, removeRegionsKeepingPieces } from '../../../core/pipeline/partRegions';
 import { clipByHalfPlanes } from '../../../core/geometry/halfPlane';
 import { convexHull } from '../../../core/geometry/hull';
 import { invertRigidMatrix, transformPoint } from '../../../core/geometry/matrix';
@@ -7,7 +9,7 @@ import type { Mm, Vec2, Vec3 } from '../../../core/geometry/vector';
 import { dot3, subtract3, vec2, vec3 } from '../../../core/geometry/vector';
 import type { Part } from '../../../core/model/part';
 import type { SectionInBuilding, WorldWallSide } from './buildings';
-import { findWallIdOf, listPairsAcrossBuildings, listWorldWallSides, PIECE_SEPARATOR } from './buildings';
+import { findWallIdOf, isRoofPartOf, listPairsAcrossBuildings, listWorldWallSides, PIECE_SEPARATOR } from './buildings';
 
 /** Väggar vars ytterkanter ligger så här nära samma plan räknas som vägg i vägg. */
 const SAME_PLANE_TOLERANCE_MM = 0.01;
@@ -29,6 +31,9 @@ const CORNER_TOLERANCE_MM = 0.01;
  * innanför dess hörn där den lägre väggen fortsätter förbi, så att den högres
  * väggar har något att stå mot. Täcks den lägre väggens hörn helt förlängs
  * väggen som stod mot den, så att ingen glipa blir kvar där den fanns.
+ *
+ * Står den högre väggen helt inom den lägre, t.ex. ett torn mitt för en
+ * kyrkas gavel, slås de ihop till en bit (ägarens önskan, `mergeIntoLower`).
  */
 export function joinSharedWalls(sections: readonly SectionInBuilding[], parts: readonly Part[]): Part[] {
   let current = [...parts];
@@ -67,7 +72,66 @@ function resolveSharedWall(parts: Part[], walls: { first: WallOfSection; second:
   if (firstTop === undefined || secondTop === undefined) return parts;
   const isFirstKept = firstTop >= secondTop - EQUAL_HEIGHT_TOLERANCE_MM;
   const [keeper, loser] = isFirstKept ? [first, second] : [second, first];
-  return cutLoserWall(parts, keeper, loser);
+  return isWithin(keeper.side, loser.side) ? mergeIntoLower(parts, keeper, loser) : cutLoserWall(parts, keeper, loser);
+}
+
+/** Om väggen står helt inom den andra väggens längd, hörn till hörn. */
+function isWithin(inner: WorldWallSide, outer: WorldWallSide): boolean {
+  const along = (point: Vec3) => dot3(subtract3(point, outer.start), outer.along);
+  return [inner.start, inner.end].every((point) => along(point) > -CORNER_TOLERANCE_MM && along(point) < outer.length + CORNER_TOLERANCE_MM);
+}
+
+/**
+ * Den högre väggen läggs i den lägre väggens plan och blir en bit med den
+ * (ägarens önskan), så att t.ex. tornets vägg och kyrkans gavel skärs ut i ett
+ * stycke. Den lägre väggen får då inget hål. Den högre sektionens väggar som
+ * stod mot den förlängs en tjocklek fram till den, och den lägres tak kapas
+ * där väggen nu går upp genom det.
+ */
+function mergeIntoLower(parts: Part[], keeper: WallOfSection, loser: WallOfSection): Part[] {
+  const keeperPieces = wallPieces(parts, keeper);
+  const [base, ...rest] = [...wallPieces(parts, loser)].sort((a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)));
+  if (!base || keeperPieces.length === 0) return parts;
+  const toBase = invertRigidMatrix(base.transform);
+  const onBase = (part: Part, outline: readonly Vec2[]) =>
+    outline.map((point) => {
+      const local = transformPoint(toBase, transformPoint(part.transform, vec3(point.x, point.y, 0)));
+      return vec2(local.x, local.y);
+    });
+  const added = [...keeperPieces.map((part) => onBase(part, part.outline)), ...rest.map((part) => onBase(part, part.outline))];
+  const start: ShapeWithHoles = { outline: [...base.outline], holes: [] };
+  const joined = added.reduce((shape, region) => addRegion(shape, region), start);
+  // Fönsterhålen i båda väggarna står kvar, även ett fönster i den lägre väggen bakom den högre.
+  const allHoles = [
+    ...base.holes,
+    ...rest.flatMap((part) => part.holes.map((hole) => onBase(part, hole))),
+    ...keeperPieces.flatMap((part) => part.holes.map((hole) => onBase(part, hole))),
+  ];
+  const [merged] = allHoles.length > 0 ? subtractRegions(joined, allHoles) : [joined];
+  if (!merged) return parts;
+  const removed = new Set([...keeperPieces, ...rest].map((part) => part.id));
+  const thickness = base.thickness;
+  const withMerged = parts
+    .filter((part) => !removed.has(part.id))
+    .map((part) => (part.id === base.id ? { ...base, ...merged, mergedPartIds: [...(base.mergedPartIds ?? []), ...removed] } : part));
+  const extended = [keeper.side.start, keeper.side.end].reduce((current, corner) => extendWallsAtCorner(current, keeper, corner, thickness), withMerged);
+  return cutRoofForMergedWall(extended, keeper.side, loser, thickness);
+}
+
+/** Den lägre sektionens tak kapas inom den högre väggens längd, i den lägre väggens tjocklek, där den sammanslagna väggen går upp. */
+function cutRoofForMergedWall(parts: Part[], keeperSide: WorldWallSide, loser: WallOfSection, thickness: Mm): Part[] {
+  const { along, outward, start } = loser.side;
+  const position = (point: Vec3) => dot3(point, along);
+  const [from, to] = [position(keeperSide.start), position(keeperSide.end)].sort((a, b) => a - b);
+  const outerFace = dot3(outward, start);
+  const slot = [
+    { normal: vec3(-along.x, -along.y, -along.z), offset: -(from ?? 0) },
+    { normal: along, offset: to ?? 0 },
+    { normal: vec3(-outward.x, -outward.y, -outward.z), offset: -(outerFace - thickness) },
+    { normal: outward, offset: outerFace },
+  ];
+  const instanceId = loser.section.entry.instance.id;
+  return parts.flatMap((part) => (isRoofPartOf(part, instanceId) ? removeRegionsKeepingPieces(part, [regionThroughPart(part, slot)]) : [part]));
 }
 
 function wallPieces(parts: readonly Part[], wall: WallOfSection): Part[] {
