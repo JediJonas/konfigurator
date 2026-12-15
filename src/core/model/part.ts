@@ -47,6 +47,12 @@ export interface Part {
    */
   hasInsideAtZero?: boolean;
   /**
+   * Där delens sidor vetter in i det som byggs, när det bara gäller en del av
+   * delen, i delens egna koordinater, t.ex. en vägg som har slagits ihop med en
+   * annan sektions vägg. Ersätter `hasInsideAtZero` när 3D-vyn skuggar insidan.
+   */
+  insideRegions?: InsideRegions;
+  /**
    * Sant när kristyren läggs på delens framsida (z = tjockleken), kant i kant
    * med delen, i stället för på delens kant, t.ex. på en fönsterlucka.
    */
@@ -96,6 +102,12 @@ export interface Part {
    */
   mergedPartIds?: string[];
   /**
+   * Var de ihopslagna delarna ligger på denna, i delens eget plan, per id i
+   * `mergedPartIds`. Så kan 3D-vyn markera bara den väggen man har valt.
+   * En hopslagen del utan område markeras som hela delen.
+   */
+  mergedRegions?: Record<string, Polygon[]>;
+  /**
    * Delens sort i domänen, t.ex. en takyta, så att samverkan kan känna igen
    * delen utan att läsa dess id. Domänen bestämmer värdena.
    */
@@ -107,6 +119,14 @@ export interface Part {
  * som "S1/side-right~2". Bitarna räknas fortfarande som samma del.
  */
 export const PART_PIECE_SEPARATOR = '~';
+
+/** Områden på delens två sidor som vetter in i det som byggs. */
+export interface InsideRegions {
+  /** På sidan vid z = 0. */
+  atZero: Polygon[];
+  /** På sidan vid z = tjockleken. */
+  atThickness: Polygon[];
+}
 
 /** Sant när delen är `partId`, en bit av den eller en del som den har slagits ihop med (`mergedPartIds`). */
 export function isPieceOf(part: Part, partId: string): boolean {

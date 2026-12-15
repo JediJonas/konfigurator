@@ -6,7 +6,8 @@ import type { Part } from '../../../core/model/part';
 import { isPieceOf } from '../../../core/model/part';
 import type { InteractionResolver } from '../../../core/pipeline/interaction';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
-import { FLUSH_GABLE_ID, SECTION_TYPE_ID } from '../objects/section';
+import { SECTION_TYPE_ID } from '../objects/section';
+import { FLUSH_GABLE_ID } from '../objects/sectionWalls';
 import { isFlushExtension } from '../objects/sectionGeometry';
 import type { SectionParams } from '../objects/sectionParams';
 
@@ -42,6 +43,7 @@ function mergeGableIntoWall(entry: PlacedInstance, parts: Part[]): Part[] {
     outline: merged.outline,
     holes: [...merged.holes, ...gable.holes.map(onWall)],
     mergedPartIds: [...(wall.mergedPartIds ?? []), gable.id],
+    mergedRegions: { ...wall.mergedRegions, [gable.id]: [onWall(gable.outline)] },
   };
   return parts.flatMap((part) => (part === gable ? [] : part === wall ? [joined] : [part]));
 }

@@ -57,7 +57,8 @@ describe('väggarna som rubriker i panelen', () => {
       'S1/side-right': sideFields,
       'S1/gable-back': gableFields,
       'S1/side-left': sideFields,
-      'S2/gable-front': gableFields,
+      // Tillbyggnaden står på en långvägg under takfoten med sadeltak och kan stå i liv med väggen.
+      'S2/gable-front': [...gableFields, ['isFlush', 'param.isFlush']],
       'S2/side-right': sideFields,
       'S2/side-left': sideFields,
     });

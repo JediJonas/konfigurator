@@ -76,6 +76,9 @@ describe('gemensam vägg', () => {
     expect(widthOf(wall.outline)).toBeCloseTo(HOST_PARAMS.depth - 2 * THICKNESS);
     expect(Math.max(...wall.outline.map((point) => point.y))).toBeCloseTo(TOWER_BESIDE_HOUSE.wallHeight);
     expect(wall.mergedPartIds).toContain('S2/gable-back');
+    // Insidan skuggas bara där väggarna stod, så att tornets vägg ovanför husets tak syns belyst.
+    expect(wall.insideRegions?.atZero).toHaveLength(1);
+    expect(wall.insideRegions?.atThickness).toHaveLength(1);
     expect(parts.some((part) => part.id === 'S2/gable-back')).toBe(false);
     // Tornets långväggar når fram till husets vägg, en tjocklek längre än förut.
     const towerSides = parts.filter((part) => part.id === 'S2/side-left' || part.id === 'S2/side-right');

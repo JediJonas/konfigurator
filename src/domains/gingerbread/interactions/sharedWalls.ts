@@ -111,9 +111,27 @@ function mergeIntoLower(parts: Part[], keeper: WallOfSection, loser: WallOfSecti
   if (!merged) return parts;
   const removed = new Set([...keeperPieces, ...rest].map((part) => part.id));
   const thickness = base.thickness;
+  // Insidan vid z = 0 är den lägre sektionens, och sidan mot den högre sektionen är dess insida där dess vägg stod.
+  // Ovanför den lägres vägg, t.ex. tornets vägg över kyrkans tak, vetter sidan vid z = 0 alltså utåt.
+  const insideRegions = {
+    atZero: [base.outline, ...rest.map((part) => onBase(part, part.outline))],
+    atThickness: keeperPieces.map((part) => onBase(part, part.outline)),
+  };
+  // Den lägres egna bitar är samma vägg och får inget eget område; den högres är det som markeras när den väljs.
+  const keeperRegions = Object.fromEntries(keeperPieces.map((part) => [part.id, [onBase(part, part.outline)]]));
   const withMerged = parts
     .filter((part) => !removed.has(part.id))
-    .map((part) => (part.id === base.id ? { ...base, ...merged, mergedPartIds: [...(base.mergedPartIds ?? []), ...removed] } : part));
+    .map((part) =>
+      part.id === base.id
+        ? {
+            ...base,
+            ...merged,
+            insideRegions,
+            mergedPartIds: [...(base.mergedPartIds ?? []), ...removed],
+            mergedRegions: { ...base.mergedRegions, ...keeperRegions },
+          }
+        : part,
+    );
   const extended = [keeper.side.start, keeper.side.end].reduce((current, corner) => extendWallsAtCorner(current, keeper, corner, thickness), withMerged);
   return cutRoofForMergedWall(extended, keeper.side, loser, thickness);
 }

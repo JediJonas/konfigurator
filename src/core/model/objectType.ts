@@ -189,6 +189,12 @@ export interface ObjectType<P = Record<string, unknown>> {
    * är för små, även i sammanhanget där objektet sitter. Prövas av regeln `validParams`.
    */
   isParamsValid?(params: P, context: BuildContext): boolean;
+  /**
+   * Parametrarna som objektet byggs med i sitt sammanhang, när de skiljer sig
+   * från de sparade, t.ex. Längd 0 när en kryssruta säger det. Panelen visar de
+   * sparade värdena, så att en längd finns kvar när kryssrutan tas bort.
+   */
+  resolveParams?(params: P, context: BuildContext): P;
   paramCandidates?(socket: Socket, context: BuildContext, inherited: Record<string, unknown>, findRelated: RelatedParamsLookup): Record<string, unknown>[];
   /**
    * Samma objekt, med samma storlek, på andra lägen i kopplingspunkten än längs

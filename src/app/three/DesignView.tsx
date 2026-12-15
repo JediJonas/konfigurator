@@ -132,7 +132,14 @@ export function DesignView({
         <CameraFitting parts={parts} fitRef={fitRef} viewRequest={viewRequest} />
         <group ref={partsRef}>
           {parts.map((part) => (
-            <PartMesh key={part.id} part={part} color={color} isSelected={highlight.partIds.has(part.id)} onSelect={onSelectPart} />
+            <PartMesh
+              key={part.id}
+              part={part}
+              color={color}
+              isSelected={highlight.partIds.has(part.id)}
+              selectedArea={highlight.areas.get(part.id)}
+              onSelect={onSelectPart}
+            />
           ))}
         </group>
       </Bounds>
