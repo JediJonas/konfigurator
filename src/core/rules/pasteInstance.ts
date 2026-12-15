@@ -3,7 +3,7 @@ import type { Domain } from '../model/domain';
 import { addChildInstance } from '../model/instanceTree';
 import { nextInstanceId } from '../model/instanceNumbering';
 import { findObjectType, placeInstances } from '../pipeline/placeInstances';
-import { findErrorsFor, listErrorKeys, listSearchOffsets } from './placement';
+import { findErrorsFor, listErrorKeys, listSearchOffsets, SNAP_STEP_MM } from './placement';
 import { listAlternativeSockets } from './socketChoice';
 
 /** Var en kopia ska klistras in: en kopplingspunkt på föräldern, och läget att börja leta från. */
@@ -68,34 +68,75 @@ export interface GroupPasteRequest {
 /**
  * Lägger in kopior av flera objekt som satt på samma kopplingspunkt, med samma
  * avstånd mellan sig som originalen längs punkten och samma höjd. Gruppens mitt
- * sätts på närmaste läge från punktens mitt där ingen kopia ger nya fel. Ryms
- * de inte med det som sitter på dem prövas de utan. Designen är oförändrad när
+ * sätts på närmaste snäppläge från punktens mitt där ingen kopia ger nya fel.
+ * Ryms de inte på sin höjd prövas hela gruppen högre och lägre, lika mycket för
+ * alla, efter det första objektets andra lägen (`listOtherPlacements`). Ryms de
+ * inte med det som sitter på dem prövas de utan. Designen är oförändrad när
  * inget går.
  */
 export function pasteInstances(design: Design, domain: Domain, request: GroupPasteRequest): Design {
   const { parentId, socketId, copied } = request;
   const parent = placeInstances(design, domain).find((entry) => entry.instance.id === parentId);
   const socket = parent?.sockets.find((candidate) => candidate.id === socketId);
-  if (!socket || copied.length === 0) return design;
+  const [first] = copied;
+  if (!socket || !first) return design;
   const offsets = copied.map((instance) => instance.attachment?.u ?? 0);
   const middle = (Math.min(...offsets) + Math.max(...offsets)) / 2;
   const reach = Math.max(...socket.bounds.map((point) => Math.abs(point.x)));
-  const centers = [0, ...listSearchOffsets(2 * reach)].filter((u) => Math.abs(u) <= reach);
+  // I snäppsteg, så att en tät grupp hittar en lucka som bara är ett steg bred.
+  const centers = [0, ...listSnapOffsets(2 * reach)].filter((u) => Math.abs(u) <= reach);
   const before = listErrorKeys(design, domain);
   const hasChildren = copied.some((instance) => instance.children.length > 0);
   const variants = hasChildren ? [copied, copied.map((instance) => ({ ...instance, children: [] }))] : [copied];
+  // Samma höjd först, sedan hela gruppen högre eller lägre, som ett ensamt fönster ovanför ett annat.
+  const firstType = findObjectType(domain, first.type);
+  const shifts = [{}, ...(firstType.listOtherPlacements?.(socket, first.params) ?? []).map((params) => describeShift(first.params, params))];
   for (const variant of variants) {
-    for (const center of centers) {
-      let root = design.root;
-      for (const instance of variant) {
-        const u = center + (instance.attachment?.u ?? 0) - middle;
-        root = insertCopy(root, domain, parentId, { ...instance, attachment: { ...(instance.attachment ?? { v: 0, rotationDegrees: 0 }), socketId, u } }).root;
+    for (const shift of shifts) {
+      for (const center of centers) {
+        let root = design.root;
+        for (const instance of variant) {
+          const u = center + (instance.attachment?.u ?? 0) - middle;
+          const params = shiftParams(instance.params, shift);
+          root = insertCopy(root, domain, parentId, {
+            ...instance,
+            params,
+            attachment: { ...(instance.attachment ?? { v: 0, rotationDegrees: 0 }), socketId, u },
+          }).root;
+        }
+        const candidate = { ...design, root };
+        if ([...listErrorKeys(candidate, domain)].every((key) => before.has(key))) return candidate;
       }
-      const candidate = { ...design, root };
-      if ([...listErrorKeys(candidate, domain)].every((key) => before.has(key))) return candidate;
     }
   }
   return design;
+}
+
+/** Hur mycket varje talfält ändras från `from` till `to`, t.ex. 20 mm högre över golvet. */
+function describeShift(from: Record<string, unknown>, to: Record<string, unknown>): Record<string, number> {
+  const shift: Record<string, number> = {};
+  for (const [key, value] of Object.entries(to)) {
+    const old = from[key];
+    if (typeof value === 'number' && typeof old === 'number' && value !== old) shift[key] = value - old;
+  }
+  return shift;
+}
+
+/** Fälten flyttade lika mycket som för det första objektet; fält som objektet saknar lämnas. */
+function shiftParams(params: Record<string, unknown>, shift: Record<string, number>): Record<string, unknown> {
+  const shifted = { ...params };
+  for (const [key, delta] of Object.entries(shift)) {
+    const value = params[key];
+    if (typeof value === 'number') shifted[key] = value + delta;
+  }
+  return shifted;
+}
+
+/** Lägen från mitten och utåt i snäppsteg, omväxlande åt båda hållen: 5, −5, 10, −10 … */
+function listSnapOffsets(reach: number): number[] {
+  const offsets: number[] = [];
+  for (let distance = SNAP_STEP_MM; distance <= reach; distance += SNAP_STEP_MM) offsets.push(distance, -distance);
+  return offsets;
 }
 
 /** Lägger in kopian och allt som sitter på den med nästa lediga id:n, t.ex. S1:F3 och S1:K2:F1. */

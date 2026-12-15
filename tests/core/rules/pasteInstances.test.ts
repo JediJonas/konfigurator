@@ -34,6 +34,20 @@ describe('klistra in flera kopior', () => {
     expect(errorsOf(pasted)).toEqual([]);
   });
 
+  it('lägger gruppen ovanför originalen när de fyller väggen på sin höjd', () => {
+    const row = [-60, -30, 0, 30, 60].map((u, index) => windowOn('side-left', { width: 20, height: 20, sillHeight: 10 }, u, `F${index + 1}`));
+    const full = designWithExtensions(...row);
+    const originals = ['F2', 'F3', 'F4'].map((id) => findInstance(full.root, id)!);
+    const started = performance.now();
+    const pasted = pasteInstances(full, gingerbreadDomain, { parentId: 'S1', socketId: 'side-left', copied: originals });
+    expect(performance.now() - started).toBeLessThan(5000);
+    const copies = ['S1:F1', 'S1:F2', 'S1:F3'].map((id) => findInstance(pasted.root, id));
+    expect(copies.map((copy) => copy?.attachment?.u)).toEqual([-30, 0, 30]);
+    expect(new Set(copies.map((copy) => copy?.params.sillHeight)).size).toBe(1);
+    expect(copies[0]?.params.sillHeight).toBeGreaterThan(30);
+    expect(errorsOf(pasted)).toEqual([]);
+  });
+
   it('lämnar designen orörd när de inte ryms', () => {
     const wide = [windowOn('side-left', {}, -500, 'F1'), windowOn('side-left', {}, 500, 'F2')];
     expect(pasteInstances(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', copied: wide })).toBe(design);

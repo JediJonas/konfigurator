@@ -7,8 +7,12 @@ import { waitForViewToSettle } from './viewPixels';
 const LEFT_WINDOW = { x: 305, y: 515 };
 const RIGHT_WINDOW = { x: 360, y: 530 };
 
-/** Lägger två fönster på vägg 1 och markerar båda med `modifier`-klick. */
-async function markTwoWindows(page: Page, modifier: 'Control' | 'Shift') {
+/**
+ * Lägger två fönster på vägg 1 och markerar båda med `modifier`-klick, efter
+ * ett vanligt klick på det första eller, med `isStartingOnWall`, med väggen vald
+ * och båda klickade med `modifier`.
+ */
+async function markTwoWindows(page: Page, modifier: 'Control' | 'Shift', isStartingOnWall = false) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   await openFirstSection(page);
@@ -19,13 +23,24 @@ async function markTwoWindows(page: Page, modifier: 'Control' | 'Shift') {
   }
   // Fönstren ritas i 3D-vyn efter panelen, och i CI långsamt; klicka först när bilden står still.
   await waitForViewToSettle(page);
-  await page.mouse.click(LEFT_WINDOW.x, LEFT_WINDOW.y);
-  await expect(page.getByRole('toolbar', { name: /^Snabbval för fönster \d$/ })).toBeVisible();
+  if (isStartingOnWall) {
+    await page.getByRole('button', { name: 'Vägg 1', exact: true }).click();
+    await expect(page.getByRole('toolbar', { name: 'Snabbval för vägg 1' })).toBeVisible();
+  } else {
+    await page.mouse.click(LEFT_WINDOW.x, LEFT_WINDOW.y);
+    await expect(page.getByRole('toolbar', { name: /^Snabbval för fönster \d$/ })).toBeVisible();
+  }
   await page.keyboard.down(modifier);
+  if (isStartingOnWall) await page.mouse.click(LEFT_WINDOW.x, LEFT_WINDOW.y);
   await page.mouse.click(RIGHT_WINDOW.x, RIGHT_WINDOW.y);
   await page.keyboard.up(modifier);
   await expect(page.getByRole('toolbar', { name: 'Snabbval för fönster 1 och fönster 2' })).toBeVisible();
 }
+
+test('markerar bara fönstren, inte sektionen, när väggen var vald före Ctrl-klicken', async ({ page }) => {
+  await markTwoWindows(page, 'Control', true);
+  await expect(page.getByRole('toolbar', { name: 'Snabbval för fönster 1 och fönster 2' }).getByRole('button', { name: 'Kopiera' })).toBeVisible();
+});
 
 test('kopierar två markerade fönster med Ctrl+C och klistrar in båda på en annan vägg med Ctrl+V', async ({ page }) => {
   await markTwoWindows(page, 'Shift');

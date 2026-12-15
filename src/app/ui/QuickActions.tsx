@@ -63,12 +63,13 @@ export function QuickActions({ target, marked }: { target: SelectionTarget | und
   const actions = marked
     ? {
         remove: removableIds && removableIds.length > 0 ? removableIds.join(',') : undefined,
+        // Ctrl/Cmd+C säger varför det inte går, så att man inte klistrar in något som kopierades förut.
         copy: copyableIds
           ? () => {
               copyInstances(copyableIds);
               showStatus(uiStrings.copiedMany(uiStrings.markedNames(copyableIds.map((instanceId) => nameInstance(design.root, instanceId)))));
             }
-          : undefined,
+          : () => showStatus(uiStrings.cannotCopyMarked),
       }
     : {
         remove: target?.kind === 'object' || (target?.kind === 'section' && target.isRemovable) ? target.entry.instance.id : undefined,
@@ -103,7 +104,7 @@ export function QuickActions({ target, marked }: { target: SelectionTarget | und
           <span className="quick-actions-name" aria-hidden="true">
             {markedName}
           </span>
-          {actions.copy ? (
+          {copyableIds ? (
             <button type="button" className="quick-action" onClick={actions.copy}>
               <CopyIcon />
               {uiStrings.copy}
