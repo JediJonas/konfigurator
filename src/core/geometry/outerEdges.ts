@@ -139,6 +139,7 @@ export function listOuterEdges(parts: readonly Part[], options: OuterEdgeOptions
       const ownerNormal = findOuterNormal(owner, z);
       const isCovered = (at: Vec3) =>
         at.y <= GROUND_LEVEL_MM ||
+        isOnInsideOf(owner, at) ||
         isHidden(at, prepared, ownerIndex) ||
         isEnclosed(findBeadPosition(at, prepared, ownerIndex, { ownerNormal, edgeOutward, radius: options.holeMargin }), enclosureParts);
       const start = transformPoint(owner.part.transform, { x: from.x, y: from.y, z });
@@ -300,7 +301,7 @@ function findInwardCornerNormal(point: Vec3, parts: readonly PreparedPart[], own
     const { part } = other;
     const flat = { x: local.x, y: local.y };
     const face = other.outerZs.find((z) => Math.abs(local.z - z) <= TOUCH_TOLERANCE_MM);
-    if (face === undefined || !isPointInPolygon(flat, part.outline, 0)) continue;
+    if (face === undefined || !isOuterFaceAt(other, face, flat) || !isPointInPolygon(flat, part.outline, 0)) continue;
     if (part.holes.some((hole) => isPointInPolygon(flat, hole, 0))) continue;
     if ([part.outline, ...part.holes].some((ring) => distanceToBoundary(flat, ring) <= TOUCH_TOLERANCE_MM)) continue;
     return findOuterNormal(other, face);
@@ -314,7 +315,8 @@ function isFlap(part: Part): boolean {
 }
 
 function preparePart(part: Part): PreparedPart {
-  const outerZs = part.hasInsideAtZero ? [part.thickness] : [0, part.thickness];
+  // Med områden för insidan prövas båda sidorna, och `isOuterFaceAt` avgör var de vetter ut.
+  const outerZs = part.hasInsideAtZero && !part.insideRegions ? [part.thickness] : [0, part.thickness];
   return { part, toLocal: invertRigidMatrix(part.transform), outerZs, ...measureWorldBox(part) };
 }
 
@@ -334,12 +336,32 @@ function isHidden(point: Vec3, parts: readonly PreparedPart[], ownerIndex: numbe
     const flat = { x: local.x, y: local.y };
     if (!isPointInPolygon(flat, part.outline, TOUCH_TOLERANCE_MM)) return false;
     if (part.holes.some((hole) => isPointInPolygon(flat, hole, 0) && distanceToBoundary(flat, hole) > TOUCH_TOLERANCE_MM)) return false;
-    const isOnOuterFace = other.outerZs.some((z) => Math.abs(local.z - z) <= TOUCH_TOLERANCE_MM);
+    const isOnOuterFace = other.outerZs.some((z) => Math.abs(local.z - z) <= TOUCH_TOLERANCE_MM && isOuterFaceAt(other, z, flat));
     const isNearRim = [part.outline, ...part.holes].some((ring) => distanceToBoundary(flat, ring) <= TOUCH_TOLERANCE_MM);
     // Mitt på den andra delens utsida är det ett hörn som går inåt, t.ex. där en tillbyggnad möter väggen: det får också kristyr.
     if (isOnOuterFace && !isNearRim) return false;
     return !(isOnOuterFace && isNearRim && otherIndex > ownerIndex);
   });
+}
+
+/** Om en punkt på delens egen sida ligger där sidan vetter in (`Part.insideRegions`). */
+function isOnInsideOf(owner: PreparedPart, point: Vec3): boolean {
+  if (!owner.part.insideRegions) return false;
+  const local = transformPoint(owner.toLocal, point);
+  return !isOuterFaceAt(owner, local.z, { x: local.x, y: local.y });
+}
+
+/**
+ * Om delens sida vid z vetter ut i punkten (i delens plan). En del med
+ * områden för insidan (`Part.insideRegions`) vetter in där, t.ex. en
+ * sammanslagen vägg som är kyrkans insida nertill men tornets baksida ovanför taket.
+ */
+function isOuterFaceAt(prepared: PreparedPart, z: Mm, flat: Vec2): boolean {
+  if (!prepared.outerZs.some((outer) => Math.abs(z - outer) <= TOUCH_TOLERANCE_MM)) return false;
+  const regions = prepared.part.insideRegions;
+  if (!regions) return true;
+  const side = z < prepared.part.thickness / 2 ? regions.atZero : regions.atThickness;
+  return !side.some((region) => isPointInPolygon(flat, region, TOUCH_TOLERANCE_MM));
 }
 
 function isInBox(point: Vec3, part: PreparedPart): boolean {
