@@ -33,6 +33,7 @@ export const uiStrings = {
   pasteLabel: (name: string) => `Klistra in ${name.toLowerCase()}`,
   copied: (name: string) => `${name} är kopierad.`,
   copiedMany: (names: string) => `${names} är kopierade.`,
+  cannotCopyMarked: 'De markerade sitter på olika ställen och går inte att kopiera tillsammans. Markera bara sådant på samma vägg eller takfall.',
   /** Flera kopierade, i knappen och notisen för Klistra in. */
   copiedGroup: 'De kopierade',
   pasteFailed: (name: string) => `${name} ryms inte här. Välj en annan vägg eller ett annat takfall.`,

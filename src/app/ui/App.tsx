@@ -157,10 +157,15 @@ export function App() {
   // Under Ritning ligger sidorna över 3D-vyn, och då flyttar pilarna inget.
   useArrowKeySteps(mode === 'build' ? selectionTarget : undefined, mode === 'build' ? markedTargets : undefined);
 
-  /** Ctrl/Cmd- eller Shift-klick: lägger till objektet i markeringen eller tar bort det, med det som var valt innan. */
+  /**
+   * Ctrl/Cmd- eller Shift-klick: lägger till objektet i markeringen eller tar
+   * bort det. Var ett fönster, en dörr eller liknande valt innan börjar
+   * markeringen med det; en vald vägg eller ett takfall tas inte med, eftersom
+   * hela sektionen då skulle markeras med det man klickar på.
+   */
   function toggleMarkedInstance(instanceId: string) {
     markHintSeen('pick');
-    toggleMarked(instanceId, selectionTarget?.entry.instance.id);
+    toggleMarked(instanceId, selectionTarget?.kind === 'object' ? selectionTarget.entry.instance.id : undefined);
   }
   const viewportHint =
     mode === 'build'
