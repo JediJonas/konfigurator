@@ -168,10 +168,11 @@ export const gingerbreadStrings: Record<string, string> = {
     'Takfönstret står för nära takets kant, nocken eller något annat på taket, t.ex. en takkupa eller en skorsten. Det behövs 5 mm helt tak runt det. Flytta det eller gör det mindre.',
   'rule.chimneyUpright': 'En skorsten står rakt upp på takfallet och kan inte vridas.',
   'rule.chimneyOnRoof':
-    'Skorstenen står för nära takets kant, nocken eller en takkupa. Det behövs 5 mm helt tak runt den, och mot en vägg får den inte täcka fönster eller dörrar. Flytta den eller gör den mindre.',
+    'Skorstenen står för nära takets kant eller en takkupa. Det behövs 5 mm helt tak runt den, och mot en vägg får den inte täcka fönster eller dörrar. Flytta den eller gör den mindre.',
   'rule.chimneyOnWallAtEave':
     'Skorstenen ryms inte på takfallet här. Flytta den, gör den mindre eller sätt avståndet från takfoten till 0 så att den står mot väggen.',
   'rule.chimneyOverWalls': 'Skorstenen står på takutsprånget, men den får bara stå ovanför väggarna. Flytta den längre in på taket.',
+  'rule.chimneyPastRidge': 'Skorstenen går för långt över nocken. Mitten får som längst stå på nocken. Flytta den närmare takfoten.',
   'rule.chimneyWithinWall': 'Skorstenen går förbi väggens hörn. Flytta den närmare väggens mitt eller gör den smalare.',
   'rule.chimneyMeetsRoof': 'Skorstenen går in i något annat, t.ex. en tillbyggnad eller en takkupa. Flytta den eller gör den mindre.',
   'rule.sectionFitsSheet':

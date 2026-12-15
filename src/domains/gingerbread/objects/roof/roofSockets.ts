@@ -43,7 +43,7 @@ export function buildRoofSurfaceSockets(instance: Instance, params: SectionParam
     ...roofFaceSocket(instance, draft, context.thickness, sides),
     labelKey: labelKeys[index] ?? FACE_LABEL_BASE,
   }));
-  return sockets.map((socket) => withContinuation(socket, sockets));
+  return sockets.map((socket) => withRidge(withContinuation(socket, sockets), sockets));
 }
 
 /** Mansardtakets nedre takfall fortsätter i det övre på samma sida, ovanför brytlinjen. */
@@ -71,6 +71,40 @@ function withContinuation(socket: Socket, sockets: readonly Socket[]): Socket {
       v,
       bendRadians: pitchOfNormal(socket.frame.normal) - pitchOfNormal(next.frame.normal),
       startDistance: dot3(bend, upSlopeOf(next.frame)),
+    },
+  };
+}
+
+/** Takfallen som möts i en nock, på sadeltaket och mansardtakets övre. */
+const RIDGE_FACE_IDS: Record<string, string> = {
+  'roof-right': 'roof-left',
+  'roof-left': 'roof-right',
+  'roof-upper-right': 'roof-upper-left',
+  'roof-upper-left': 'roof-upper-right',
+};
+
+/**
+ * Ett takfall som möter ett annat i nocken fortsätter över den, nedför det
+ * andra, så att en skorsten kan stå över nocken (ägarens önskan). Knycken
+ * ligger där ovansidorna möts; det andra takfallets del börjar där dess
+ * ovansida slutar vid nocken.
+ */
+function withRidge(socket: Socket, sockets: readonly Socket[]): Socket {
+  const other = sockets.find((candidate) => candidate.id === RIDGE_FACE_IDS[socket.id]);
+  if (!other?.ownerPartId || socket.continuation) return socket;
+  const upSlope = upSlopeOf(socket.frame);
+  const otherNormal = unit(other.frame.normal);
+  const v = dot3(otherNormal, subtract3(other.frame.origin, socket.frame.origin)) / dot3(otherNormal, upSlope);
+  const ridge = add3(socket.frame.origin, scale3(upSlope, v));
+  const ridgeOnOther = dot3(subtract3(ridge, other.frame.origin), upSlopeOf(other.frame));
+  const otherTop = Math.max(...other.bounds.map((point) => point.y));
+  return {
+    ...socket,
+    continuation: {
+      ownerPartId: other.ownerPartId,
+      v,
+      bendRadians: pitchOfNormal(socket.frame.normal) + pitchOfNormal(other.frame.normal),
+      startDistance: ridgeOnOther - otherTop,
     },
   };
 }

@@ -7,7 +7,7 @@ import type { BuildContext } from '../../../../core/model/objectType';
 import type { RoofContext } from '../roof/roofLayout';
 import type { SectionParams } from '../sectionParams';
 import { sectionParams } from '../sectionParams';
-import { measureHostPitch, uprightOnRoofMatrix } from '../roofMount';
+import { isOverRidge, measureHostPitch, uprightOnRoofMatrix } from '../roofMount';
 import { wallSupport } from '../sectionWalls';
 import type { DormerParams } from './dormerParams';
 import { CLEARANCE_MM } from '../clearance';
@@ -77,7 +77,8 @@ export interface HostSurface {
 function describeHostSurface(params: DormerParams, context: BuildContext, hostPitch: number): HostSurface {
   const socket = context.socket;
   const continuation = socket?.continuation;
-  if (!socket || !continuation || continuation.bendRadians <= 0) {
+  // Kupan går över en brytlinje men inte över nocken.
+  if (!socket || !continuation || continuation.bendRadians <= 0 || isOverRidge(continuation, hostPitch)) {
     return { breakDistance: Number.POSITIVE_INFINITY, upperPitch: hostPitch, lowerEnd: Number.POSITIVE_INFINITY, upperStart: Number.POSITIVE_INFINITY };
   }
   const eaveDistance = mountedEaveDistance(params, context);

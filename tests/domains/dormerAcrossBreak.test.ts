@@ -7,6 +7,7 @@ import { buildParts } from '../../src/core/pipeline/buildParts';
 import { placeInstances } from '../../src/core/pipeline/placeInstances';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
+import { isOverRidge, pitchOfNormal } from '../../src/domains/gingerbread/objects/roofMount';
 import { dormerOn } from './dormerFixtures';
 import { houseWith, partById, worldCorners } from './roofFixtures';
 
@@ -53,9 +54,13 @@ describe('mansardtakets nedre takfall', () => {
     expect(socket.continuation?.v).toBeLessThan(top + 2);
   });
 
-  it('har ingen fortsättning på det övre takfallet eller på ett sadeltak', () => {
-    expect(roofSocket(houseWith(MANSARD_HOUSE), 'roof-upper-right').continuation).toBeUndefined();
-    expect(roofSocket(houseWith({ ...MANSARD_HOUSE, roof: 'gable' }), 'roof-right').continuation).toBeUndefined();
+  it('fortsätter bara över nocken på det övre takfallet och på ett sadeltak, inte över någon brytlinje', () => {
+    const upper = roofSocket(houseWith(MANSARD_HOUSE), 'roof-upper-right');
+    expect(upper.continuation?.ownerPartId).toBe('S1/roof-upper-left');
+    expect(isOverRidge(upper.continuation!, pitchOfNormal(upper.frame.normal))).toBe(true);
+    const gable = roofSocket(houseWith({ ...MANSARD_HOUSE, roof: 'gable' }), 'roof-right');
+    expect(gable.continuation?.ownerPartId).toBe('S1/roof-left');
+    expect(isOverRidge(gable.continuation!, pitchOfNormal(gable.frame.normal))).toBe(true);
   });
 });
 

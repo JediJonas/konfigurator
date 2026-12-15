@@ -90,9 +90,11 @@ describe('skorsten', () => {
 });
 
 describe('skorstenens regler', () => {
-  it('behöver helt tak mot takfoten och måste ligga under nocken', () => {
+  it('behöver helt tak mot takfoten och får som längst gå halvvägs över nocken', () => {
     expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 0 })))).toContain('rule.chimneyOnRoof');
-    expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 100 })))).toContain('rule.chimneyOnRoof');
+    // Nocken ligger 109 mm från takfoten längs lutningen: med 90 mm står mitten av 20 mm djup före den, med 95 mm bortom.
+    expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 90 })))).toEqual([]);
+    expect(errorKeys(designWithExtensions(chimneyOn('roof-right', { eaveDistance: 95 })))).toEqual(['rule.chimneyPastRidge']);
   });
 
   it('får inte stå på samma yta som en takkupa', () => {
@@ -139,7 +141,8 @@ describe('ny skorsten', () => {
   });
 
   it('krymper den ärvda skorstenen när den inte ryms på takfallet i stället för att börja om', () => {
-    const design = designWithExtensions(chimneyOn('roof-right', { width: 40, depth: 40, height: 40 }));
+    // Så djup går den mer än halvvägs över nocken på andra sidan.
+    const design = designWithExtensions(chimneyOn('roof-right', { width: 40, depth: 80, height: 40 }));
     const added = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'roof-left', objectTypeId: 'gb.chimney' });
     const second = added.root.children[0]?.children.filter((child) => child.type === 'gb.chimney')[1];
     expect(second).toBeDefined();
