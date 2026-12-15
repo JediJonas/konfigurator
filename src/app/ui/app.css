@@ -1588,6 +1588,17 @@ body {
   display: none;
 }
 
+/* Inställningar i tre delar med en linje emellan (ägarens önskan). */
+.house-settings {
+  display: grid;
+}
+
+.house-settings-group + .house-settings-group {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
 /* Skala huset: procenten och knappen under varandra, knappen vänsterställd som Börja om. */
 .scale-house {
   display: grid;
