@@ -114,7 +114,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'wall.length': 'Längd',
   'hint.wallLength': 'Ändrar också väggen mittemot.',
   'hint.wallHeight': 'Gäller alla väggar i sektionen.',
-  'offsetHint.roof-surface': '0 är mitt på takfallet.',
+  'offsetHint.roof-surface': '0 är mitt på taket. Plus flyttar åt höger och minus åt vänster.',
   'add.gb.section': 'Lägg till sektion',
   'add.gb.window': 'Lägg till fönster',
   'add.gb.door': 'Lägg till dörr',
