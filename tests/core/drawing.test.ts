@@ -3,6 +3,8 @@ import { identityMatrix } from '../../src/core/geometry/matrix';
 import { vec2 } from '../../src/core/geometry/vector';
 import type { Part } from '../../src/core/model/part';
 import { buildDrawingPages } from '../../src/core/export/drawingDocument';
+import { measureTotalArea } from '../../src/core/export/overviewSvg';
+import { formatWholeNumber } from '../../src/core/text/strings.sv';
 import { RULER_LENGTH_MM } from '../../src/core/export/pageFurniture';
 import { LABEL_BLOCK_MM, layoutPartPages, TILE_OVERLAP_MM } from '../../src/core/layout/pageLayout';
 import { drawableArea, PAPER_FORMATS } from '../../src/core/layout/paper';
@@ -235,6 +237,12 @@ describe('ritningens sidor', () => {
     expect(pages[0]).toContain('Delar');
   });
 
+  it('skriver hur många delar som ska skäras ut och deras sammanlagda yta i cm²', () => {
+    const parts = buildParts(simpleHousePreset.create(), gingerbreadDomain);
+    const areaCm2 = formatWholeNumber(measureTotalArea(groupIdenticalParts(parts)) / 100);
+    expect(pages[0]).toContain(`Totalt ${parts.length} delar att skära ut, sammanlagt ${areaCm2} cm².`);
+  });
+
   it('har en 10 cm kontrollinjal och sidnummer på varje sida utom den första, och ingen utskriftstext', () => {
     for (const page of pages) expect(page).not.toContain('faktisk storlek');
     expect(pages[0]).not.toContain('Kontroll: 10 cm');
@@ -280,5 +288,30 @@ describe('ritningens sidor', () => {
 
   it('skriver antal att skära', () => {
     expect(pages.slice(1).join('')).toContain('skär 2 st');
+  });
+});
+
+describe('total yta', () => {
+  const square = (side: number) => [vec2(0, 0), vec2(side, 0), vec2(side, side), vec2(0, side)];
+  const group = (side: number, count: number, holes: number[] = []) => ({
+    number: 1,
+    labelKey: 'part.test',
+    outline: square(side),
+    holes: holes.map(square),
+    thickness: 4,
+    count,
+    mirroredCount: 0,
+    partIds: [],
+    buildStep: 1,
+  });
+
+  it('räknar varje del i gruppen och drar ifrån hålen', () => {
+    expect(measureTotalArea([group(100, 3), group(50, 2, [10])])).toBe(3 * 10_000 + 2 * (2_500 - 100));
+  });
+
+  it('skriver heltal med mellanslag mellan tusentalen', () => {
+    expect(formatWholeNumber(980.4)).toBe('980');
+    expect(formatWholeNumber(12_345.6)).toBe('12 346');
+    expect(formatWholeNumber(1_234_567)).toBe('1 234 567');
   });
 });
