@@ -3,6 +3,10 @@ import type { DrawingRequest } from '../../core/export/drawingDocument';
 import type { PaperFormat } from '../../core/layout/paper';
 import type { Part } from '../../core/model/part';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
+import type { Material } from '../../core/model/domain';
+import type { RecipePage } from '../../core/export/recipeSvg';
+import { estimateRecipe, scaleIngredient } from '../../core/export/recipeEstimate';
+import { coreStrings, formatDecimal } from '../../core/text/strings.sv';
 import { activeDomain, translate } from '../activeDomain';
 
 interface DrawingInput {
@@ -14,6 +18,8 @@ interface DrawingInput {
   overviewImage?: { dataUrl: string; aspectRatio: number };
   /** Namnet huset är sparat under, om det har ett. */
   houseName?: string;
+  /** Ta med materialets recept, när materialet har något. */
+  isRecipeIncluded?: boolean;
 }
 
 /** Samlar det som ritningen behöver från designen och domänens texter. */
@@ -33,6 +39,22 @@ export function createDrawingRequest(input: DrawingInput): DrawingRequest {
       notes: [translate('drawing.note.joints')],
       overviewImage: input.overviewImage,
     },
+    recipe: input.isRecipeIncluded && material ? describeRecipe(material, input.parts) : undefined,
+  };
+}
+
+/** Materialets recept med mängderna räknade för delarna, med marginal och i halva satser (ägarens önskan). */
+export function describeRecipe(material: Material, parts: readonly Part[]): RecipePage | undefined {
+  const recipe = material.recipe;
+  if (!recipe) return undefined;
+  const { grams, batches } = estimateRecipe(parts, recipe);
+  return {
+    title: translate(recipe.titleKey),
+    estimate: translate('recipe.estimate').replace('{weight}', coreStrings.weight(grams)).replace('{batches}', coreStrings.batchCount(batches)),
+    ingredients: recipe.ingredients.map(
+      (ingredient) => `${formatDecimal(scaleIngredient(ingredient, batches))} ${translate(ingredient.unitKey)} ${translate(ingredient.nameKey)}`,
+    ),
+    steps: recipe.stepKeys.map(translate),
   };
 }
 

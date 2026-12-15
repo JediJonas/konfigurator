@@ -4,6 +4,7 @@ import type { ObjectType } from './objectType';
 import type { Rule } from '../rules/rule';
 import type { InteractionResolver } from '../pipeline/interaction';
 import type { JointStyle } from './joint';
+import type { Recipe } from './recipe';
 
 export interface Material {
   id: string;
@@ -12,6 +13,8 @@ export interface Material {
   sheet: { width: Mm; height: Mm };
   /** Färg i 3D-vyn, som CSS-färg. */
   color: string;
+  /** Receptet som kan tas med i underlaget, med mängderna räknade för det som byggs. */
+  recipe?: Recipe;
 }
 
 /** En rand som kan visas längs delarnas ytterkanter i 3D-vyn. Den påverkar inte ritningen. */

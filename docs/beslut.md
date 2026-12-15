@@ -178,6 +178,13 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 - Delar med samma form ritas en gång med "skär N st", oavsett var konturen börjar. En del som är spegelvänd mot en annan, t.ex. tillbyggnadens takhalvor efter rännan, ritas också en gång med "varav N spegelvänd". Delar större än en sida delas i bitar med 10 mm överlappning, streckade skarvlinjer och kryss.
 - Varje sida utom den första har en 10 cm kontrollinjal och sidnummer längst ner (framsidan har ingen sidfot, ägarens önskan), med sin text på samma rad som sidnumret (ägarens önskan), men ingen text om att skriva ut i 100 % (ägarens val). Under Ritning finns ingen rubrik eller hjälptext om sidorna (ägarens val; "Ritning i skala 1:1" stod förut ovanför sidorna). Kontrollera skalan genom att mäta den efter ändringar i exporten.
 
+## Degreceptet
+
+- Kryssrutan "Ta med degrecept" under Ritning lägger ägarens recept sist i PDF:en, på en egen sida med sidfot (ägarens önskan). Den är av från början och valet sparas i webbläsaren som kristyren, inte med huset (`viewSettings.ts`).
+- Receptet är domänens data (`domains/gingerbread/recipe.ts`, materialets `recipe`); kärnan räknar bara (`core/export/recipeEstimate.ts`, `recipeSvg.ts`).
+- Degmängden räknas från delarnas volym, konturen utan hål gånger tjockleken, så att den följer husets storlek och tjockleken. Tätheten är vägd av ägaren 2026-12-15: huset "Ekön 2" (906 cm³ i 30 delar, 4 mm) tog 959 g deg, 2086 g före och 1127 g kvar. Det ger 1,06 g per cm³ med spillet inräknat. En sats väger 2086 g.
+- Satserna räknas med 5 % marginal och avrundas uppåt till halva: en halv, en, en och en halv sats och så vidare (ägarens önskan). Ägarens hus "Ekön 2" behövde 959 g och ska få en halv sats (1043 g), så marginalen är liten (ägarens förtydligande). Ingredienserna räknas om efter det; gram avrundas till 5 g och dl, msk och tsk till halva.
+
 ## Gränssnittet (nytt utseende, ägarens val 2026-12-04)
 
 - Stilrent och neutralt: gråvitt, pepparkaksbrunt bara på huvudknappen och gult för det som är valt, både i panelen (bara det man står på, inte dess föräldrar, ägarens önskan) och i 3D-vyn (`SELECTED_COLOR`, #d9a441 som förut; grönt prövades och valdes bort av ägaren). Färgerna är variabler i `app/ui/app.css`.

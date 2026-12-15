@@ -18,10 +18,19 @@ export const coreStrings = {
   openingSplitsPart: 'Öppningen skulle dela väggen i flera bitar. Flytta den eller gör den mindre.',
   noSizeFits: 'Det finns ingen plats här, inte ens för den minsta storleken. Välj en annan plats eller gör ytan större.',
   cannotAttachHere: 'Det kan inte sitta här. Ta bort det och lägg till ett nytt på en annan plats.',
+  ingredientsTitle: 'Ingredienser',
+  stepsTitle: 'Gör så här',
+  /** "en halv sats", "1 sats", "1,5 satser". */
+  batchCount: (batches: number) => (batches === 0.5 ? 'en halv sats' : `${formatDecimal(batches)} ${batches === 1 ? 'sats' : 'satser'}`),
+  /** Gram under ett kilo, annars kilo med en decimal: "850 g", "2,1 kg". */
+  weight: (grams: number) => (grams < 1000 ? `${Math.round(grams / 10) * 10} g` : `${formatDecimal(grams / 1000)} kg`),
   materialLine: (material: string, thickness: number) => `Material: ${material}, ${formatMm(thickness)} mm tjockt`,
 } as const;
 
 /** Svenska decimaltecken, högst en decimal. */
-export function formatMm(value: number): string {
+export function formatDecimal(value: number): string {
   return (Math.round(value * 10) / 10).toString().replace('.', ',');
 }
+
+/** Millimeter med svenska decimaltecken, högst en decimal. */
+export const formatMm = formatDecimal;

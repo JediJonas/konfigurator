@@ -198,7 +198,7 @@ Delar (platta polygoner i mm + placering i 3D)
 - **Takkupa:** en liten sektion på en takyta; tar upp hål i takbiten och har egna väggar och tak (sadeltak, pulpettak eller mansardtak) som klipps mot huvudtaket. Flyttad ända ut till takfoten står den i liv med väggen under (frontespis): framväggen blir en bit med väggen och taket tas bort framför den. På ett mansardtak får den gå över brytlinjen och tar då hål i båda takfallen.
 
 ### Uppskattning
-- Degmängd i gram och antal satser av ett grundrecept, inklusive spill.
+- Degmängd i gram och antal satser av ett grundrecept, inklusive spill. Receptet med mängderna för huset kan tas med sist i ritningen (se `docs/beslut.md`, Degreceptet).
 
 ### Framtida funktioner (inte nu, men arkitekturen ska tillåta dem)
 - Dekorläge: glasyrlinjer, godis och snö i 3D. Dekoration är objekttyper som inte ger några delar till underlaget.

@@ -9,6 +9,7 @@ import { hasErrors } from '../../core/rules/validateDesign';
 import { downloadDrawingPdf } from '../export/downloadPdf';
 import type { CaptureOverview } from '../three/OverviewCapture';
 import { createDrawingRequest } from '../export/drawingRequest';
+import { useViewSettings } from '../state/viewSettings';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignStore } from '../state/designStore';
 import { useSeenHints } from '../state/seenHints';
@@ -179,6 +180,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   }
 
   const houseName = useDesignStore((state) => state.houseName);
+  const isRecipeIncluded = useViewSettings((state) => state.isRecipeIncluded);
   const crumbs = listCrumbs(evaluation.placed, openInstanceId, openPart, selectedGroupSocket);
   useCurrentItemFrame(contentRef, selectCurrentItem(crumbs));
 
@@ -195,6 +197,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
         paper: PAPER_FORMATS[paper],
         overviewImage: captureOverview.current?.(),
         houseName,
+        isRecipeIncluded,
       });
       await downloadDrawingPdf(buildDrawingPages(request), PAPER_FORMATS[paper], uiStrings.pdfFileName);
       setPdfState('idle');

@@ -9,6 +9,8 @@ import { measureLabel, renderPartsPageSvg } from './drawingSvg';
 import { describeGroup, listPartPaths, sortByName } from './partNames';
 import type { OverviewContent } from './overviewSvg';
 import { countOverviewPages, renderOverviewPages } from './overviewSvg';
+import type { RecipePage } from './recipeSvg';
+import { renderRecipeSvg } from './recipeSvg';
 
 export interface DrawingRequest {
   parts: readonly Part[];
@@ -17,6 +19,8 @@ export interface DrawingRequest {
   /** Objekten som delarna kommer från, så att delarna får samma namn som i 3D-vyn. Utan dem heter delarna bara efter sin sort. */
   placed?: readonly PlacedInstance[];
   overview: Omit<OverviewContent, 'groups'>;
+  /** Receptet för materialet, när det ska tas med. Det står sist, på en egen sida. */
+  recipe?: RecipePage;
 }
 
 /**
@@ -31,13 +35,15 @@ export function listDrawingGroups(request: Pick<DrawingRequest, 'parts' | 'place
   return { groups, nameGroup };
 }
 
-/** Hela ritningen som en SVG per sida i skala 1:1: översikt först (bilden och dellistan), sedan delarna. */
+/** Hela ritningen som en SVG per sida i skala 1:1: översikt först (bilden och dellistan), sedan delarna och sist receptet när det är med. */
 export function buildDrawingPages(request: DrawingRequest): string[] {
   const { groups, nameGroup } = listDrawingGroups(request);
   const partPages = layoutPartPages(groups, request.paper, (group, maxWidth, tile) => measureLabel(group, nameGroup, maxWidth, tile));
   const overviewPageCount = countOverviewPages(request.overview);
-  const pageCount = partPages.length + overviewPageCount;
+  const recipePageCount = request.recipe ? 1 : 0;
+  const pageCount = partPages.length + overviewPageCount + recipePageCount;
   const overview = renderOverviewPages({ ...request.overview, groups }, request.paper, pageCount, nameGroup);
   const drawings = partPages.map((page, index) => renderPartsPageSvg(page, request.paper, { pageNumber: index + 1 + overviewPageCount, pageCount }, nameGroup));
-  return [...overview, ...drawings];
+  const recipe = request.recipe ? [renderRecipeSvg(request.recipe, request.paper, { pageNumber: pageCount, pageCount })] : [];
+  return [...overview, ...drawings, ...recipe];
 }
