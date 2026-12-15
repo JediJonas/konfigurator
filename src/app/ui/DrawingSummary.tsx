@@ -2,7 +2,9 @@ import { useId } from 'react';
 import { PAPER_FORMATS } from '../../core/layout/paper';
 import type { PaperFormat } from '../../core/layout/paper';
 import { useShallow } from 'zustand/react/shallow';
+import { activeDomain, translate } from '../activeDomain';
 import { useDesignStore } from '../state/designStore';
+import { useViewSettings } from '../state/viewSettings';
 import type { BuildStepSummary } from './drawingSummary';
 import { uiStrings } from './strings.sv';
 
@@ -16,12 +18,15 @@ interface DrawingSummaryProps {
 
 /**
  * Panelen när fliken Ritning är vald: antal sidor och delar, byggordning och
- * underst pappersformatet (ägarens val). Ingen rubrik eller hjälptext för
+ * underst pappersformatet (ägarens val) med kryssrutan för degreceptet under (ägarens önskan). Ingen rubrik eller hjälptext för
  * sidorna (ägarens val).
  */
 export function DrawingSummary({ pageCount, partCount, steps, hasErrors, onShowBuild }: DrawingSummaryProps) {
   const { paper, setPaper } = useDesignStore(useShallow(({ paper, setPaper }) => ({ paper, setPaper })));
   const paperId = useId();
+  const recipeId = useId();
+  const { isRecipeIncluded, setRecipeIncluded } = useViewSettings();
+  const hasRecipe = activeDomain.materials.some((material) => material.recipe);
   return (
     <section className="drawing-summary" aria-label={uiStrings.drawingMode}>
       <p className="drawing-summary-counts">{uiStrings.drawingCounts(pageCount, partCount)}</p>
@@ -48,6 +53,12 @@ export function DrawingSummary({ pageCount, partCount, steps, hasErrors, onShowB
           ))}
         </select>
       </div>
+      {hasRecipe ? (
+        <label className="field field-checkbox" htmlFor={recipeId}>
+          <input id={recipeId} type="checkbox" checked={isRecipeIncluded} onChange={(event) => setRecipeIncluded(event.target.checked)} />
+          <span>{translate('recipe.include')}</span>
+        </label>
+      ) : null}
     </section>
   );
 }

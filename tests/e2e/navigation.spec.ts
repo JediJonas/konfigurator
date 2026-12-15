@@ -68,9 +68,10 @@ test('visar ritningens sidor under fliken Ritning och går tillbaka till Bygg', 
   await expect(page.getByRole('img', { name: /^Sida 1 av \d+$/ })).toBeVisible();
   await expect(page.getByText(/^\d+ sidor · \d+ delar$/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Byggordning' })).toBeVisible();
-  // Ingen rubrik eller hjälptext för sidorna, och pappersformatet står underst i panelen.
+  // Ingen rubrik eller hjälptext för sidorna, och pappersformatet och receptet står underst i panelen.
   await expect(page.getByRole('heading', { name: 'Ritning i skala 1:1' })).toHaveCount(0);
-  await expect(page.locator('.drawing-summary > :last-child')).toContainText('Pappersformat');
+  await expect(page.locator('.drawing-summary > :nth-last-child(2)')).toContainText('Pappersformat');
+  await expect(page.locator('.drawing-summary > :last-child')).toContainText('Ta med recept');
   await expect(page.getByRole('button', { name: 'Ladda ner ritning (PDF)' })).toBeEnabled();
   // En sida öppnas större i en modal, och man stegar med knapparna eller piltangenterna.
   await page.getByRole('button', { name: /^Sida 1 av \d+$/ }).click();
