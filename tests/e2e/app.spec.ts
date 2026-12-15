@@ -174,7 +174,7 @@ test('öppnar fönstret när man trycker på det i 3D-vyn', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByLabel('Höjd över golvet')).toBeHidden();
   await waitForViewToSettle(page);
-  await page.mouse.click(622, 515);
+  await page.mouse.click(597, 507);
   await expect(page.getByRole('button', { name: 'Fönster 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel('Höjd över golvet')).toBeVisible();
 });
@@ -201,14 +201,14 @@ test('öppnar sektionen och väggen när man trycker på väggen, även samma v�
   // Mallens hus öppnas med Hus valt och ingen sektion utfälld.
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
   await waitForViewToSettle(page);
-  await page.mouse.click(540, 660);
+  await page.mouse.click(400, 560);
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByLabel(/^Längd/)).toBeVisible();
   const openWalls = page.getByRole('button', { name: /^Vägg \d$/, expanded: true });
   await expect(openWalls).toHaveCount(1);
   await openWalls.click();
   await expect(page.getByLabel(/^Längd/)).toHaveCount(0);
-  await page.mouse.click(540, 660);
+  await page.mouse.click(400, 560);
   await expect(page.getByLabel(/^Längd/)).toBeVisible();
 });
 
@@ -404,7 +404,7 @@ test.describe('pekskärm', () => {
     await page.waitForTimeout(500);
     const after = await view.boundingBox();
     if (!after) throw new Error('3D-vyn saknas');
-    await page.touchscreen.tap(after.x + after.width * 0.44, after.y + after.height * 0.69);
+    await page.touchscreen.tap(after.x + after.width * 0.454, after.y + after.height * 0.66);
     const heading = page.getByRole('button', { name: /^Dörr/ });
     await expect(heading).toHaveAttribute('aria-expanded', 'true');
     await expect

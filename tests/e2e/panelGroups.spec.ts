@@ -21,7 +21,7 @@ test('stänger Inställningar uppe till höger när man trycker på en vägg i 3
   await settings.click();
   await expect(page.getByRole('region', { name: 'Inställningar' })).toBeVisible();
   await waitForViewToSettle(page);
-  await page.mouse.click(540, 660);
+  await page.mouse.click(400, 560);
   await expect(page.getByRole('region', { name: 'Inställningar' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Vägg \d$/, expanded: true })).toHaveCount(1);
   await expect(settings).toHaveAttribute('aria-expanded', 'false');
