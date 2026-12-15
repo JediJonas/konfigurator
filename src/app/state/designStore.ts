@@ -8,7 +8,7 @@ import type { ChildRequest } from '../../core/rules/placement';
 import { setParamWithinRules } from '../../core/rules/paramAdjustment';
 import { snapAttachmentOffset } from '../../core/rules/placement';
 import { addProposedChild, addProposedInstance } from '../../core/rules/addProposedChild';
-import { pasteInstance } from '../../core/rules/pasteInstance';
+import { pasteInstance, pasteInstances } from '../../core/rules/pasteInstance';
 import type { StepDirection } from '../../core/rules/stepInstance';
 import { stepAlongSocket, stepParam } from '../../core/rules/stepInstance';
 import type { InstanceStep } from '../../core/rules/stepInstances';
@@ -86,7 +86,7 @@ interface DesignState {
    * Är markeringen tom börjar den med `currentId`, det som var valt innan.
    */
   toggleMarked: (instanceId: string, currentId?: string) => void;
-  /** Sätter ett fält. Gör ett nytt val, t.ex. taktypen, att en ärvd lutning inte går flyttas lutningen till närmaste som går. */
+  /** Sätter ett fält, även på de andra markerade av samma sort. Gör ett nytt val, t.ex. taktypen, att en ärvd lutning inte går flyttas lutningen till närmaste som går. */
   setParam: (instanceId: string, key: string, value: unknown) => void;
   setThickness: (thickness: number) => void;
   /** Skalar alla mått i huset, t.ex. 1,1 för 10 % större. Går att ångra med ett steg. */
@@ -109,10 +109,16 @@ interface DesignState {
   removeChild: (instanceId: string) => void;
   /** Tar bort flera objekt på en gång, som ett steg i historiken. */
   removeChildren: (instanceIds: readonly string[]) => void;
-  /** Objektet som Kopiera sparade, med det som sitter på det. Gäller bara medan sidan är öppen. */
-  copiedInstance?: Instance;
-  copyInstance: (instanceId: string) => void;
-  /** Klistrar in kopian på väggen eller takfallet närmast mitten där den ryms. Falskt när den inte ryms någonstans. */
+  /**
+   * Objekten som Kopiera sparade, med det som sitter på dem: ett, eller flera
+   * markerade på samma vägg eller takfall. Gäller bara medan sidan är öppen.
+   */
+  copiedInstances: readonly Instance[];
+  copyInstances: (instanceIds: readonly string[]) => void;
+  /**
+   * Klistrar in kopian på väggen eller takfallet närmast mitten där den ryms,
+   * och flera kopior med samma avstånd mellan sig. Falskt när de inte ryms någonstans.
+   */
   pasteInto: (target: { parentId: string; socketId: string }) => boolean;
   /** Flyttar ett objekt längs sin kopplingspunkt till närmaste tillåtna snäppläge. */
   moveAlongSocket: (instanceId: string, u: number) => void;
@@ -235,6 +241,17 @@ function removeAllFromDesign(state: DesignState, instanceIds: readonly string[])
   return { ...changeDesign(state, design), ...keepSelections(state, design, { design, renames: removal.renames, removedIds: removal.removedIds }) };
 }
 
+/**
+ * Objekten som ett fält i panelen ändrar (ägarens önskan): det öppna, och är
+ * det markerat med andra, alla markerade av samma sort, det öppna först.
+ */
+function listSameTypeMarked(state: DesignState, instanceId: string): string[] {
+  if (state.markedInstanceIds.length < 2 || !state.markedInstanceIds.includes(instanceId)) return [instanceId];
+  const typeOf = (id: string) => findInstance(state.design.root, id)?.type;
+  const type = typeOf(instanceId);
+  return [instanceId, ...state.markedInstanceIds.filter((id) => id !== instanceId && typeOf(id) === type)];
+}
+
 /** Markeringen efter ett Ctrl/Cmd- eller Shift-klick på `instanceId`. */
 function toggleInMarked(marked: readonly string[], instanceId: string, currentId: string | undefined): string[] {
   const start = marked.length > 0 ? [...marked] : currentId !== undefined ? [currentId] : [];
@@ -252,7 +269,11 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   paper: 'A4',
   history: EMPTY_HISTORY,
   setParam: (instanceId, key, value) =>
-    set((state) => changeDesign(state, setParamWithinRules(state.design, activeDomain, { instanceId, key, value }), `param:${instanceId}:${key}`)),
+    set((state) => {
+      const instanceIds = listSameTypeMarked(state, instanceId);
+      const design = instanceIds.reduce((current, id) => setParamWithinRules(current, activeDomain, { instanceId: id, key, value }), state.design);
+      return changeDesign(state, design, `param:${instanceIds.join(',')}:${key}`);
+    }),
   setThickness: (thickness) => set((state) => changeDesign(state, { ...state.design, material: { ...state.design.material, thickness } }, 'thickness')),
   scaleHouse: (factor) => set((state) => changeDesign(state, scaleDesign(state.design, activeDomain.objectTypes, factor))),
   setPaper: (paper) => set({ paper }),
@@ -304,11 +325,19 @@ export const useDesignStore = create<DesignState>((set, get) => ({
     ),
   removeChild: (instanceId) => set((state) => removeFromDesign(state, instanceId)),
   removeChildren: (instanceIds) => set((state) => removeAllFromDesign(state, instanceIds)),
-  copyInstance: (instanceId) => set((state) => ({ copiedInstance: findInstance(state.design.root, instanceId) })),
+  copiedInstances: [],
+  copyInstances: (instanceIds) =>
+    set((state) => ({
+      copiedInstances: instanceIds.flatMap((instanceId) => findInstance(state.design.root, instanceId) ?? []),
+    })),
   pasteInto: (target) => {
-    const { design, copiedInstance } = get();
-    if (!copiedInstance) return false;
-    const pasted = pasteInstance(design, activeDomain, { ...target, copied: copiedInstance });
+    const { design, copiedInstances } = get();
+    const [single] = copiedInstances;
+    if (!single) return false;
+    const pasted =
+      copiedInstances.length === 1
+        ? pasteInstance(design, activeDomain, { ...target, copied: single })
+        : pasteInstances(design, activeDomain, { ...target, copied: copiedInstances });
     if (pasted === design) return false;
     set((state) => changeDesign(state, pasted));
     return true;

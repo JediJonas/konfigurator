@@ -93,3 +93,15 @@ function hasAncestorIn(placed: readonly PlacedInstance[], entry: PlacedInstance,
   }
   return false;
 }
+
+/**
+ * De markerade som Kopiera tar med, när alla sitter på samma vägg eller samma
+ * takfall (ägarens val), så att de kan klistras in med samma avstånd mellan
+ * sig. Ett objekt på ett annat markerat följer med det. Ger inget när de sitter
+ * på olika ställen.
+ */
+export function listCopyableIds(marked: readonly MarkedTarget[]): string[] | undefined {
+  const copied = marked.filter((target) => !target.isInsideMarked);
+  const places = new Set(copied.map((target) => `${target.entry.parentId ?? ''}|${target.entry.instance.attachment?.socketId ?? ''}`));
+  return copied.length > 0 && places.size === 1 ? copied.map((target) => target.entry.instance.id) : undefined;
+}
