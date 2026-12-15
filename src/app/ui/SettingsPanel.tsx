@@ -59,6 +59,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
     );
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
+  const houseCount = useDesignStore((state) => state.houseCount);
   // Öppnades appen med en länk står ingen sektion öppen och inget är markerat.
   const [isOpenedFromLink] = useState(() => useHouseNotice.getState().notice === 'linkOpened');
   const [isExpanded, setIsExpanded] = useState(false);
@@ -78,7 +79,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
     instanceEntries.map((entry) => entry.instance.id),
     focus,
     idChange,
-    isOpenedFromLink ? undefined : findStartingOpenId(evaluation.placed),
+    { startingOpenId: isOpenedFromLink ? undefined : findStartingOpenId(evaluation.placed), houseKey: houseCount },
   );
   const openInstanceId = openInstance.openId;
   // 3D-vyn markerar fönstret eller dörren som är öppen i panelen.

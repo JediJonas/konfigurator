@@ -213,3 +213,21 @@ async function readOverviewImage(page: Page): Promise<string> {
   const svg = decodeURIComponent(((await firstPage.getAttribute('src')) ?? '').split(',').slice(1).join(','));
   return /href="(data:image\/png;base64,[^"]+)"/.exec(svg)?.[1] ?? '';
 }
+
+test('öppnar inget fönster när ett sparat hus öppnas ovanpå ett hus där fönstret saknas', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  await addWindow(page);
+  await openSavedHouses(page);
+  await page.getByLabel('Namn', { exact: true }).fill('Kyrkan');
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await page.getByRole('button', { name: 'Inställningar', exact: true }).click();
+  await page.getByRole('button', { name: 'Börja om' }).click();
+  await page.getByRole('button', { name: 'Ja, börja om' }).click();
+  // Fönstrets id finns inte i mallen, men fönstret är inte tillagt och ska inte öppnas eller markeras.
+  await openSavedHouses(page);
+  await page.getByRole('button', { name: 'Öppna Kyrkan' }).click();
+  await expect(page.locator('.toolbar-title')).toHaveText('Pepparkakshus· Kyrkan');
+  await expect(page.getByRole('toolbar', { name: /^Snabbval för/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
+});

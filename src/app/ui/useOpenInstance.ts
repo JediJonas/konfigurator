@@ -19,19 +19,29 @@ export function useOpenInstance(
   instanceIds: string[],
   focus: PanelFocus | undefined,
   idChange: OpenInstanceIdChange | undefined,
-  startingOpenId: string | undefined,
+  house: {
+    /** Objektet som står öppet från början, se `findStartingOpenId`. */
+    startingOpenId: string | undefined;
+    /** Ändras när ett annat hus öppnas; då stängs det som var öppet och inget nytt öppnas. */
+    houseKey?: number;
+  },
 ) {
+  const { startingOpenId, houseKey = 0 } = house;
   const focusedId = focus?.instanceId;
   const focusKey = focus?.key;
   const idsKey = instanceIds.join(' ');
   // Objektet som står öppet från början, se `findStartingOpenId`.
   const [openId, setOpenId] = useState<string | undefined>(startingOpenId);
-  const [known, setKnown] = useState({ instanceIds, idsKey, focusKey });
+  const [known, setKnown] = useState({ instanceIds, idsKey, focusKey, houseKey });
   // Ett nytt objekt varje gång, så att ett id som tas bort och läggs till igen också räknas.
   const [added, setAdded] = useState<{ instanceId: string }>();
   // Justeras direkt under ritningen i stället för i en effekt, så att panelen inte blinkar.
-  if (idsKey !== known.idsKey || focusKey !== known.focusKey) {
-    setKnown({ instanceIds, idsKey, focusKey });
+  if (houseKey !== known.houseKey) {
+    // Ett annat hus: dess objekt är inte nya, så inget öppnas av sig självt (ägarens önskan).
+    setKnown({ instanceIds, idsKey, focusKey, houseKey });
+    setOpenId(undefined);
+  } else if (idsKey !== known.idsKey || focusKey !== known.focusKey) {
+    setKnown({ instanceIds, idsKey, focusKey, houseKey });
     const newId = idChange ? idChange.addedId : findAddedId(known.instanceIds, instanceIds);
     if (newId) setAdded({ instanceId: newId });
     setOpenId(newId ?? (focusKey !== known.focusKey ? focusedId : undefined) ?? followId(openId, idChange));
