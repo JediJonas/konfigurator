@@ -25,10 +25,14 @@ function levelPlane(height: Mm): HeightPlane {
   return { slopeX: 0, slopeZ: 0, height };
 }
 
-/** Platt tak: en takskiva på väggarna och en kant runt om som står på skivan. */
+/**
+ * Platt tak: en takskiva på väggarna och en kant runt om som står på skivan.
+ * Kantens höjd 0 betyder ingen kant (ägarens val), bara takskivan.
+ */
 export function buildFlatLayout(params: SectionParams, context: RoofContext): RoofLayout {
   const plate = plateOver(params, context);
-  return { faces: [], plan: plate, support: [levelPlane(params.wallHeight)], plate, rim: { height: params.rimHeight } };
+  const rim = params.rimHeight > 0 ? { rim: { height: params.rimHeight } } : {};
+  return { faces: [], plan: plate, support: [levelPlane(params.wallHeight)], plate, ...rim };
 }
 
 /**

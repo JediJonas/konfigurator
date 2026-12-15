@@ -91,10 +91,17 @@ export const sectionParams = z.object({
     .meta({ labelKey: 'param.spirePitch', unit: '°', step: 1, visibleWhen: { roof: SPIRES }, ...roofField }),
   rimHeight: z
     .number()
-    .min(5)
+    .min(0)
     .max(40)
     .default(15)
-    .meta({ labelKey: 'param.rimHeight', unit: 'mm', step: 1, visibleWhen: { roof: ['flat'] }, ...roofField }),
+    .meta({
+      labelKey: 'param.rimHeight',
+      hintKey: 'hint.rimHeight',
+      unit: 'mm',
+      step: 1,
+      visibleWhen: { roof: ['flat'] },
+      ...roofField,
+    }),
   eaveOverhang: z
     .number()
     .min(0)
