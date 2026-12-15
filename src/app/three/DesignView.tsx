@@ -17,7 +17,9 @@ import { PartMesh } from './PartMesh';
 import type { PickArea } from './pickAreas';
 import { PickAreaMesh } from './PickAreaMesh';
 import type { SelectionHighlight } from '../ui/selectionHighlight';
-import { lightPositionForView } from './viewerLight';
+import { hasLightMoved, lightPositionForView } from './viewerLight';
+import { requestShadowUpdate, updateShadowsOnRequest } from './shadowUpdates';
+import { movingPixelRatio, SHARP_AGAIN_AFTER_MS } from './movingResolution';
 import { cameraPositionOutsideParts, prepareClearanceParts } from './cameraClearance';
 import { levelCameraHorizon } from './levelHorizon';
 import type { ClearancePart } from './cameraClearance';
@@ -101,6 +103,8 @@ export function DesignView({
     <Canvas
       // Ritar bara om när något ändras, vilket sparar batteri i mobilen.
       frameloop="demand"
+      // Medan vyn rör sig ritas färre bildpunkter, och skärpan kommer tillbaka när den står still (`MovingResolution`).
+      performance={{ debounce: SHARP_AGAIN_AFTER_MS }}
       // Vanliga mjuka kanter (PCFShadowMap). three.js har tagit bort PCFSoftShadowMap, som `shadows` utan värde ger.
       shadows="percentage"
       camera={{ position: START_CAMERA_POSITION_MM, fov: 40, near: 1, far: 5000 }}
@@ -110,7 +114,7 @@ export function DesignView({
     >
       <color attach="background" args={[BACKGROUND_COLOR]} />
       <hemisphereLight args={['#fff8ee', '#8a7560', 1.2]} />
-      <ViewerLight shadowBox={shadowBox} />
+      <ViewerLight shadowBox={shadowBox} parts={parts} bead={edgeBead ? bead : undefined} />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.5} receiveShadow userData={{ [VIEWER_PLATE_FLAG]: true }}>
         <circleGeometry args={[plateRadius(extent), 64]} />
         <meshStandardMaterial color="#fbfbf8" roughness={0.4} />
@@ -139,8 +143,10 @@ export function DesignView({
       <OverviewCapture partsRef={partsRef} captureRef={captureRef} />
       <CameraClearance parts={parts} />
       <HorizonLeveling />
+      <MovingResolution />
       <OrbitControls
         makeDefault
+        regress
         target={START_CAMERA_TARGET_MM}
         maxPolarAngle={Math.PI / 2 - 0.05}
         minDistance={MIN_ORBIT_DISTANCE_MM}
@@ -185,6 +191,26 @@ function CameraClearance({ parts }: { parts: Part[] }) {
 }
 
 /**
+ * Ritar med färre bildpunkter (`movingPixelRatio`) per CSS-pixel medan man vrider
+ * eller zoomar (kontrollerna sänker `performance.current`) och skarpt igen
+ * när vyn har stått still en stund. Ställer duken direkt i stället för via
+ * `setDpr`, eftersom React Three Fiber sätter tillbaka skärmens upplösning
+ * varje gång duken ritas om av React.
+ */
+function MovingResolution() {
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const isMoving = useThree((state) => state.performance.current < state.performance.max);
+  const sharpRatio = useThree((state) => state.viewport.dpr);
+
+  useEffect(() => {
+    gl.setPixelRatio(isMoving ? movingPixelRatio(sharpRatio) : sharpRatio);
+    invalidate();
+  }, [gl, invalidate, isMoving, sharpRatio]);
+  return null;
+}
+
+/**
  * Håller horisonten vågrät: varje gång vyn ändras, t.ex. när man scrollar
  * mitt i Centreras glidning, rättas kameran om den har börjat luta.
  */
@@ -216,11 +242,17 @@ function moveCameraOutside(camera: Camera, target: Vector3, parts: ClearancePart
   camera.position.set(position.x, position.y, position.z);
 }
 
-/** Riktat ljus med skugga som följer betraktaren, så att skuggan flyttar sig när man vrider fatet. */
-function ViewerLight({ shadowBox }: { shadowBox: ShadowCameraBox }) {
+/**
+ * Riktat ljus med skugga som följer betraktaren, så att skuggan flyttar sig när man vrider fatet.
+ * Skuggan räknas bara om när lampan har flyttat sig eller huset har ändrats, inte när man
+ * bara zoomar, eftersom lampan står still då och skuggan ritar hela huset en gång till.
+ */
+function ViewerLight({ shadowBox, parts, bead }: { shadowBox: ShadowCameraBox; parts: Part[]; bead: BeadBuffers | undefined }) {
   const lightRef = useRef<DirectionalLight>(null);
   const controls = useThree((state) => state.controls) as unknown as { target: Vector3 } | null;
   const scene = useThree((state) => state.scene);
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
     const light = lightRef.current;
@@ -232,12 +264,21 @@ function ViewerLight({ shadowBox }: { shadowBox: ShadowCameraBox }) {
     };
   }, [scene]);
 
+  useEffect(() => updateShadowsOnRequest(gl), [gl]);
+
+  // Huset eller skuggans ruta har ändrats: skuggan räknas om vid nästa bild.
+  useEffect(() => {
+    requestShadowUpdate(gl);
+    invalidate();
+  }, [gl, invalidate, parts, bead, shadowBox]);
+
   // Körs bara när vyn ritas om, alltså när kameran eller huset har ändrats.
-  useFrame(({ camera }) => {
+  useFrame(({ camera, gl: renderer }) => {
     const light = lightRef.current;
     if (!light) return;
     const target = controls?.target ?? new Vector3(0, 0, 0);
     const position = lightPositionForView(camera.position, target);
+    if (hasLightMoved({ position: light.position, target: light.target.position }, { position, target })) requestShadowUpdate(renderer);
     light.position.set(position.x, position.y, position.z);
     light.target.position.copy(target);
   });

@@ -23,3 +23,25 @@ export function lightPositionForView(camera: Point3, target: Point3): Point3 {
     z: target.z + right.z * offset.right + towardViewer.z * offset.towardViewer,
   };
 }
+
+/** Så lite får lampan flytta sig utan att skuggan räknas om; zoomen ger avrundningsfel i vinkeln. */
+const LIGHT_MOVE_TOLERANCE_MM = 1e-3;
+
+/** Var lampan står och vart den lyser. */
+export interface LightPose {
+  position: Point3;
+  target: Point3;
+}
+
+/**
+ * Om lampan står någon annanstans än förra bilden, t.ex. när man vrider vyn
+ * eller efter översiktsbilden. Då måste skuggan räknas om; zoomar man bara
+ * står lampan still och skuggan är densamma.
+ */
+export function hasLightMoved(previous: LightPose, next: LightPose): boolean {
+  return !isSamePoint(previous.position, next.position) || !isSamePoint(previous.target, next.target);
+}
+
+function isSamePoint(a: Point3, b: Point3): boolean {
+  return Math.abs(a.x - b.x) < LIGHT_MOVE_TOLERANCE_MM && Math.abs(a.y - b.y) < LIGHT_MOVE_TOLERANCE_MM && Math.abs(a.z - b.z) < LIGHT_MOVE_TOLERANCE_MM;
+}
