@@ -11,7 +11,7 @@ import type { Instance } from '../../../core/model/design';
 import type { Modifier } from '../../../core/model/modifier';
 import type { BuildContext, PartParam, Socket } from '../../../core/model/objectType';
 import { WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
-import { canStandFlush, isExtension, isFlushExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstWall } from './sectionGeometry';
+import { isExtension, isFlushExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstWall } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import type { WallSide } from './sectionWalls';
 import { FLUSH_GABLE_ID, listWallSides, profileAlong, wallSupport, wallTopProfile } from './sectionWalls';
@@ -124,21 +124,9 @@ function buildWallSurfaceSockets(instance: Instance, params: SectionParams, cont
       bounds,
       topBounds: convexHull([...bounds, ...roofInSocket]),
       ownerPartId: `${instance.id}/${side.id}`,
-      partParams: listPartParams(side, params, context),
+      partParams: WALL_PARAMS[side.pair],
     };
   });
-}
-
-/** Kryssrutan I liv med väggen, på en tillbyggnads gavel. */
-const FLUSH_PARAM: PartParam = { key: 'isFlush', labelKey: 'param.isFlush', hintKey: 'hint.isFlush' };
-
-/**
- * Fälten på väggen. En tillbyggnads gavel har också kryssrutan I liv med
- * väggen där den kan stå så, och alltid när den står så, så att krysset går att ta bort.
- */
-function listPartParams(side: WallSide, params: SectionParams, context: BuildContext): PartParam[] {
-  const hasFlushChoice = side.id === FLUSH_GABLE_ID && (isFlushExtension(params, context) || canStandFlush(params, context));
-  return hasFlushChoice ? [...WALL_PARAMS[side.pair], FLUSH_PARAM] : WALL_PARAMS[side.pair];
 }
 
 /**

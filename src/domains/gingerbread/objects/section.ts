@@ -6,7 +6,7 @@ import { listExtensionCandidates } from './extensionProposal';
 import { listNeighborCandidates } from './neighborProposal';
 import { inheritSectionParams } from './sectionInheritance';
 import { buildRoofParts } from './roof/roofParts';
-import { isDepthBuildable, isExtension, isFlushExtension, resolveSectionParams, roofContext } from './sectionGeometry';
+import { isDepthBuildable, isExtension, isFlushExtension, listHiddenSectionParams, resolveSectionParams, roofContext } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import { ROOF_GROUP_KEY, sectionParams } from './sectionParams';
 import {
@@ -58,6 +58,7 @@ export const sectionType: ObjectType<SectionParams> = {
   modifiers: (_instance, params, context) => buildOpening(params, context),
   isParamsValid: (params, context) => isDepthBuildable(params, context),
   resolveParams: resolveSectionParams,
+  listHiddenParams: listHiddenSectionParams,
   mountMatrix: (params, context) => wallMountMatrix(params, context),
   footprint: (params, context) => sectionBodyFootprint(params, context),
   socketOutline: (params, context) => sectionSocketOutline(params, context),

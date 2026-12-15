@@ -61,7 +61,7 @@ export const sectionParams = z.object({
   // Längd står bara på långväggarna, så att den inte dyker upp på sektionen när långväggarna är dolda i liv med väggen.
   depth: z.number().min(MIN_SECTION_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5, isShownAtPart: true }),
   // Bara på en tillbyggnads gavel, där det går (`sectionSockets.ts`); längden finns kvar när krysset tas bort.
-  isFlush: z.boolean().optional().meta({ labelKey: 'param.isFlush', hintKey: 'hint.isFlush', isShownAtPart: true }),
+  isFlush: z.boolean().optional().meta({ labelKey: 'param.isFlush', hintKey: 'hint.isFlush' }),
   wallHeight: z.number().min(40).max(MAX_WALL_HEIGHT_MM).default(100).meta({ labelKey: 'param.wallHeight', unit: 'mm', step: 5 }),
   roof: z
     .enum(ROOF_TYPES)

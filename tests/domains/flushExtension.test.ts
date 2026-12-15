@@ -88,21 +88,18 @@ describe('kryssrutan I liv med husets vägg', () => {
   const flushFieldOn = (design: Design) =>
     placeInstances(design, gingerbreadDomain)
       .filter((placed) => placed.instance.id === 'S2')
-      .flatMap((placed) =>
-        placed.sockets
-          .filter((socket) => !isBesideSocketId(socket.id) && socket.partParams?.some((param) => param.key === 'isFlush'))
-          .map((socket) => socket.id),
-      );
+      .filter((placed) => !(placed.objectType.listHiddenParams?.(placed.params, placed.context) ?? []).includes('isFlush'))
+      .map((placed) => placed.instance.id);
 
-  it('finns på tillbyggnadens gavel bara där den kan stå i liv med väggen', () => {
-    expect(flushFieldOn(designWithExtensions(extension('side-right', EXTENSION_PARAMS)))).toEqual(['gable-front']);
+  it('finns på tillbyggnaden bara där den kan stå i liv med husets vägg', () => {
+    expect(flushFieldOn(designWithExtensions(extension('side-right', EXTENSION_PARAMS)))).toEqual(['S2']);
     expect(flushFieldOn(designWithExtensions(extension('gable-front', EXTENSION_PARAMS)))).toEqual([]);
     expect(flushFieldOn(designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, roof: 'hip' })))).toEqual([]);
-    expect(flushFieldOn(designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, roof: 'mansard' })))).toEqual(['gable-front']);
+    expect(flushFieldOn(designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, roof: 'mansard' })))).toEqual(['S2']);
   });
 
   it('finns kvar när den är ikryssad, så att krysset går att ta bort', () => {
-    expect(flushFieldOn(designWithExtensions(extension('gable-front', FLUSH_PARAMS)))).toEqual(['gable-front']);
+    expect(flushFieldOn(designWithExtensions(extension('gable-front', FLUSH_PARAMS)))).toEqual(['S2']);
   });
 
   it('döljer långväggarna och deras Längd när den är ikryssad, och längden kommer tillbaka utan kryss', () => {

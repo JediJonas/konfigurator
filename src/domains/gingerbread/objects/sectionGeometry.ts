@@ -46,6 +46,14 @@ export function canStandFlush(params: SectionParams, context: BuildContext): boo
   return isExtension(context) && isUnderEave && FLUSH_ROOFS.includes(params.roof) && !isRoofTurned(params);
 }
 
+/**
+ * Fälten som sektionen inte visar: kryssrutan I liv med husets vägg finns bara
+ * där tillbyggnaden kan stå så, och alltid när den står så, så att krysset går att ta bort.
+ */
+export function listHiddenSectionParams(params: SectionParams, context: BuildContext): string[] {
+  return params.isFlush === true || canStandFlush(params, context) ? [] : ['isFlush'];
+}
+
 /** Om längden går att bygga: i liv med väggen bara där det går (`canStandFlush`). */
 export function isDepthBuildable(params: SectionParams, context: BuildContext): boolean {
   return params.depth >= MIN_SECTION_DEPTH_MM || (isFlushExtension(params, context) && canStandFlush(params, context));

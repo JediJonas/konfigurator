@@ -195,6 +195,8 @@ export interface ObjectType<P = Record<string, unknown>> {
    * sparade värdena, så att en längd finns kvar när kryssrutan tas bort.
    */
   resolveParams?(params: P, context: BuildContext): P;
+  /** Fälten som inte visas för just det här objektet, t.ex. en kryssruta som bara går på vissa väggar. */
+  listHiddenParams?(params: P, context: BuildContext): string[];
   paramCandidates?(socket: Socket, context: BuildContext, inherited: Record<string, unknown>, findRelated: RelatedParamsLookup): Record<string, unknown>[];
   /**
    * Samma objekt, med samma storlek, på andra lägen i kopplingspunkten än längs
