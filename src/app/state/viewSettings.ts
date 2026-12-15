@@ -24,12 +24,12 @@ export function rememberShowEdgeBead(storage: ViewSettingsStorage | undefined, i
   }
 }
 
-/** Läser om receptet ska med i ritningen. Av från början (ägarens önskan: bara när man har kryssat i det). */
+/** Läser om receptet ska med i ritningen. På från början (ägarens önskan) och när lagringen inte går att läsa; ett val som sparats gäller. */
 export function readIncludeRecipe(storage: ViewSettingsStorage | undefined): boolean {
   try {
-    return storage?.getItem(RECIPE_STORAGE_KEY) === '1';
+    return storage?.getItem(RECIPE_STORAGE_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 
