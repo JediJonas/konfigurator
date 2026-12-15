@@ -201,7 +201,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'buildStep.2': 'Tillbyggnadernas väggar',
   'buildStep.3': 'Tak',
   'buildStep.4': 'Detaljer',
-  'recipe.include': 'Ta med degrecept',
+  'recipe.include': 'Ta med recept',
   'recipe.title': 'Degrecept',
   'recipe.step.1': 'Smält smör och sirap i en kastrull.',
   'recipe.step.2': 'Blanda socker och kryddor i en bunke.',
