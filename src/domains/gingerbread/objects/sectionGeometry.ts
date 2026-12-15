@@ -33,14 +33,25 @@ export function resolveSectionParams(params: SectionParams, context: BuildContex
   return isExtension(context) && params.isFlush ? { ...params, depth: FLUSH_DEPTH_MM } : params;
 }
 
+/** Taken som har en gavel som kan bli en del av husets vägg. */
+const FLUSH_ROOFS: readonly string[] = ['gable', 'mansard'];
+
 /**
- * Om tillbyggnaden kan stå i liv med väggen (ägarens val): med sadeltak som
- * inte är vridet, på en vägg där husets tak lutar ner mot väggen. Väggen har
+ * Om tillbyggnaden kan stå i liv med väggen (ägarens val): med sadeltak eller
+ * mansardtak som inte är vridet, på en vägg där husets tak lutar ner mot väggen. Väggen har
  * då takfallen ovanför sig som alternativ.
  */
 export function canStandFlush(params: SectionParams, context: BuildContext): boolean {
   const isUnderEave = (context.socket?.alternativePartIds?.length ?? 0) > 0;
-  return isExtension(context) && isUnderEave && params.roof === 'gable' && !isRoofTurned(params);
+  return isExtension(context) && isUnderEave && FLUSH_ROOFS.includes(params.roof) && !isRoofTurned(params);
+}
+
+/**
+ * Fälten som sektionen inte visar: kryssrutan I liv med husets vägg finns bara
+ * där tillbyggnaden kan stå så, och alltid när den står så, så att krysset går att ta bort.
+ */
+export function listHiddenSectionParams(params: SectionParams, context: BuildContext): string[] {
+  return params.isFlush === true || canStandFlush(params, context) ? [] : ['isFlush'];
 }
 
 /** Om längden går att bygga: i liv med väggen bara där det går (`canStandFlush`). */

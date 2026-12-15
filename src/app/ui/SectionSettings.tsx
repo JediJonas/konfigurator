@@ -53,7 +53,8 @@ export function SectionSettings(props: SectionSettingsProps) {
   const { instance } = entry;
   const walls = listPanelWalls(entry, nested);
   const wallKeys = new Set(walls.flatMap((wall) => (wall.socket.partParams ?? []).map((param) => param.key)));
-  const sectionFields = paramFields.filter((field) => !wallKeys.has(field.key) && field.meta.isShownAtPart !== true);
+  const hiddenKeys = new Set(entry.objectType.listHiddenParams?.(entry.params, entry.context) ?? []);
+  const sectionFields = paramFields.filter((field) => !wallKeys.has(field.key) && !hiddenKeys.has(field.key) && field.meta.isShownAtPart !== true);
   const violationsOf = (instanceId: string) => violations.filter((violation) => violation.instanceId === instanceId);
   // Fel på t.ex. en takkupa och fönstret i den märks på gruppen, t.ex. Tak, så att inget som stoppar ritningen göms.
   const hasErrorInGroup = (groupKey: string) => hasError(listInGroups(nested, (key) => key === groupKey).flatMap((child) => violationsOf(child.instance.id)));

@@ -74,7 +74,8 @@ export const valleyResolver: InteractionResolver = {
         // Värdens tak är helt så länge tillbyggnadens väggar inte går upp över värdens vägg; då kapas tillbyggnaden mot det.
         // Annars tas värdens takutsprång ur där tillbyggnaden sitter och tillbyggnaden kapas inte där urtaget är.
         const isOpeningHost = hasWallsAboveHost(entry) || isFlush(entry);
-        const outsides = isOpeningHost ? listOutsideStrip(entry, socket) : [];
+        // I liv med väggen kapas taket mot värdens tak även i urtaget, så att vinkelrännan går rak ända ner till takfoten.
+        const outsides = isOpeningHost && !isFlush(entry) ? listOutsideStrip(entry, socket) : [];
         const clipOwn = (part: Part): Part[] => {
           // Väggar som går upp över värdens vägg kapas mot värdens tak och kan bli flera bitar.
           if (isUpright(part) && part.isAwaitingTrim) {
@@ -380,8 +381,10 @@ function describeStrip(extension: PlacedInstance, socket: Socket) {
   const roofAcross = extension.parts
     .filter(isRoofSlabPart)
     .flatMap((part) => part.outline.map((point) => dot3(subtract3(transformPoint(part.transform, vec3(point.x, point.y, 0)), origin), across)));
-  const reachRight = Math.max(halfWidth, ...roofAcross);
-  const reachLeft = Math.max(halfWidth, ...roofAcross.map((value) => -value));
+  // I liv med väggen följer urtaget bara taket, så att det slutar där vinkelrännan börjar vid takfoten.
+  const wallHalfWidth = isFlush(extension) ? Number.NEGATIVE_INFINITY : halfWidth;
+  const reachRight = Math.max(wallHalfWidth, ...roofAcross);
+  const reachLeft = Math.max(wallHalfWidth, ...roofAcross.map((value) => -value));
   return {
     right: { normal: across, offset: dot3(across, origin) + reachRight },
     left: { normal: reverse, offset: dot3(reverse, origin) + reachLeft },
@@ -398,6 +401,17 @@ function describeStrip(extension: PlacedInstance, socket: Socket) {
  */
 function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Part[] {
   const { right, left, behind } = describeStrip(extension, socket);
+  if (isFlush(extension)) {
+    // I liv med väggen tas bara det som ligger under tillbyggnadens tak vid ovansidan, så att urtaget följer vinkelrännan.
+    // Sidorna ges av tillbyggnadens takfall och takfötter, inte av urtagets bredd.
+    const onTop = { ...behind, depth: part.thickness };
+    // Bara där värdens ovansida ligger under tillbyggnadens takskiva. Där skivorna möts står värdens tak kvar, så att inget glapp blir mellan dem.
+    const limits = describeHostRoof(extension).map((slab) => {
+      const top = belowTopOf(slab, part.thickness);
+      return { ...top, offset: top.offset - slab.thickness };
+    });
+    return removeRegionsKeepingPieces(part, [regionOnPart(part, [onTop, ...limits])]);
+  }
   return removeRegionsKeepingPieces(part, [regionThroughPart(part, [right, left, behind, ...listRoofLimits(extension)])]);
 }
 
