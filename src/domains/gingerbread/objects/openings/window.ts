@@ -13,7 +13,7 @@ import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpening
 import { DOOR_TYPE_ID, doorHeadHeight } from './door';
 import { MAX_WALL_HEIGHT_MM } from '../sectionParams';
 import { PROPOSAL_SPACING_MM } from '../clearance';
-import { MIN_SILL_HEIGHT_MM, MIN_WINDOW_SIZE_MM, proposeWindowSize, windowOpeningHeight } from './openingProposal';
+import { MIN_SILL_HEIGHT_MM, MIN_WINDOW_SIZE_MM, MIN_WINDOW_WIDTH_MM, proposeWindowSize, windowOpeningHeight } from './openingProposal';
 
 export const WINDOW_TYPE_ID = 'gb.window';
 
@@ -23,7 +23,7 @@ const SHAPES_WITH_HEIGHT = ['arch', 'rect', 'slanted', 'pointed', 'triangle'] as
 const SHAPES_WITH_INVERT: readonly OpeningShape[] = ['slanted', 'triangle'];
 
 export const windowParams = z.object({
-  width: z.number().min(MIN_WINDOW_SIZE_MM).max(200).default(30).meta({ labelKey: 'param.openingWidth', unit: 'mm', step: 5, isInherited: true }),
+  width: z.number().min(MIN_WINDOW_WIDTH_MM).max(200).default(30).meta({ labelKey: 'param.openingWidth', unit: 'mm', step: 5, isInherited: true }),
   height: z
     .number()
     .min(MIN_WINDOW_SIZE_MM)

@@ -42,11 +42,12 @@ export const MAX_WALL_HEIGHT_MM = 400;
 
 /**
  * Minsta djup för en sektion (ägarens önskan: kortare tillbyggnader än 60 mm).
- * Långväggarna blir djupet minus tjockleken, 16 mm vid 20 mm, vilket går att
- * skära och hantera. Under ungefär 12 mm slås kristyrens kanter i väggarnas
- * ändar ihop (`ICING_MERGE_DISTANCE_MM`), och vid 4 mm försvinner långväggarna.
+ * Ägaren vill kunna ha 1 cm breda sidoväggar, så Längd går ner till 10 mm.
+ * Långväggarna blir då 6 mm på en tillbyggnad och 2 mm mellan två gavlar.
+ * Under ungefär 12 mm slås kristyrens kanter i väggarnas ändar ihop
+ * (`ICING_MERGE_DISTANCE_MM`).
  */
-export const MIN_SECTION_DEPTH_MM = 20;
+export const MIN_SECTION_DEPTH_MM = 10;
 
 export const sectionParams = z.object({
   width: z.number().min(60).max(400).default(140).meta({ labelKey: 'param.width', unit: 'mm', step: 5 }),

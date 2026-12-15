@@ -9,8 +9,8 @@ const THICKNESS = 4;
 const keyAsLabel = (key: string) => key;
 
 describe('kort tillbyggnad', () => {
-  it('tillåter djup ner till 20 mm men inte kortare', () => {
-    expect(MIN_SECTION_DEPTH_MM).toBe(20);
+  it('tillåter djup ner till 10 mm men inte kortare', () => {
+    expect(MIN_SECTION_DEPTH_MM).toBe(10);
     expect(sectionParams.shape.depth.safeParse(MIN_SECTION_DEPTH_MM).success).toBe(true);
     expect(sectionParams.shape.depth.safeParse(MIN_SECTION_DEPTH_MM - 5).success).toBe(false);
   });
