@@ -15,6 +15,7 @@ import { AddIcon, CopyIcon, PasteIcon, RemoveIcon } from './quickActionIcons';
 import { NOTICE_VISIBLE_MS } from './noticeTiming';
 import { readQuickActionShortcut } from './quickActionShortcut';
 import type { MarkedTarget, SelectionTarget } from './selectionTarget';
+import { listCopyableIds } from './selectionTarget';
 import { uiStrings } from './strings.sv';
 
 /**
@@ -25,17 +26,17 @@ import { uiStrings } from './strings.sv';
  * likadant för alla objekt; en sektion kopieras t.ex. för en borg med flera
  * torn). Sektionen som står på fatet går inte att ta bort. Samma knappar finns
  * i panelen, utom Kopiera och Klistra in; här slipper man leta efter dem.
- * Med flera markerade objekt finns bara Ta bort, som tar bort alla, även
- * olika sorter (ägarens val).
+ * Med flera markerade objekt finns Ta bort, som tar bort alla, även olika
+ * sorter, och Kopiera när de sitter på samma vägg eller takfall (ägarens val).
  */
 export function QuickActions({ target, marked }: { target: SelectionTarget | undefined; marked?: readonly MarkedTarget[] }) {
-  const { design, removeChild, removeChildren, copiedInstance, copyInstance, pasteInto } = useDesignStore(
-    useShallow(({ design, removeChild, removeChildren, copiedInstance, copyInstance, pasteInto }) => ({
+  const { design, removeChild, removeChildren, copiedInstances, copyInstances, pasteInto } = useDesignStore(
+    useShallow(({ design, removeChild, removeChildren, copiedInstances, copyInstances, pasteInto }) => ({
       design,
       removeChild,
       removeChildren,
-      copiedInstance,
-      copyInstance,
+      copiedInstances,
+      copyInstances,
       pasteInto,
     })),
   );
@@ -47,22 +48,34 @@ export function QuickActions({ target, marked }: { target: SelectionTarget | und
     return () => window.clearTimeout(timer);
   }, [status]);
   const showStatus = (text: string) => setStatus({ text });
-  const copiedType = copiedInstance ? activeDomain.objectTypes.find((objectType) => objectType.id === copiedInstance.type) : undefined;
+  const copiedTypes = copiedInstances.map((copied) => activeDomain.objectTypes.find((objectType) => objectType.id === copied.type));
+  const fittingTypes = target?.kind === 'socket' ? listWallObjectTypes(activeDomain, target.entry, target.socket) : [];
   const pasteSocket =
-    target?.kind === 'socket' && copiedType && listWallObjectTypes(activeDomain, target.entry, target.socket).includes(copiedType) ? target.socket : undefined;
-  const copiedName = copiedType ? translate(copiedType.labelKey) : '';
+    target?.kind === 'socket' && copiedTypes.length > 0 && copiedTypes.every((copiedType) => copiedType && fittingTypes.includes(copiedType))
+      ? target.socket
+      : undefined;
+  const copiedName = copiedTypes.length === 1 && copiedTypes[0] ? translate(copiedTypes[0].labelKey) : uiStrings.copiedGroup;
   // Sektionen på fatet går inte att ta bort, och ett objekt i ett annat markerat följer med det.
   const removableIds = marked
     ?.filter((candidate) => (candidate.kind === 'object' || candidate.isRemovable) && !candidate.isInsideMarked)
     .map((candidate) => candidate.entry.instance.id);
+  const copyableIds = marked ? listCopyableIds(marked) : undefined;
   const actions = marked
-    ? { remove: removableIds && removableIds.length > 0 ? removableIds.join(',') : undefined }
+    ? {
+        remove: removableIds && removableIds.length > 0 ? removableIds.join(',') : undefined,
+        copy: copyableIds
+          ? () => {
+              copyInstances(copyableIds);
+              showStatus(uiStrings.copiedMany(uiStrings.markedNames(copyableIds.map((instanceId) => nameInstance(design.root, instanceId)))));
+            }
+          : undefined,
+      }
     : {
         remove: target?.kind === 'object' || (target?.kind === 'section' && target.isRemovable) ? target.entry.instance.id : undefined,
         copy:
           target && target.kind !== 'socket'
             ? () => {
-                copyInstance(target.entry.instance.id);
+                copyInstances([target.entry.instance.id]);
                 showStatus(uiStrings.copied(nameInstance(design.root, target.entry.instance.id)));
               }
             : undefined,
@@ -85,23 +98,34 @@ export function QuickActions({ target, marked }: { target: SelectionTarget | und
     const removedNames = (removableIds ?? []).map((instanceId) => nameInstance(design.root, instanceId));
     const markedName = uiStrings.markedNames(names);
     return (
-      <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(markedName)}>
-        <span className="quick-actions-name" aria-hidden="true">
-          {markedName}
-        </span>
-        {removableIds && actions.remove ? (
-          <ConfirmAction
-            key={actions.remove}
-            label={uiStrings.remove}
-            icon={<RemoveIcon />}
-            question={uiStrings.removeMarkedQuestion(removedNames)}
-            confirmLabel={uiStrings.confirmRemove}
-            onConfirm={() => removeChildren(removableIds)}
-            className="quick-action"
-            confirmRequest={removeRequest}
-          />
-        ) : null}
-      </div>
+      <>
+        <div className="quick-actions" role="toolbar" aria-label={uiStrings.quickActions(markedName)}>
+          <span className="quick-actions-name" aria-hidden="true">
+            {markedName}
+          </span>
+          {actions.copy ? (
+            <button type="button" className="quick-action" onClick={actions.copy}>
+              <CopyIcon />
+              {uiStrings.copy}
+            </button>
+          ) : null}
+          {removableIds && actions.remove ? (
+            <ConfirmAction
+              key={actions.remove}
+              label={uiStrings.remove}
+              icon={<RemoveIcon />}
+              question={uiStrings.removeMarkedQuestion(removedNames)}
+              confirmLabel={uiStrings.confirmRemove}
+              onConfirm={() => removeChildren(removableIds)}
+              className="quick-action"
+              confirmRequest={removeRequest}
+            />
+          ) : null}
+        </div>
+        <p className="quick-actions-status" role="status">
+          {status?.text}
+        </p>
+      </>
     );
   }
   if (!target) return null;

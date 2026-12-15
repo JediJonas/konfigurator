@@ -5,7 +5,7 @@ import { findInstance } from '../../src/core/model/instanceTree';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { chooseMarkedSteps } from '../../src/app/ui/arrowKeyShortcut';
 import { describeHighlight } from '../../src/app/ui/selectionHighlight';
-import { describeMarkedTargets } from '../../src/app/ui/selectionTarget';
+import { describeMarkedTargets, listCopyableIds } from '../../src/app/ui/selectionTarget';
 import { uiStrings } from '../../src/app/ui/strings.sv';
 import { isAddingToSelection } from '../../src/app/three/selectionClick';
 import { useDesignStore } from '../../src/app/state/designStore';
@@ -57,10 +57,17 @@ describe('flera markerade objekt', () => {
     expect([...highlight.partIds].every((id) => parts.find((part) => part.id === id)?.sourceInstanceId.startsWith('F'))).toBe(true);
   });
 
+  it('kopieras bara när alla sitter på samma vägg, med det som sitter på ett markerat torn', () => {
+    expect(listCopyableIds(describeMarkedTargets(placed, ['F1', 'F2'])!)).toEqual(['F1', 'F2']);
+    expect(listCopyableIds(describeMarkedTargets(placed, ['F1', 'D1'])!)).toBeUndefined();
+    expect(listCopyableIds(describeMarkedTargets(placed, ['S2', 'S2:F1'])!)).toEqual(['S2']);
+  });
+
   it('räknas upp i snabbvalen och i frågan före Ta bort', () => {
     expect(uiStrings.markedNames(['Fönster 1', 'Fönster 2', 'Dörr 1'])).toBe('Fönster 1, fönster 2 och dörr 1');
     expect(uiStrings.removeMarkedQuestion(['Fönster 1', 'Dörr 2'])).toBe('Vill du ta bort fönster 1 och dörr 2?');
     expect(uiStrings.removeMarkedQuestion(['A', 'B', 'C', 'D'])).toBe('Vill du ta bort de 4 markerade?');
+    expect(uiStrings.copiedMany(uiStrings.markedNames(['Fönster 1', 'Fönster 2']))).toBe('Fönster 1 och fönster 2 är kopierade.');
   });
 });
 
@@ -102,6 +109,31 @@ describe('markeringen i designStore', () => {
     expect(findInstance(root, 'F2')).toBeUndefined();
     store.getState().undo();
     expect(store.getState().design).toEqual(design);
+  });
+
+  it('kopierar flera och klistrar in dem på en annan vägg i ett steg', () => {
+    store.getState().copyInstances(['F1', 'F2']);
+    expect(store.getState().pasteInto({ parentId: 'S1', socketId: 'gable-back' })).toBe(true);
+    const copies = ['S1:F1', 'S1:F2'].map((id) => findInstance(store.getState().design.root, id)?.attachment);
+    expect(copies.map((attachment) => attachment?.socketId)).toEqual(['gable-back', 'gable-back']);
+    store.getState().undo();
+    expect(store.getState().design).toEqual(design);
+  });
+
+  it('ändrar ett fält på alla markerade av samma sort, som ett steg att ångra', () => {
+    store.getState().toggleMarked('F2', 'F1');
+    store.getState().toggleMarked('D1');
+    store.getState().setParam('F2', 'width', 25);
+    const root = store.getState().design.root;
+    expect(['F1', 'F2'].map((id) => findInstance(root, id)?.params.width)).toEqual([25, 25]);
+    expect(findInstance(root, 'D1')?.params.width).toBe(35);
+    store.getState().undo();
+    expect(store.getState().design).toEqual(design);
+  });
+
+  it('ändrar bara det öppna fältets objekt när inget annat är markerat', () => {
+    store.getState().setParam('F1', 'width', 25);
+    expect(findInstance(store.getState().design.root, 'F2')?.params.width).toBe(30);
   });
 
   it('följer med när id:n byts efter en borttagning', () => {
