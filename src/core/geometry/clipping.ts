@@ -120,6 +120,8 @@ export function intersectOutlines(a: Polygon, b: Polygon): Vec2[][] {
 
 /** Arean där två former överlappar, i mm². */
 export function overlapArea(a: Polygon, b: Polygon): number {
+  // En form med färre än tre hörn har ingen yta, t.ex. ett objekt som inte når in på en del.
+  if (a.length < 3 || b.length < 3) return 0;
   return sumArea(intersectOnFirstWorkingGrid(a, b));
 }
 

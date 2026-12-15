@@ -14,6 +14,8 @@ export const CHIMNEY_MARGIN_MM = CLEARANCE_MM;
 const UP = vec3(0, 1, 0);
 /** Så mycket får skorstenens mitt gå förbi nocken för avrundning. */
 const RIDGE_LIMIT_TOLERANCE_MM = 0.01;
+/** En remsa av takytan som är smalare än så räknas inte, så att ingen form blir utan yta. */
+const MIN_STRIP_MM = 0.01;
 
 /**
  * Skorstenens egna koordinater är som takkupans: x längs taket (åt höger sett
@@ -88,7 +90,7 @@ export function chimneyFootprintOnRoof(params: ChimneyParams, roof: RoofUnderChi
   const half = params.width / 2 + margin;
   const back = alongRoofAt(roof, params.depth) + margin;
   const strip = (from: Mm, to: Mm) =>
-    to > from ? [pointOnRoof(roof, -half, from), pointOnRoof(roof, half, from), pointOnRoof(roof, half, to), pointOnRoof(roof, -half, to)] : [];
+    to - from > MIN_STRIP_MM ? [pointOnRoof(roof, -half, from), pointOnRoof(roof, half, from), pointOnRoof(roof, half, to), pointOnRoof(roof, -half, to)] : [];
   return { near: strip(-margin, Math.min(back, roof.nearEnd)), far: strip(Math.max(-margin, roof.farStart), back) };
 }
 
