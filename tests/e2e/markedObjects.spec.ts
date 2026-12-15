@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { openFirstSection } from './panelSections';
+import { waitForViewToSettle } from './viewPixels';
 
 /** Fönstren på vägg 1 i 3D-vyn från startvinkeln, 1280 × 800, med två fönster på väggen. */
 const LEFT_WINDOW = { x: 305, y: 515 };
@@ -16,7 +17,10 @@ async function markTwoWindows(page: Page, modifier: 'Control' | 'Shift') {
     await page.getByRole('toolbar', { name: 'Snabbval för vägg 1' }).getByRole('button', { name: 'Fönster' }).click();
     await expect(page.getByRole('button', { name: `Fönster ${count + 1}`, exact: true })).toBeVisible();
   }
+  // Fönstren ritas i 3D-vyn efter panelen, och i CI långsamt; klicka först när bilden står still.
+  await waitForViewToSettle(page);
   await page.mouse.click(LEFT_WINDOW.x, LEFT_WINDOW.y);
+  await expect(page.getByRole('toolbar', { name: /^Snabbval för fönster \d$/ })).toBeVisible();
   await page.keyboard.down(modifier);
   await page.mouse.click(RIGHT_WINDOW.x, RIGHT_WINDOW.y);
   await page.keyboard.up(modifier);
@@ -35,18 +39,7 @@ test('kopierar två markerade fönster med Ctrl+C och klistrar in båda på en a
 });
 
 test('markerar två fönster med Ctrl-klick, ändrar storleken på båda med Shift + pil och tar bort båda', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/');
-  await openFirstSection(page);
-  for (let count = 0; count < 2; count++) {
-    await page.getByRole('button', { name: 'Vägg 1', exact: true }).click();
-    await page.getByRole('toolbar', { name: 'Snabbval för vägg 1' }).getByRole('button', { name: 'Fönster' }).click();
-    await expect(page.getByRole('button', { name: `Fönster ${count + 1}`, exact: true })).toBeVisible();
-  }
-  await page.mouse.click(LEFT_WINDOW.x, LEFT_WINDOW.y);
-  await page.keyboard.down('Control');
-  await page.mouse.click(RIGHT_WINDOW.x, RIGHT_WINDOW.y);
-  await page.keyboard.up('Control');
+  await markTwoWindows(page, 'Control');
   const marked = page.getByRole('toolbar', { name: 'Snabbval för fönster 1 och fönster 2' });
   await expect(marked).toBeVisible();
 
