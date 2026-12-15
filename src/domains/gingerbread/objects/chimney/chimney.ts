@@ -8,7 +8,7 @@ import { pitchOfNormal, uprightOnRoofMatrix } from '../roofMount';
 import type { ChimneyParams } from './chimneyParams';
 import { chimneyParams, MIN_CHIMNEY_SIZE_MM } from './chimneyParams';
 import { buildWallChimneyDrafts, describeWallChimneySurface, wallChimneyBase, wallChimneyMountMatrix, wallChimneyTop } from './chimneyOnWall';
-import { describeRoofUnderChimney } from './chimneyRoof';
+import { describeRoofUnderChimney, mountedEaveDistance } from './chimneyRoof';
 import { buildChimneyDrafts, CHIMNEY_MARGIN_MM, chimneyFootprintOnRoof } from './chimneyShape';
 
 export const CHIMNEY_TYPE_ID = 'gb.chimney';
@@ -44,7 +44,7 @@ export const chimneyType: ObjectType<ChimneyParams> = {
   sockets: () => [],
   parts: (instance, params, context) => buildChimneyParts(instance, params, context),
   socketOutline: (params, context) => (isOnWall(context) ? wallChimneyBase(params) : []),
-  mountMatrix: (params, context) => (isOnWall(context) ? wallChimneyMountMatrix() : uprightOnRoofMatrix(params.eaveDistance, context)),
+  mountMatrix: (params, context) => (isOnWall(context) ? wallChimneyMountMatrix() : uprightOnRoofMatrix(mountedEaveDistance(params, context), context)),
   surfaceAreas: (params, context) => describeChimneySurface(params, context),
   prefersSizeOverCenter: true,
   paramCandidates: (socket, _context, inherited) => listChimneyCandidates(socket, inherited),
@@ -58,7 +58,7 @@ export function isOnWall(context: BuildContext): boolean {
 function buildChimneyParts(instance: Instance, params: ChimneyParams, context: BuildContext): Part[] {
   const drafts = isOnWall(context)
     ? buildWallChimneyDrafts(params, context.thickness, wallChimneyTop(params, context))
-    : buildChimneyDrafts(params, context.thickness, describeRoofUnderChimney(params.eaveDistance, context));
+    : buildChimneyDrafts(params, context.thickness, describeRoofUnderChimney(params, context));
   return drafts.map((draft) => ({
     ...draft,
     id: `${instance.id}/${draft.id}`,
@@ -78,7 +78,7 @@ function describeChimneySurface(params: ChimneyParams, context: BuildContext): S
   const targetPartId = context.socket?.ownerPartId;
   if (!targetPartId) return [];
   if (isOnWall(context)) return describeWallChimneySurface(params, context, wallChimneyTop(params, context));
-  const roof = describeRoofUnderChimney(params.eaveDistance, context);
+  const roof = describeRoofUnderChimney(params, context);
   const solid = chimneyFootprintOnRoof(params, roof, CHIMNEY_MARGIN_MM);
   const covered = chimneyFootprintOnRoof(params, roof, 0);
   const areas = [

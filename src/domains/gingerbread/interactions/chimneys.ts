@@ -13,8 +13,8 @@ import { CHIMNEY_TYPE_ID, isOnWall } from '../objects/chimney/chimney';
 import { wallChimneyBody, wallChimneyTop } from '../objects/chimney/chimneyOnWall';
 import type { ChimneyParams } from '../objects/chimney/chimneyParams';
 import type { ChimneyHalfSpace } from '../objects/chimney/chimneyShape';
-import { describeRoofUnderChimney } from '../objects/chimney/chimneyRoof';
-import { chimneyBodies, chimneyFootprintOnRoof, isPastRidgeLimit } from '../objects/chimney/chimneyShape';
+import { describeRoofUnderChimney, isPastRidgeLimit } from '../objects/chimney/chimneyRoof';
+import { chimneyBodies, chimneyFootprintOnRoof } from '../objects/chimney/chimneyShape';
 import { SECTION_TYPE_ID } from '../objects/section';
 import { hostWallPlan, isUpright } from './valleys';
 import { isTrimmedAwayFrom } from './trimmedAway';
@@ -68,7 +68,7 @@ function findOverhangConflicts(placed: readonly PlacedInstance[], entry: PlacedI
   if (host?.instance.type !== SECTION_TYPE_ID) return [];
   const plan: Polygon = hostWallPlan(host);
   const params = entry.params as ChimneyParams;
-  const { near, far } = chimneyFootprintOnRoof(params, describeRoofUnderChimney(params.eaveDistance, entry.context), 0);
+  const { near, far } = chimneyFootprintOnRoof(params, describeRoofUnderChimney(params, entry.context), 0);
   const footprint = [...near, ...far].map((point) => transformPoint(entry.matrix, point));
   const isOverWalls = footprint.every((point) => isPointInPolygon(vec2(point.x, point.z), plan, WALL_PLAN_TOLERANCE_MM));
   return isOverWalls ? [] : [{ instanceId: entry.instance.id, messageKey: 'rule.chimneyOverWalls' }];
@@ -78,7 +78,7 @@ function findOverhangConflicts(placed: readonly PlacedInstance[], entry: PlacedI
 function findRidgeConflicts(entry: PlacedInstance): InteractionConflict[] {
   if (entry.instance.type !== CHIMNEY_TYPE_ID || !entry.socket || isOnWall(entry.context)) return [];
   const params = entry.params as ChimneyParams;
-  const isPast = isPastRidgeLimit(params, describeRoofUnderChimney(params.eaveDistance, entry.context));
+  const isPast = isPastRidgeLimit(params, entry.context);
   return isPast ? [{ instanceId: entry.instance.id, messageKey: 'rule.chimneyPastRidge' }] : [];
 }
 
@@ -102,7 +102,7 @@ function describeBodies(entry: PlacedInstance): WorldSpace[][] {
   const params = entry.params as ChimneyParams;
   const own = isOnWall(entry.context)
     ? [wallChimneyBody(params, wallChimneyTop(params, entry.context))]
-    : chimneyBodies(params, describeRoofUnderChimney(params.eaveDistance, entry.context));
+    : chimneyBodies(params, describeRoofUnderChimney(params, entry.context));
   return own.map((body) => body.map((space) => toWorld(entry, space)));
 }
 

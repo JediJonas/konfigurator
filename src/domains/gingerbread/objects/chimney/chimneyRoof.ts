@@ -2,6 +2,10 @@ import type { Mm, Vec3 } from '../../../../core/geometry/vector';
 import { vec3 } from '../../../../core/geometry/vector';
 import type { BuildContext } from '../../../../core/model/objectType';
 import { isOverRidge, measureHostPitch } from '../roofMount';
+import type { ChimneyParams } from './chimneyParams';
+
+/** Så mycket får skorstenen gå förbi gränsen för avrundning. */
+const RIDGE_LIMIT_TOLERANCE_MM = 0.01;
 
 /**
  * Husets takyta under en skorsten på taket, längs lutningen från framsidans
@@ -29,11 +33,43 @@ export function roofWithoutRidge(pitch: number): RoofUnderChimney {
   return { pitch, ridgeDistance: Number.POSITIVE_INFINITY, farPitch: pitch, nearEnd: Number.POSITIVE_INFINITY, farStart: Number.POSITIVE_INFINITY };
 }
 
-export function describeRoofUnderChimney(eaveDistance: Mm, context: BuildContext): RoofUnderChimney {
+/** Steget för avståndet från takfoten, som i fältet. */
+const EAVE_DISTANCE_STEP_MM = 5;
+
+/** Avståndet och djupet, det som behövs för att hitta takytan under skorstenen. */
+type ChimneyPlacement = Pick<ChimneyParams, 'eaveDistance' | 'depth'>;
+
+/**
+ * Var skorstenen står, längs lutningen från takfoten. Avståndet går i steg om
+ * 5 mm, så att mitten sällan hamnar precis på nocken. Ett avstånd mindre än ett
+ * steg förbi läget där mitten står på nocken ställer den därför precis där
+ * (ägarens önskan), så att det sista steget centrerar den över nocken.
+ */
+export function mountedEaveDistance(params: ChimneyPlacement, context: BuildContext): Mm {
+  const centered = centeredEaveDistance(params, context);
+  return centered === undefined ? params.eaveDistance : Math.min(params.eaveDistance, centered);
+}
+
+/** Sant när skorstenen står mer än ett steg förbi läget där mitten står på nocken. */
+export function isPastRidgeLimit(params: ChimneyPlacement, context: BuildContext): boolean {
+  const centered = centeredEaveDistance(params, context);
+  return centered !== undefined && params.eaveDistance >= centered + EAVE_DISTANCE_STEP_MM - RIDGE_LIMIT_TOLERANCE_MM;
+}
+
+/** Avståndet från takfoten där skorstenens mitt står precis på nocken. Saknas utan nock bakom takfallet. */
+function centeredEaveDistance(params: ChimneyPlacement, context: BuildContext): Mm | undefined {
+  const continuation = context.socket?.continuation;
+  const pitch = measureHostPitch(context);
+  if (!continuation || !isOverRidge(continuation, pitch)) return undefined;
+  return continuation.v - params.depth / 2 / Math.cos(pitch);
+}
+
+export function describeRoofUnderChimney(params: ChimneyPlacement, context: BuildContext): RoofUnderChimney {
   const pitch = measureHostPitch(context);
   const socket = context.socket;
   const continuation = socket?.continuation;
   if (!socket || !continuation || !isOverRidge(continuation, pitch)) return roofWithoutRidge(pitch);
+  const eaveDistance = mountedEaveDistance(params, context);
   const ridgeDistance = continuation.v - eaveDistance;
   return {
     pitch,

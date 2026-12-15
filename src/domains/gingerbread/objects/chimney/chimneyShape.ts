@@ -12,8 +12,6 @@ import { alongRoofAt, pointOnRoof, ridgeDepth, roofHeightAt } from './chimneyRoo
 export const CHIMNEY_MARGIN_MM = CLEARANCE_MM;
 
 const UP = vec3(0, 1, 0);
-/** Så mycket får skorstenens mitt gå förbi nocken för avrundning. */
-const RIDGE_LIMIT_TOLERANCE_MM = 0.01;
 /** En remsa av takytan som är smalare än så räknas inte, så att ingen form blir utan yta. */
 const MIN_STRIP_MM = 0.01;
 
@@ -68,11 +66,6 @@ function sideBottom(params: ChimneyParams, roof: RoofUnderChimney): Vec2[] {
  */
 export function chimneyTop(params: ChimneyParams, roof: RoofUnderChimney): Mm {
   return params.height + roofHeightAt(roof, Math.min(params.depth, ridgeDepth(roof)));
-}
-
-/** Sant när skorstenen går längre över nocken än till mitten (ägarens val: som längst halvvägs). */
-export function isPastRidgeLimit(params: ChimneyParams, roof: RoofUnderChimney): boolean {
-  return ridgeDepth(roof) < params.depth / 2 - RIDGE_LIMIT_TOLERANCE_MM;
 }
 
 /** Det skorstenen tar av takfallet och av takfallet på andra sidan nocken, på takytan. Tomt där den inte når. */
