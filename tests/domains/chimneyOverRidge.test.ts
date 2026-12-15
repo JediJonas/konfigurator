@@ -82,6 +82,12 @@ describe('skorsten över nocken', () => {
     expect(range.max).toBe(90);
   });
 
+  it('går att pröva när baksidan står vid nocken och något annat står på andra sidan', () => {
+    // Baksidan slutar strax under nocken, så kanten av helt tak når över den men skorstenen själv inte.
+    const design = designWithExtensions(chimneyOn('roof-right', { ...OVER_RIDGE, eaveDistance: 80 }), dormerOn('roof-left'));
+    expect(errorKeys(design)).toEqual([]);
+  });
+
   it('står inte över nocken på ett pulpettak, som inte har någon', () => {
     const shed = designWithExtensions(chimneyOn('roof', { ...OVER_RIDGE, eaveDistance: 60 }));
     const host = shed.root.children[0];
