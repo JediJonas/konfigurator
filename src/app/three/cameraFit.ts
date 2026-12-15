@@ -5,10 +5,10 @@ import type { Part } from '../../core/model/part';
 
 /**
  * Marginalen runt huset när vyn centreras, som andel av bildens bredd och
- * höjd på varje sida (ägarens önskan: närmare än förut men med lite luft i kanterna).
+ * höjd på varje sida (ägarens önskan: närmare än förut men med luft i kanterna; 10 % var för tight).
  * Den räknas från kanten av den fria ytan, innanför knapparna och tipset ovanpå vyn.
  */
-export const FIT_MARGIN_SHARE = 0.1;
+export const FIT_MARGIN_SHARE = 0.15;
 /** Varv där siktpunkten flyttas i sidled så att huset hamnar mitt i den fria ytan. */
 const CENTERING_ROUNDS = 6;
 /** Riktningar närmare lodrätt än så här ger ingen säker sidled. */
