@@ -3,6 +3,7 @@ import type { ThreeEvent } from '@react-three/fiber';
 import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape } from 'three';
 import { listPartEdges } from './partEdges';
 import { useClickableCursor } from './clickableCursor';
+import { isAddingToSelection } from './selectionClick';
 import type { Polygon } from '../../core/geometry/polygon';
 import type { Part } from '../../core/model/part';
 
@@ -10,7 +11,7 @@ interface PartMeshProps {
   part: Part;
   color: string;
   isSelected: boolean;
-  onSelect: (partId: string) => void;
+  onSelect: (partId: string, isAdding: boolean) => void;
 }
 
 /** Färgen på det som är valt, gul som markeringen i panelen (ägarens val; grönt prövades och valdes bort). */
@@ -36,7 +37,7 @@ export function PartMesh({ part, color, isSelected, onSelect }: PartMeshProps) {
     if (event.delta > TAP_MAX_MOVEMENT_PX) return;
     // Bara den närmaste delen under fingret ska väljas, inte de bakom.
     event.stopPropagation();
-    onSelect(part.id);
+    onSelect(part.id, isAddingToSelection(event.nativeEvent));
   }
   return (
     <mesh geometry={geometry} matrix={matrix} matrixAutoUpdate={false} castShadow receiveShadow onClick={handleClick} {...cursorHandlers}>

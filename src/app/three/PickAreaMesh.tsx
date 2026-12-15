@@ -4,13 +4,14 @@ import { BufferGeometry, DoubleSide, Float32BufferAttribute } from 'three';
 import type { PickArea } from './pickAreas';
 import { triangulatePlanarRegion } from './pickAreas';
 import { useClickableCursor } from './clickableCursor';
+import { isAddingToSelection } from './selectionClick';
 import { SELECTED_COLOR, TAP_MAX_MOVEMENT_PX } from './PartMesh';
 
 interface PickAreaMeshProps {
   area: PickArea;
   /** Ett valt fönster visas med hålet fyllt i markeringens färg. */
   isSelected: boolean;
-  onSelect: (instanceId: string) => void;
+  onSelect: (instanceId: string, isAdding: boolean) => void;
 }
 
 /** Så täckt hålet är när fönstret är valt; man ser fortfarande in genom det. */
@@ -25,7 +26,7 @@ export function PickAreaMesh({ area, isSelected, onSelect }: PickAreaMeshProps) 
   function handleClick(event: ThreeEvent<MouseEvent>) {
     if (event.delta > TAP_MAX_MOVEMENT_PX) return;
     event.stopPropagation();
-    onSelect(area.instanceId);
+    onSelect(area.instanceId, isAddingToSelection(event.nativeEvent));
   }
   return (
     <mesh geometry={geometry} onClick={handleClick} {...cursorHandlers}>

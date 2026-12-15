@@ -3,7 +3,7 @@ import type { Design, Instance } from '../../core/model/design';
 import type { PaperFormat } from '../../core/layout/paper';
 import { findInstance } from '../../core/model/instanceTree';
 import { scaleDesign } from '../../core/model/scaleDesign';
-import { findRemoval, removeAndRenumber } from '../../core/model/instanceNumbering';
+import { findRemoval, removeAllAndRenumber, removeAndRenumber } from '../../core/model/instanceNumbering';
 import type { ChildRequest } from '../../core/rules/placement';
 import { setParamWithinRules } from '../../core/rules/paramAdjustment';
 import { snapAttachmentOffset } from '../../core/rules/placement';
@@ -11,6 +11,8 @@ import { addProposedChild, addProposedInstance } from '../../core/rules/addPropo
 import { pasteInstance } from '../../core/rules/pasteInstance';
 import type { StepDirection } from '../../core/rules/stepInstance';
 import { stepAlongSocket, stepParam } from '../../core/rules/stepInstance';
+import type { InstanceStep } from '../../core/rules/stepInstances';
+import { stepInstances } from '../../core/rules/stepInstances';
 import { activeDomain } from '../activeDomain';
 import type { CameraView } from './cameraView';
 import type { DesignHistory } from './designHistory';
@@ -73,6 +75,17 @@ interface DesignState {
   openInstanceId?: string;
   /** Falskt efter ett tryck utanför huset: det öppna fönstret visas då inte längre markerat. */
   isOpenInstanceHighlighted: boolean;
+  /**
+   * Objekten som är markerade med Ctrl/Cmd- eller Shift-klick (ägarens önskan),
+   * i den ordning de markerades. Tomt, eller ett enda, när bara ett är valt.
+   * Det senaste är också öppet i panelen.
+   */
+  markedInstanceIds: readonly string[];
+  /**
+   * Lägger till ett objekt i markeringen, eller tar bort det om det redan är med.
+   * Är markeringen tom börjar den med `currentId`, det som var valt innan.
+   */
+  toggleMarked: (instanceId: string, currentId?: string) => void;
   /** Sätter ett fält. Gör ett nytt val, t.ex. taktypen, att en ärvd lutning inte går flyttas lutningen till närmaste som går. */
   setParam: (instanceId: string, key: string, value: unknown) => void;
   setThickness: (thickness: number) => void;
@@ -94,6 +107,8 @@ interface DesignState {
    */
   addChild: (request: ChildRequest, prepared?: PreparedAddition) => void;
   removeChild: (instanceId: string) => void;
+  /** Tar bort flera objekt på en gång, som ett steg i historiken. */
+  removeChildren: (instanceIds: readonly string[]) => void;
   /** Objektet som Kopiera sparade, med det som sitter på det. Gäller bara medan sidan är öppen. */
   copiedInstance?: Instance;
   copyInstance: (instanceId: string) => void;
@@ -105,6 +120,8 @@ interface DesignState {
   stepAlongSocket: (instanceId: string, direction: StepDirection) => boolean;
   /** Ändrar ett talfält ett steg (piltangenterna). Falskt när det inte går. */
   stepParam: (instanceId: string, key: string, direction: StepDirection) => boolean;
+  /** Tar ett steg med alla markerade objekt; alla eller inget. Falskt när det inte går. */
+  stepMarked: (steps: readonly InstanceStep[], mergeKey: string) => boolean;
   /** Namnet huset senast sparades eller öppnades under; föreslås när man sparar igen. */
   houseName?: string;
   /**
@@ -184,6 +201,10 @@ function keepSelections(state: DesignState, design: Design, change: InstanceIdCh
     selectedSocket: isKept(state.selectedSocket?.instanceId) ? state.selectedSocket : undefined,
     focusedInstance: isKept(state.focusedInstance?.instanceId) ? state.focusedInstance : undefined,
     selectedGroupSocket: followSocket(state.selectedGroupSocket, design, change),
+    markedInstanceIds: state.markedInstanceIds
+      .filter((instanceId) => !change?.removedIds.includes(instanceId))
+      .map((instanceId) => change?.renames.get(instanceId) ?? instanceId)
+      .filter((instanceId) => findInstance(design.root, instanceId) !== undefined),
   };
 }
 
@@ -207,6 +228,19 @@ function removeFromDesign(state: DesignState, instanceId: string): DesignStateUp
   return { ...changeDesign(state, design), ...keepSelections(state, design, { design, renames: removal.renames, removedIds: removal.removedIds }) };
 }
 
+/** Tar bort flera objekt och numrerar om resten. */
+function removeAllFromDesign(state: DesignState, instanceIds: readonly string[]): DesignStateUpdate {
+  const removal = removeAllAndRenumber(state.design.root, instanceIds);
+  const design = { ...state.design, root: removal.root };
+  return { ...changeDesign(state, design), ...keepSelections(state, design, { design, renames: removal.renames, removedIds: removal.removedIds }) };
+}
+
+/** Markeringen efter ett Ctrl/Cmd- eller Shift-klick på `instanceId`. */
+function toggleInMarked(marked: readonly string[], instanceId: string, currentId: string | undefined): string[] {
+  const start = marked.length > 0 ? [...marked] : currentId !== undefined ? [currentId] : [];
+  return start.includes(instanceId) ? start.filter((id) => id !== instanceId) : [...start, instanceId];
+}
+
 function createStartDesign(): Design {
   const preset = activeDomain.presets[0];
   if (!preset) throw new Error(`Domänen "${activeDomain.id}" har ingen mall att börja från.`);
@@ -223,8 +257,21 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   scaleHouse: (factor) => set((state) => changeDesign(state, scaleDesign(state.design, activeDomain.objectTypes, factor))),
   setPaper: (paper) => set({ paper }),
   isOpenInstanceHighlighted: true,
+  markedInstanceIds: [],
+  toggleMarked: (instanceId, currentId) =>
+    set((state) => {
+      const marked = toggleInMarked(state.markedInstanceIds, instanceId, currentId);
+      const last = marked.at(-1);
+      return {
+        markedInstanceIds: marked.length > 1 ? marked : [],
+        selectedSocket: undefined,
+        focusedInstance: last ? { instanceId: last, count: (state.focusedInstance?.count ?? 0) + 1 } : undefined,
+        isOpenInstanceHighlighted: last !== undefined,
+      };
+    }),
   selectSocket: (socket) =>
     set((state) => ({
+      markedInstanceIds: [],
       selectedSocket: socket ? { ...socket, count: (state.selectedSocket?.count ?? state.focusedInstance?.count ?? 0) + 1 } : undefined,
       focusedInstance: undefined,
       // Inget valt, t.ex. ett tryck utanför huset, släcker också det öppna fönstrets markering.
@@ -232,13 +279,20 @@ export const useDesignStore = create<DesignState>((set, get) => ({
     })),
   focusInstance: (instanceId, groupKey, groupSocketId) =>
     set((state) => ({
+      markedInstanceIds: [],
       selectedSocket: undefined,
       focusedInstance: { instanceId, groupKey, count: (state.focusedInstance?.count ?? 0) + 1 },
       isOpenInstanceHighlighted: true,
       selectedGroupSocket: groupSocketId ? { instanceId, socketId: groupSocketId } : state.selectedGroupSocket,
     })),
   selectGroupSocket: (selectedGroupSocket) => set({ selectedGroupSocket, isOpenInstanceHighlighted: true }),
-  setOpenInstanceId: (openInstanceId) => set({ openInstanceId, isOpenInstanceHighlighted: true }),
+  // Öppnas något annat i panelen gäller markeringen inte längre.
+  setOpenInstanceId: (openInstanceId) =>
+    set((state) => ({
+      openInstanceId,
+      isOpenInstanceHighlighted: true,
+      ...(openInstanceId !== undefined && state.markedInstanceIds.includes(openInstanceId) ? {} : { markedInstanceIds: [] }),
+    })),
   addChild: (request, prepared) =>
     set((state) =>
       changeDesign(
@@ -249,6 +303,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
       ),
     ),
   removeChild: (instanceId) => set((state) => removeFromDesign(state, instanceId)),
+  removeChildren: (instanceIds) => set((state) => removeAllFromDesign(state, instanceIds)),
   copyInstance: (instanceId) => set((state) => ({ copiedInstance: findInstance(state.design.root, instanceId) })),
   pasteInto: (target) => {
     const { design, copiedInstance } = get();
@@ -264,6 +319,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
   stepAlongSocket: (instanceId, direction) => applyStep(set, get, stepAlongSocket(get().design, activeDomain, instanceId, direction), `move:${instanceId}`),
   stepParam: (instanceId, key, direction) =>
     applyStep(set, get, stepParam(get().design, activeDomain, { instanceId, key, direction }), `param:${instanceId}:${key}`),
+  stepMarked: (steps, mergeKey) => applyStep(set, get, stepInstances(get().design, activeDomain, steps), mergeKey),
   replaceDesign: (design, houseName, view) =>
     set((state) => ({
       design,
@@ -273,6 +329,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
       selectedSocket: undefined,
       focusedInstance: undefined,
       selectedGroupSocket: undefined,
+      markedInstanceIds: [],
     })),
   viewRequest: { count: 0 },
   openDesign: (design, houseName, view, isGliding) =>
@@ -283,6 +340,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
       selectedSocket: undefined,
       focusedInstance: undefined,
       selectedGroupSocket: undefined,
+      markedInstanceIds: [],
     })),
   setHouseName: (houseName) => set({ houseName }),
   resetDesign: () =>
@@ -293,6 +351,7 @@ export const useDesignStore = create<DesignState>((set, get) => ({
       selectedSocket: undefined,
       focusedInstance: undefined,
       selectedGroupSocket: undefined,
+      markedInstanceIds: [],
     })),
   undo: () => set((state) => showDesignFromHistory(state, undoChange(state.history, state.design))),
   redo: () => set((state) => showDesignFromHistory(state, redoChange(state.history, state.design))),

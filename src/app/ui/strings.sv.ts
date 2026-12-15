@@ -1,4 +1,7 @@
 /** Gränssnittets egna texter. Objekt, parametrar och delar får sina texter från domänpaketet. */
+/** Fler markerade objekt än så här räknas i stället för att räknas upp. */
+const MAX_LISTED_MARKED = 3;
+
 export const uiStrings = {
   viewLabel: '3D-vy av huset',
   christmasGreeting: 'God Jul',
@@ -33,6 +36,16 @@ export const uiStrings = {
   removeLabel: (name: string) => `Ta bort ${name.toLowerCase()}`,
   removeQuestion: (name: string) => `Vill du ta bort ${name.toLowerCase()}?`,
   confirmRemove: 'Ja, ta bort',
+  /** Flera markerade objekt, t.ex. "Fönster 1, fönster 2 och dörr 1". */
+  markedNames: (names: readonly string[]) =>
+    names.length > MAX_LISTED_MARKED
+      ? `${names.length} markerade`
+      : names
+          .map((name, index) => (index === 0 ? name : name.toLowerCase()))
+          .join(', ')
+          .replace(/, ([^,]*)$/, ' och $1'),
+  removeMarkedQuestion: (names: readonly string[]) =>
+    names.length > MAX_LISTED_MARKED ? `Vill du ta bort de ${names.length} markerade?` : `Vill du ta bort ${uiStrings.markedNames(names).toLowerCase()}?`,
   confirmRemoveLabel: (name: string) => `Ja, ta bort ${name.toLowerCase()}`,
   warning: 'Varning:',
   fixErrorsFirst: 'Rätta det som inte går att bygga för att kunna ladda ner ritningen.',

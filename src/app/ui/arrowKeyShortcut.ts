@@ -2,7 +2,8 @@ import type { StepDirection } from '../../core/rules/stepInstance';
 import type { Vec3 } from '../../core/geometry/vector';
 import type { CameraView } from '../state/cameraView';
 import type { ShortcutKey } from './historyShortcut';
-import type { SelectionTarget } from './selectionTarget';
+import type { InstanceStep } from '../../core/rules/stepInstances';
+import type { MarkedTarget, SelectionTarget } from './selectionTarget';
 
 /**
  * Vad en piltangent gör med det markerade objektet (ägarens önskan): pilarna
@@ -82,4 +83,24 @@ export function chooseArrowKeyStep(action: ArrowKeyAction, target: SelectionTarg
     return entry.socket && !isOnPlate ? { kind: 'along', socketU: entry.socket.frame.u, screenDirection: action.screenDirection } : undefined;
   const key = action.kind === 'move-up' ? keys.lift : keys[action.dimension];
   return key ? { kind: 'param', key, direction: action.direction } : undefined;
+}
+
+/**
+ * Stegen för flera markerade objekt (ägarens val): pilarna flyttar alla, även
+ * olika sorter, och Skift + pil ändrar storleken bara när alla är av samma
+ * sort, t.ex. bara fönster. Ett objekt som sitter på ett annat markerat följer
+ * med det och flyttas inte för sig. Objekt som pilen inte gäller, t.ex. sektionen
+ * på fatet, står kvar. Ger inget när pilen inte gäller något av dem.
+ */
+export function chooseMarkedSteps(action: ArrowKeyAction, targets: readonly MarkedTarget[], view: CameraView | undefined): InstanceStep[] | undefined {
+  if (action.kind === 'resize' && new Set(targets.map((target) => target.entry.instance.type)).size > 1) return undefined;
+  const steps = targets.flatMap((target): InstanceStep[] => {
+    if (action.kind !== 'resize' && target.isInsideMarked) return [];
+    const step = chooseArrowKeyStep(action, target);
+    const instanceId = target.entry.instance.id;
+    if (!step) return [];
+    if (step.kind === 'param') return [{ kind: 'param', instanceId, key: step.key, direction: step.direction }];
+    return [{ kind: 'along', instanceId, direction: chooseStepAlongU(step.socketU, view, step.screenDirection) }];
+  });
+  return steps.length > 0 ? steps : undefined;
 }

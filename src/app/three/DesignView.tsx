@@ -1,3 +1,4 @@
+import { isAddingToSelection } from './selectionClick';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bounds, OrbitControls } from '@react-three/drei';
 import { useEffect, useMemo, useRef } from 'react';
@@ -38,12 +39,15 @@ interface DesignViewProps {
   viewRequest: ViewRequest;
   /** Det som är valt, t.ex. en vägg, ett tak eller ett fönster; det visas i en annan färg. */
   highlight: SelectionHighlight;
-  /** Anropas när man trycker på en del, eller på tomma ytan (utan id). */
-  onSelectPart: (partId: string | undefined) => void;
+  /**
+   * Anropas när man trycker på en del, eller på tomma ytan (utan id).
+   * `isAdding` är sant med Ctrl, Cmd eller Shift nedtryckt, som lägger till i markeringen.
+   */
+  onSelectPart: (partId: string | undefined, isAdding?: boolean) => void;
   /** Ytor utan egen del som öppnar ett objekt, t.ex. fönsterhål. */
   pickAreas: PickArea[];
   /** Anropas när man trycker på en sådan yta. */
-  onSelectInstance: (instanceId: string) => void;
+  onSelectInstance: (instanceId: string, isAdding?: boolean) => void;
   /** Randen längs ytterkanterna, t.ex. kristyr, när den ska visas. */
   edgeBead?: EdgeBead;
   /** Randens geometri, räknad vid sidan av för delarna som visas (`useDesignView`). */
@@ -102,7 +106,7 @@ export function DesignView({
       camera={{ position: START_CAMERA_POSITION_MM, fov: 40, near: 1, far: 5000 }}
       // Behövs för att kunna kopiera översiktsbilden till ritningens första sida.
       gl={{ preserveDrawingBuffer: true }}
-      onPointerMissed={() => onSelectPart(undefined)}
+      onPointerMissed={(event) => onSelectPart(undefined, isAddingToSelection(event))}
     >
       <color attach="background" args={[BACKGROUND_COLOR]} />
       <hemisphereLight args={['#fff8ee', '#8a7560', 1.2]} />
@@ -130,7 +134,7 @@ export function DesignView({
       </Bounds>
       {edgeBead && bead ? <EdgeBeadMesh data={bead} color={edgeBead.color} offset={offset} /> : null}
       {pickAreas.map((area, index) => (
-        <PickAreaMesh key={`${area.instanceId}/${index}`} area={area} isSelected={area.instanceId === highlight.pickInstanceId} onSelect={onSelectInstance} />
+        <PickAreaMesh key={`${area.instanceId}/${index}`} area={area} isSelected={highlight.pickInstanceIds.has(area.instanceId)} onSelect={onSelectInstance} />
       ))}
       <OverviewCapture partsRef={partsRef} captureRef={captureRef} />
       <CameraClearance parts={parts} />
