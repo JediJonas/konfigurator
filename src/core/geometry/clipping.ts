@@ -97,6 +97,22 @@ export function uncoveredArea(region: Polygon, covers: readonly { outline: Polyg
   return 0;
 }
 
+/** Där en form med hål och ett område överlappar, som bitar med hål. Tom när de inte överlappar. */
+export function intersectRegion(shape: { outline: Polygon; holes: readonly Polygon[] }, region: Polygon): ShapeWithHoles[] {
+  for (const [index, grid] of SNAP_GRIDS_MM.entries()) {
+    const snap = (polygon: Polygon): Ring => toRing(polygon).map(([x, y]): Pair => [snapToGrid(x, grid), snapToGrid(y, grid)]);
+    try {
+      return polygonClipping.intersection([snap(shape.outline), ...shape.holes.map(snap)], [snap(region)]).map(([outline, ...holes]) => ({
+        outline: orient(fromRing(outline ?? []), true),
+        holes: holes.map((hole) => orient(fromRing(hole), false)),
+      }));
+    } catch (error) {
+      if (index === SNAP_GRIDS_MM.length - 1) throw error;
+    }
+  }
+  return [];
+}
+
 /** Där två former överlappar, som bitar utan hål. Tom när de inte överlappar. */
 export function intersectOutlines(a: Polygon, b: Polygon): Vec2[][] {
   return intersectOnFirstWorkingGrid(a, b).map(([outline]) => orient(fromRing(outline ?? []), true));

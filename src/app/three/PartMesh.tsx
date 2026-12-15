@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape } from 'three';
+import { isInsideAt, splitAlongInsideRegions } from './insideShading';
 import { listPartEdges } from './partEdges';
 import { useClickableCursor } from './clickableCursor';
 import { isAddingToSelection } from './selectionClick';
@@ -24,9 +25,12 @@ export const TAP_MAX_MOVEMENT_PX = 6;
 
 /** Extruderar delens kontur till materialtjockleken. Alla mått kommer från delen. */
 export function PartMesh({ part, color, isSelected, onSelect }: PartMeshProps) {
-  const { outline, holes, thickness, hasInsideAtZero = false } = part;
+  const { outline, holes, thickness, hasInsideAtZero = false, insideRegions } = part;
   // Formen beror bara på konturen, hålen och tjockleken, så att en del som bara flyttas behåller den (`useStableShapes`).
-  const geometry = useMemo(() => buildGeometry({ outline, holes, thickness, hasInsideAtZero }), [outline, holes, thickness, hasInsideAtZero]);
+  const geometry = useMemo(
+    () => buildGeometry({ outline, holes, thickness, hasInsideAtZero, insideRegions }),
+    [outline, holes, thickness, hasInsideAtZero, insideRegions],
+  );
   const edges = useMemo(() => buildEdges({ outline, holes, thickness }), [outline, holes, thickness]);
   // React Three Fiber släpper bara formerna när delen tas bort, inte när de byts, så de gamla släpps här.
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -51,25 +55,37 @@ export function PartMesh({ part, color, isSelected, onSelect }: PartMeshProps) {
 
 type PartShape = Pick<Part, 'outline' | 'holes' | 'thickness'>;
 
-function buildGeometry(part: PartShape & { hasInsideAtZero: boolean }): ExtrudeGeometry {
-  const shape = new Shape();
-  tracePolygon(shape, part.outline);
-  for (const hole of part.holes) {
-    const path = new Path();
-    tracePolygon(path, hole);
-    shape.holes.push(path);
-  }
-  const geometry = new ExtrudeGeometry(shape, { depth: part.thickness, bevelEnabled: false });
-  geometry.setAttribute('color', new Float32BufferAttribute(shadeInside(geometry, part.hasInsideAtZero), 3));
+type ShadedShape = PartShape & Pick<Part, 'insideRegions'> & { hasInsideAtZero: boolean };
+
+function buildGeometry(part: ShadedShape): ExtrudeGeometry {
+  // Med områden för insidan delas formen längs deras gränser, så att varje triangel skuggas rätt.
+  const shapes = splitAlongInsideRegions({ outline: [...part.outline], holes: part.holes.map((hole) => [...hole]) }, part.insideRegions).map((piece) => {
+    const shape = new Shape();
+    tracePolygon(shape, piece.outline);
+    for (const hole of piece.holes) {
+      const path = new Path();
+      tracePolygon(path, hole);
+      shape.holes.push(path);
+    }
+    return shape;
+  });
+  const geometry = new ExtrudeGeometry(shapes, { depth: part.thickness, bevelEnabled: false });
+  geometry.setAttribute('color', new Float32BufferAttribute(shadeInside(geometry, part), 3));
   return geometry;
 }
 
-/** En färgfaktor per hörn: mörkare på trianglarna som ligger i insidan vid z = 0. */
-function shadeInside(geometry: ExtrudeGeometry, hasInsideAtZero: boolean): number[] {
+/** En färgfaktor per hörn: mörkare på trianglarna som ligger i insidan, vid z = 0 eller i områdena för insidan. */
+function shadeInside(geometry: ExtrudeGeometry, part: ShadedShape): number[] {
   const positions = geometry.getAttribute('position');
   const colors: number[] = [];
+  const isAt = (start: number, z: number) => [0, 1, 2].every((offset) => Math.abs(positions.getZ(start + offset) - z) < INSIDE_TOLERANCE_MM);
+  const centerOf = (start: number, axis: 'getX' | 'getY') => [0, 1, 2].reduce((sum, offset) => sum + positions[axis](start + offset), 0) / 3;
   for (let start = 0; start < positions.count; start += 3) {
-    const isInside = hasInsideAtZero && [0, 1, 2].every((offset) => Math.abs(positions.getZ(start + offset)) < INSIDE_TOLERANCE_MM);
+    const regions = part.insideRegions;
+    const side = isAt(start, 0) ? 'atZero' : isAt(start, part.thickness) ? 'atThickness' : undefined;
+    const isInside = regions
+      ? side !== undefined && isInsideAt(regions, side, centerOf(start, 'getX'), centerOf(start, 'getY'))
+      : part.hasInsideAtZero && side === 'atZero';
     const shade = isInside ? INSIDE_SHADE : 1;
     for (let corner = 0; corner < 3; corner++) colors.push(shade, shade, shade);
   }
