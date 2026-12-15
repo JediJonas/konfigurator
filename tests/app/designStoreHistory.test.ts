@@ -35,6 +35,14 @@ describe('Ångra och Gör om i designStore', () => {
     expect(store.getState().design).toBe(before);
   });
 
+  it('kan ångra att huset skalas, med ett tryck', () => {
+    const before = store.getState().design;
+    store.getState().scaleHouse(1.1);
+    expect(store.getState().design.root.children[0]?.params).toMatchObject({ width: 180, depth: 220, wallHeight: 105 });
+    store.getState().undo();
+    expect(store.getState().design).toBe(before);
+  });
+
   it('kan ångra Börja om', () => {
     const section = SECTION;
     store.getState().setParam(section.id, 'wallHeight', Number(section.params.wallHeight) - 10);
