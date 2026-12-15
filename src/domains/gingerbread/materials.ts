@@ -1,5 +1,6 @@
 import type { EdgeBead, Material } from '../../core/model/domain';
 import { MULLION_WIDTH_MM } from './objects/openings/openingShape';
+import { DOUGH_RECIPE } from './recipe';
 
 export const GINGERBREAD_DOUGH: Material = {
   id: 'gb.dough',
@@ -7,6 +8,7 @@ export const GINGERBREAD_DOUGH: Material = {
   thickness: 4,
   sheet: { width: 400, height: 300 },
   color: '#a8652f',
+  recipe: DOUGH_RECIPE,
 };
 
 /** Mer än spröjsens bredd, så att hålen på var sin sida om en spröjs får en gemensam rand. */

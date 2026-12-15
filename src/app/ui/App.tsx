@@ -91,14 +91,23 @@ export function App() {
 
   const paper = useDesignStore((state) => state.paper);
   const houseName = useDesignStore((state) => state.houseName);
+  const isRecipeIncluded = useViewSettings((state) => state.isRecipeIncluded);
   const [mode, setMode] = useState<AppMode>('build');
   const [overviewImage, setOverviewImage] = useState<OverviewImage>();
   // Sidorna räknas bara när fliken Ritning är vald, med samma underlag som PDF:en.
   const drawing = useMemo(() => {
     if (mode !== 'drawing' || error) return undefined;
-    const request = createDrawingRequest({ design, parts: evaluation.parts, placed: evaluation.placed, paper: PAPER_FORMATS[paper], overviewImage, houseName });
+    const request = createDrawingRequest({
+      design,
+      parts: evaluation.parts,
+      placed: evaluation.placed,
+      paper: PAPER_FORMATS[paper],
+      overviewImage,
+      houseName,
+      isRecipeIncluded,
+    });
     return { pages: buildDrawingPages(request), ...summarizeDrawing(request) };
-  }, [mode, error, design, evaluation.parts, evaluation.placed, paper, overviewImage, houseName]);
+  }, [mode, error, design, evaluation.parts, evaluation.placed, paper, overviewImage, houseName, isRecipeIncluded]);
 
   // Delarna som översiktsbilden togs av, så att den tas om när ett annat hus visas.
   const overviewPartsRef = useRef<Part[]>(undefined);

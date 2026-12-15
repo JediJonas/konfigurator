@@ -8,6 +8,8 @@ import type { NameGroup, PageNumbering } from './drawingSvg';
 import { renderFooter } from './pageFurniture';
 import { escapeXml, SMALL_TEXT_SIZE_MM, svgDocument, text, TEXT_SIZE_MM, wrapText } from './svgElements';
 import { layoutTable, renderTableRow } from './summaryTable';
+import type { RecipePage } from './recipeSvg';
+import { renderRecipeBlock } from './recipeSvg';
 
 export interface OverviewContent {
   title: string;
@@ -20,6 +22,8 @@ export interface OverviewContent {
   notes: string[];
   /** Bild av modellen som data-URL (PNG). Saknas i tester och när bilden inte gick att ta. */
   overviewImage?: { dataUrl: string; aspectRatio: number };
+  /** Materialets recept, när det ska tas med. Det står under råden, eller på sidan efter när det inte ryms (ägarens önskan). */
+  recipe?: RecipePage;
 }
 
 const LINE_HEIGHT_MM = 5.5;
@@ -31,9 +35,11 @@ const HEADING_GAP_MM = 2.5;
 /** Rader i råden, som har mindre text. */
 const SMALL_LINE_HEIGHT_MM = 4.5;
 
-/** Antal sidor översikten tar: bilden på en egen sida när den finns, sedan dellistan och byggordningen. */
-export function countOverviewPages(content: Pick<OverviewContent, 'overviewImage'>): number {
-  return content.overviewImage ? 2 : 1;
+/** Antal sidor översikten tar: bilden på en egen sida när den finns, sedan dellistan och byggordningen, och receptet på en egen sida när det inte ryms under dem. */
+export function countOverviewPages(content: OverviewContent, paper: PaperFormat, nameGroup: NameGroup): number {
+  const imagePages = content.overviewImage ? 1 : 0;
+  const recipePages = content.recipe && !layoutSummary(content, paper, { nameGroup, isAfterImage: !!content.overviewImage }).isRecipeIncluded ? 1 : 0;
+  return imagePages + 1 + recipePages;
 }
 
 /**
@@ -41,11 +47,19 @@ export function countOverviewPages(content: Pick<OverviewContent, 'overviewImage
  * sidan (ägarens önskan) och dellistan och byggordningen står på sidan efter.
  */
 export function renderOverviewPages(content: OverviewContent, paper: PaperFormat, pageCount: number, nameGroup: NameGroup): string[] {
-  if (!content.overviewImage) return [renderSummarySvg(content, paper, { pageNumber: 1, pageCount }, { nameGroup, isAfterImage: false })];
-  return [
-    renderImageSvg(content, content.overviewImage, paper, { pageNumber: 1, pageCount }),
-    renderSummarySvg(content, paper, { pageNumber: 2, pageCount }, { nameGroup, isAfterImage: true }),
-  ];
+  const pages: string[] = [];
+  if (content.overviewImage) pages.push(renderImageSvg(content, content.overviewImage, paper, { pageNumber: 1, pageCount }));
+  const summary = layoutSummary(content, paper, { nameGroup, isAfterImage: !!content.overviewImage });
+  pages.push(finishPage(summary.parts, paper, { pageNumber: pages.length + 1, pageCount }));
+  if (content.recipe && !summary.isRecipeIncluded) {
+    const recipe = renderRecipeBlock(content.recipe, { left: PAGE_MARGIN_MM, top: PAGE_MARGIN_MM, width: paper.width - 2 * PAGE_MARGIN_MM });
+    pages.push(finishPage([recipe.svg], paper, { pageNumber: pages.length + 1, pageCount }));
+  }
+  return pages;
+}
+
+function finishPage(parts: string[], paper: PaperFormat, numbering: PageNumbering): string {
+  return svgDocument(paper.width, paper.height, [...parts, renderFooter(paper, numbering.pageNumber, numbering.pageCount)].join(''));
 }
 
 /** Rubriken överst på översiktens sidor. Ger var nästa rad börjar. */
@@ -74,13 +88,15 @@ function renderImageSvg(content: OverviewContent, image: NonNullable<OverviewCon
   return svgDocument(paper.width, paper.height, parts.join(''));
 }
 
-/** Dellistan, byggordningen och domänens råd. Rubriken står bara här när bilden saknas. */
-function renderSummarySvg(
+/**
+ * Dellistan, byggordningen, domänens råd och receptet när det ryms på sidan.
+ * Rubriken står bara här när bilden saknas.
+ */
+function layoutSummary(
   content: OverviewContent,
   paper: PaperFormat,
-  numbering: PageNumbering,
   { nameGroup, isAfterImage }: { nameGroup: NameGroup; isAfterImage: boolean },
-): string {
+): { parts: string[]; isRecipeIncluded: boolean } {
   const left = PAGE_MARGIN_MM;
   const parts: string[] = [];
   let y = isAfterImage ? PAGE_MARGIN_MM : renderHeading(content, parts);
@@ -124,9 +140,12 @@ function renderSummarySvg(
       parts.push(text({ x: left, y: y + LINE_HEIGHT_MM }, line, { size: SMALL_TEXT_SIZE_MM }));
     });
   }
-  parts.push(text({ x: left, y: y + 2 * LINE_HEIGHT_MM }, coreStrings.totalParts(totalCount(content.groups)), { size: SMALL_TEXT_SIZE_MM }));
-  parts.push(renderFooter(paper, numbering.pageNumber, numbering.pageCount));
-  return svgDocument(paper.width, paper.height, parts.join(''));
+  y += 2 * LINE_HEIGHT_MM;
+  parts.push(text({ x: left, y }, coreStrings.totalParts(totalCount(content.groups)), { size: SMALL_TEXT_SIZE_MM }));
+  if (!content.recipe) return { parts, isRecipeIncluded: false };
+  const recipe = renderRecipeBlock(content.recipe, { left, top: y + SECTION_GAP_MM, width });
+  if (recipe.bottom > paper.height - PAGE_MARGIN_MM - PAGE_FOOTER_MM) return { parts, isRecipeIncluded: false };
+  return { parts: [...parts, recipe.svg], isRecipeIncluded: true };
 }
 
 function totalCount(groups: PartGroup[]): number {

@@ -31,11 +31,11 @@ export function listDrawingGroups(request: Pick<DrawingRequest, 'parts' | 'place
   return { groups, nameGroup };
 }
 
-/** Hela ritningen som en SVG per sida i skala 1:1: översikt först (bilden och dellistan), sedan delarna. */
+/** Hela ritningen som en SVG per sida i skala 1:1: översikt först (bilden, dellistan och receptet), sedan delarna. */
 export function buildDrawingPages(request: DrawingRequest): string[] {
   const { groups, nameGroup } = listDrawingGroups(request);
   const partPages = layoutPartPages(groups, request.paper, (group, maxWidth, tile) => measureLabel(group, nameGroup, maxWidth, tile));
-  const overviewPageCount = countOverviewPages(request.overview);
+  const overviewPageCount = countOverviewPages({ ...request.overview, groups }, request.paper, nameGroup);
   const pageCount = partPages.length + overviewPageCount;
   const overview = renderOverviewPages({ ...request.overview, groups }, request.paper, pageCount, nameGroup);
   const drawings = partPages.map((page, index) => renderPartsPageSvg(page, request.paper, { pageNumber: index + 1 + overviewPageCount, pageCount }, nameGroup));
