@@ -11,10 +11,10 @@ import type { Instance } from '../../../core/model/design';
 import type { Modifier } from '../../../core/model/modifier';
 import type { BuildContext, PartParam, Socket } from '../../../core/model/objectType';
 import { WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
-import { isExtension, isFlushExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstWall } from './sectionGeometry';
+import { canStandFlush, isExtension, isFlushExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstWall } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import type { WallSide } from './sectionWalls';
-import { listWallSides, profileAlong, wallSupport, wallTopProfile } from './sectionWalls';
+import { FLUSH_GABLE_ID, listWallSides, profileAlong, wallSupport, wallTopProfile } from './sectionWalls';
 import { findTopOfBounds } from './socketBounds';
 import { wallNumberOf } from './wallNumbers';
 import { buildRoofSurfaceSockets } from './roof/roofSockets';
@@ -103,7 +103,9 @@ export function isBesideSocketId(socketId: string): boolean {
 
 function buildWallSurfaceSockets(instance: Instance, params: SectionParams, context: BuildContext): Socket[] {
   const roofCorners = listRoofCorners(params, context);
-  const sides = listWallSides(params, isExtension(context));
+  // I liv med väggen har tillbyggnaden bara gaveln; långväggarna och deras Längd visas inte.
+  const isFlush = isFlushExtension(params, context);
+  const sides = listWallSides(params, isExtension(context)).filter((side) => !isFlush || side.id === FLUSH_GABLE_ID);
   return sides.map((side) => {
     const start = vec3(side.outerStart.x, 0, side.outerStart.y);
     const end = vec3(side.outerEnd.x, 0, side.outerEnd.y);
@@ -122,9 +124,21 @@ function buildWallSurfaceSockets(instance: Instance, params: SectionParams, cont
       bounds,
       topBounds: convexHull([...bounds, ...roofInSocket]),
       ownerPartId: `${instance.id}/${side.id}`,
-      partParams: WALL_PARAMS[side.pair],
+      partParams: listPartParams(side, params, context),
     };
   });
+}
+
+/** Kryssrutan I liv med väggen, på en tillbyggnads gavel. */
+const FLUSH_PARAM: PartParam = { key: 'isFlush', labelKey: 'param.isFlush', hintKey: 'hint.isFlush' };
+
+/**
+ * Fälten på väggen. En tillbyggnads gavel har också kryssrutan I liv med
+ * väggen där den kan stå så, och alltid när den står så, så att krysset går att ta bort.
+ */
+function listPartParams(side: WallSide, params: SectionParams, context: BuildContext): PartParam[] {
+  const hasFlushChoice = side.id === FLUSH_GABLE_ID && (isFlushExtension(params, context) || canStandFlush(params, context));
+  return hasFlushChoice ? [...WALL_PARAMS[side.pair], FLUSH_PARAM] : WALL_PARAMS[side.pair];
 }
 
 /**

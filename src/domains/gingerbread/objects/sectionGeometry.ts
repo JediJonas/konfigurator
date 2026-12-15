@@ -20,20 +20,32 @@ export function isExtension(context: BuildContext): boolean {
   return context.socket?.kind === WALL_SURFACE;
 }
 
-/** En tillbyggnad med Längd 0, i liv med väggen den sitter på (se `FLUSH_DEPTH_MM`). */
+/**
+ * En tillbyggnad i liv med väggen den sitter på, som byggs med Längd 0 (se
+ * `FLUSH_DEPTH_MM` och `resolveSectionParams`).
+ */
 export function isFlushExtension(params: SectionParams, context: BuildContext): boolean {
   return isExtension(context) && params.depth === FLUSH_DEPTH_MM;
 }
 
+/** Parametrarna som sektionen byggs med: Längd 0 när en tillbyggnad står i liv med väggen. */
+export function resolveSectionParams(params: SectionParams, context: BuildContext): SectionParams {
+  return isExtension(context) && params.isFlush ? { ...params, depth: FLUSH_DEPTH_MM } : params;
+}
+
 /**
- * Om längden går att bygga (ägarens val): minst `MIN_SECTION_DEPTH_MM`, eller
- * 0 för en tillbyggnad med sadeltak som inte är vridet, på en vägg där husets
- * tak lutar ner mot väggen. Väggen har då takfallen ovanför sig som alternativ.
+ * Om tillbyggnaden kan stå i liv med väggen (ägarens val): med sadeltak som
+ * inte är vridet, på en vägg där husets tak lutar ner mot väggen. Väggen har
+ * då takfallen ovanför sig som alternativ.
  */
-export function isDepthBuildable(params: SectionParams, context: BuildContext): boolean {
-  if (params.depth >= MIN_SECTION_DEPTH_MM) return true;
+export function canStandFlush(params: SectionParams, context: BuildContext): boolean {
   const isUnderEave = (context.socket?.alternativePartIds?.length ?? 0) > 0;
-  return isFlushExtension(params, context) && isUnderEave && params.roof === 'gable' && !isRoofTurned(params);
+  return isExtension(context) && isUnderEave && params.roof === 'gable' && !isRoofTurned(params);
+}
+
+/** Om längden går att bygga: i liv med väggen bara där det går (`canStandFlush`). */
+export function isDepthBuildable(params: SectionParams, context: BuildContext): boolean {
+  return params.depth >= MIN_SECTION_DEPTH_MM || (isFlushExtension(params, context) && canStandFlush(params, context));
 }
 
 /** En sektion som står på fatet bredvid en annan sektions vägg. Den är ingen tillbyggnad och har alla sina väggar. */

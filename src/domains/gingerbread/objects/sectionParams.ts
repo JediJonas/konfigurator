@@ -50,15 +50,18 @@ export const MAX_WALL_HEIGHT_MM = 400;
 export const MIN_SECTION_DEPTH_MM = 10;
 
 /**
- * En tillbyggnad med Längd 0 står i liv med väggen (ägarens önskan): den har
- * inga långväggar, dess gavel blir en del av värdens vägg och taket sitter
- * kvar, som en frontespis. Mellan 0 och `MIN_SECTION_DEPTH_MM` går inget.
+ * En tillbyggnad i liv med väggen (kryssrutan `isFlush`, ägarens önskan)
+ * byggs med den här längden: den har inga långväggar, dess gavel blir en del
+ * av värdens vägg och taket sitter kvar, som en frontespis.
  */
 export const FLUSH_DEPTH_MM = 0;
 
 export const sectionParams = z.object({
   width: z.number().min(60).max(400).default(140).meta({ labelKey: 'param.width', unit: 'mm', step: 5 }),
-  depth: z.number().min(FLUSH_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5 }),
+  // Längd står bara på långväggarna, så att den inte dyker upp på sektionen när långväggarna är dolda i liv med väggen.
+  depth: z.number().min(MIN_SECTION_DEPTH_MM).max(400).default(180).meta({ labelKey: 'param.depth', unit: 'mm', step: 5, isShownAtPart: true }),
+  // Bara på en tillbyggnads gavel, där det går (`sectionSockets.ts`); längden finns kvar när krysset tas bort.
+  isFlush: z.boolean().optional().meta({ labelKey: 'param.isFlush', hintKey: 'hint.isFlush', isShownAtPart: true }),
   wallHeight: z.number().min(40).max(MAX_WALL_HEIGHT_MM).default(100).meta({ labelKey: 'param.wallHeight', unit: 'mm', step: 5 }),
   roof: z
     .enum(ROOF_TYPES)

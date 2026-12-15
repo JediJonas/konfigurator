@@ -17,6 +17,8 @@ import { rectangle, uprightTransform } from './uprightPart';
 const LEVEL_TOLERANCE_MM = 0.01;
 
 export type WallId = 'gable-front' | 'gable-back' | 'side-right' | 'side-left';
+/** Gaveln som en tillbyggnad i liv med väggen behåller. */
+export const FLUSH_GABLE_ID: WallId = 'gable-front';
 
 /** En vägg sett uppifrån: ytterkanten med utsidan åt u × upp. */
 export interface WallSide extends UprightLine {

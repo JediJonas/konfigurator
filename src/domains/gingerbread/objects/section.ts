@@ -6,7 +6,7 @@ import { listExtensionCandidates } from './extensionProposal';
 import { listNeighborCandidates } from './neighborProposal';
 import { inheritSectionParams } from './sectionInheritance';
 import { buildRoofParts } from './roof/roofParts';
-import { isDepthBuildable, isExtension, isFlushExtension, roofContext } from './sectionGeometry';
+import { isDepthBuildable, isExtension, isFlushExtension, resolveSectionParams, roofContext } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import { ROOF_GROUP_KEY, sectionParams } from './sectionParams';
 import {
@@ -18,12 +18,10 @@ import {
   sectionSocketTopOutline,
   wallMountMatrix,
 } from './sectionSockets';
-import { buildWallParts } from './sectionWalls';
+import { buildWallParts, FLUSH_GABLE_ID } from './sectionWalls';
 import type { PartDraft } from './uprightPart';
 
 export const SECTION_TYPE_ID = 'gb.section';
-/** Gaveln som en tillbyggnad i liv med väggen behåller. */
-export const FLUSH_GABLE_ID = 'gable-front';
 
 /**
  * Sektion: fyra väggar och ett tak av vald taktyp. Koordinater: origo mitt på
@@ -59,6 +57,7 @@ export const sectionType: ObjectType<SectionParams> = {
     ].map((draft) => sectionPart(instance, context, draft)),
   modifiers: (_instance, params, context) => buildOpening(params, context),
   isParamsValid: (params, context) => isDepthBuildable(params, context),
+  resolveParams: resolveSectionParams,
   mountMatrix: (params, context) => wallMountMatrix(params, context),
   footprint: (params, context) => sectionBodyFootprint(params, context),
   socketOutline: (params, context) => sectionSocketOutline(params, context),

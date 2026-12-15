@@ -2,21 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { boundsOf, boundsWidth } from '../../src/core/geometry/polygon';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
-import { MIN_SECTION_DEPTH_MM } from '../../src/domains/gingerbread/objects/sectionParams';
+import { MIN_SECTION_DEPTH_MM, sectionParams } from '../../src/domains/gingerbread/objects/sectionParams';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFixtures';
 
 const THICKNESS = 4;
 const keyAsLabel = (key: string) => key;
 
 describe('kort tillbyggnad', () => {
-  it('tillåter djup ner till 10 mm men inte kortare, utom 0', () => {
+  it('tillåter djup ner till 10 mm men inte kortare', () => {
     expect(MIN_SECTION_DEPTH_MM).toBe(10);
-    const errorsAt = (depth: number) =>
-      evaluateDesign(designWithExtensions(extension('side-right', { ...EXTENSION_PARAMS, depth })), gingerbreadDomain, keyAsLabel)
-        .violations.filter((violation) => violation.level === 'error')
-        .map((violation) => violation.message);
-    expect(errorsAt(MIN_SECTION_DEPTH_MM)).toEqual([]);
-    expect(errorsAt(MIN_SECTION_DEPTH_MM - 5)).toEqual(['rule.sectionTooShort']);
+    expect(sectionParams.safeParse({ depth: MIN_SECTION_DEPTH_MM }).success).toBe(true);
+    expect(sectionParams.safeParse({ depth: MIN_SECTION_DEPTH_MM - 5 }).success).toBe(false);
+    expect(sectionParams.safeParse({ depth: 0 }).success).toBe(false);
   });
 
   for (const socketId of ['side-right', 'gable-front']) {

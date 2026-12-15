@@ -18,7 +18,7 @@ export const gingerbreadRules: Rule[] = [
   { kind: 'allowedRotations', level: 'error', objectType: SECTION_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.extensionUpright' },
   { kind: 'allowedRotations', level: 'error', objectType: SECTION_TYPE_ID, socketKind: WALL_BESIDE, degrees: [0], messageKey: 'rule.neighborUpright' },
   { kind: 'withinSocketBounds', level: 'error', objectType: SECTION_TYPE_ID, messageKey: 'rule.extensionFitsWall' },
-  { kind: 'validParams', level: 'error', objectType: SECTION_TYPE_ID, messageKey: 'rule.sectionTooShort' },
+  { kind: 'validParams', level: 'error', objectType: SECTION_TYPE_ID, messageKey: 'rule.flushNotPossible' },
   {
     kind: 'allowedParamValues',
     level: 'error',

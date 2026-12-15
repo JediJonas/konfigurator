@@ -28,6 +28,11 @@ export interface ParamMeta {
    */
   visibleWhen?: Record<string, readonly string[]>;
   /**
+   * Fältet visas bara vid de delar vars kopplingspunkt tar upp det (`Socket.partParams`),
+   * aldrig bland objektets egna fält, t.ex. en kryssruta som bara går på vissa väggar.
+   */
+  isShownAtPart?: boolean;
+  /**
    * Bara på val: när man väljer ett av värdena får de angivna fälten de här
    * värdena, t.ex. `{ shed: { roofPitch: 15 } }` så att pulpettaket blir flackt.
    * Schemats standardvärden ändras inte, så sparade designer läses som förut.
@@ -75,7 +80,8 @@ export function describeParams(schema: ParamSchema): ParamField[] {
 
 function describeField(key: string, field: z.ZodType): ParamField {
   const meta = readMeta(key, field);
-  const inner = field instanceof z.ZodDefault ? (field.unwrap() as z.ZodType) : field;
+  // Ett valfritt fält (t.ex. en kryssruta som bara vissa delar har) beskrivs som sitt inre fält.
+  const inner = field instanceof z.ZodDefault || field instanceof z.ZodOptional ? (field.unwrap() as z.ZodType) : field;
   const defaultValue: unknown = field instanceof z.ZodDefault ? field.def.defaultValue : undefined;
   if (inner instanceof z.ZodNumber) {
     return {

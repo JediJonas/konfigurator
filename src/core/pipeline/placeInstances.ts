@@ -142,8 +142,9 @@ function buildLocalRemembered(domain: Domain, request: LocalRequest): LocalBuild
 }
 
 function buildLocal({ instance, objectType, socket, thickness }: LocalRequest): LocalBuild {
-  const params = parseParams(objectType, instance);
   const context: BuildContext = { thickness, socket, attachment: socket ? instance.attachment : undefined };
+  const parsed = parseParams(objectType, instance);
+  const params: Record<string, unknown> = (objectType.resolveParams?.(parsed, context) ?? parsed) as Record<string, unknown>;
   return {
     params,
     context,
