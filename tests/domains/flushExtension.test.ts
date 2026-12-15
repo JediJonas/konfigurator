@@ -12,7 +12,7 @@ import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFi
 import { windowOn } from './openingFixtures';
 
 const keyAsLabel = (key: string) => key;
-/** En frontespis: lika hög vägg som huset, sadeltak och I liv med väggen. */
+/** En frontespis: lika hög vägg som huset, sadeltak och I liv med husets vägg. */
 const FLUSH_PARAMS = { ...EXTENSION_PARAMS, width: 70, wallHeight: 100, isFlush: true };
 
 function evaluate(design: Design) {
@@ -68,7 +68,7 @@ describe('fönster i gavelspetsen på en tillbyggnad i liv med väggen', () => {
   });
 });
 
-describe('kryssrutan I liv med väggen', () => {
+describe('kryssrutan I liv med husets vägg', () => {
   const flushFieldOn = (design: Design) =>
     placeInstances(design, gingerbreadDomain)
       .filter((placed) => placed.instance.id === 'S2')

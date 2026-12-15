@@ -43,7 +43,7 @@ describe('migrering av pepparkakshusets parametrar', () => {
     expect(migrated.root.children[0]?.children.map((window) => window.params.mullions)).toEqual(['four', 'none']);
   });
 
-  it('gör om en tillbyggnad med Längd 0 till I liv med väggen i version 5 och låter andra längder vara', () => {
+  it('gör om en tillbyggnad med Längd 0 till I liv med husets vägg i version 5 och låter andra längder vara', () => {
     const design = simpleHousePreset.create();
     const extensions = [0, 40].map((depth, index) => ({ id: `S${index + 2}`, type: 'gb.section', params: { width: 70, depth }, children: [] }));
     const section = { ...design.root.children[0]!, children: extensions };

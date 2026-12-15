@@ -9,7 +9,7 @@ const SINGLE_DOOR_KINDS_V2 = ['left', 'right'];
 const WINDOW_TYPE_ID = 'gb.window';
 /** Sektionens id, av samma skäl. */
 const SECTION_TYPE_ID = 'gb.section';
-/** Längden en sektion som hade Längd 0 får tillbaka om man tar bort krysset vid I liv med väggen. */
+/** Längden en sektion som hade Längd 0 får tillbaka om man tar bort krysset vid I liv med husets vägg. */
 const MIGRATED_FLUSH_DEPTH_MM = 50;
 
 /**
@@ -17,7 +17,7 @@ const MIGRATED_FLUSH_DEPTH_MM = 50;
  * Version 2: dörrens gångjärn (`hinge`) blev dess typ (`kind`).
  * Version 3: vänster- och högerhängd blev enkeldörr, och dörren står alltid 30° öppen (`openAngle` togs bort).
  * Version 4: fönstrets spröjs `cross` blev `four` (Fyra rutor), när Två och Sex rutor kom till.
- * Version 5: en tillbyggnad med Längd 0 blev kryssrutan I liv med väggen (`isFlush`), och Längd är minst 10 mm.
+ * Version 5: en tillbyggnad med Längd 0 blev kryssrutan I liv med husets vägg (`isFlush`), och Längd är minst 10 mm.
  */
 export function migrateGingerbreadParams(design: Design): Design {
   if (design.domainVersion >= GINGERBREAD_DOMAIN_VERSION) return design;

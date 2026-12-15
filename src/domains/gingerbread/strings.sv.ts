@@ -18,7 +18,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'param.roof': 'Taktyp',
   'group.roof': 'Tak',
   'param.isRoofTurned': 'Vrid taket 90°',
-  'param.isFlush': 'I liv med väggen',
+  'param.isFlush': 'I liv med husets vägg',
   'param.roofPitch': 'Taklutning',
   'param.eaveOverhang': 'Takutsprång vid takfot',
   'param.gableOverhang': 'Takutsprång vid gavel',
@@ -156,7 +156,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'rule.windowOnWall':
     'Fönstret står för nära väggens kant eller något annat på väggen, t.ex. en dörr, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg runt det och vägg bakom luckorna. Flytta det eller gör det mindre.',
   'rule.flushNotPossible':
-    'Sektionen kan inte stå i liv med väggen här. Det går bara med sadeltak på en vägg där husets tak lutar ner mot väggen. Välj sadeltak eller ta bort krysset.',
+    'Sektionen kan inte stå i liv med husets vägg här. Det går bara med sadeltak på en vägg där husets tak lutar ner mot väggen. Välj sadeltak eller ta bort krysset.',
   'rule.windowPanesTooSmall': 'Rutorna är för små. Varje ruta måste vara minst 5 mm bred och hög. Gör fönstret större eller välj färre rutor.',
   'rule.doorOnWall':
     'Dörren står för nära väggens kant eller något annat på väggen, t.ex. ett fönster, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg på sidorna och ovanför. Flytta den eller gör den mindre.',
