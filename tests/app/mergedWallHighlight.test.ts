@@ -4,6 +4,9 @@ import { buildParts } from '../../src/core/pipeline/buildParts';
 import { placeInstances } from '../../src/core/pipeline/placeInstances';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { describeHighlight } from '../../src/app/ui/selectionHighlight';
+import { findPartIdAt } from '../../src/app/ui/selectedArea';
+import { findSocketOwnedBy } from '../../src/app/ui/socketSelection';
+import { vec2 } from '../../src/core/geometry/vector';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from '../domains/extensionFixtures';
 
 /** En frontespis: lika hög vägg som huset, sadeltak och I liv med husets vägg. */
@@ -35,5 +38,15 @@ describe('markeringen av en vägg som är hopslagen med en annan', () => {
 
   it('markerar hela väggen när inget är hopslaget med den', () => {
     expect(highlightOf('S1', 'side-left').areas.size).toBe(0);
+  });
+
+  it('väljer tillbyggnadens vägg när man trycker på gavelspetsen, och husets vägg annars', () => {
+    const wall = parts.find((part) => part.id === 'S1/side-right');
+    if (!wall) throw new Error('Husets vägg saknas');
+    const spike = boundsOf(wall.mergedRegions?.['S2/gable-front']?.[0] ?? []);
+    const center = vec2((spike.minX + spike.maxX) / 2, spike.maxY - 5);
+    expect(findPartIdAt(wall, center)).toBe('S2/gable-front');
+    expect(findSocketOwnedBy(placed, findPartIdAt(wall, center))).toEqual({ instanceId: 'S2', socketId: 'gable-front' });
+    expect(findPartIdAt(wall, vec2(spike.minX - 10, 20))).toBe('S1/side-right');
   });
 });
