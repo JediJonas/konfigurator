@@ -6,6 +6,7 @@ import type { Vec2, Vec3 } from '../geometry/vector';
 import { vec2 } from '../geometry/vector';
 import type { SurfaceArea } from '../model/objectType';
 import type { Part } from '../model/part';
+import { clipToMergedPart } from '../model/mergedRegions';
 import { isPieceOf } from '../model/part';
 import type { PlacedInstance } from '../pipeline/placeInstances';
 
@@ -31,7 +32,9 @@ function isOnSolidPart(entry: PlacedInstance, area: SurfaceArea, parts: readonly
   const ownOpenings = entry.modifiers
     .filter((modifier) => modifier.targetPartId === area.targetPartId)
     .map((modifier) => ({ outline: projectOnto(toPart, modifier.region), holes: [] }));
-  return uncoveredArea(projectOnto(toPart, area.solidRegion), [...pieces, ...ownOpenings]) <= SOLID_TOLERANCE_MM2;
+  // På en hopslagen del räknas bara området som kom från delen objektet sitter på.
+  const solid = pieces.flatMap((part) => clipToMergedPart(part, area.targetPartId));
+  return uncoveredArea(projectOnto(toPart, area.solidRegion), [...solid, ...ownOpenings]) <= SOLID_TOLERANCE_MM2;
 }
 
 /**

@@ -43,6 +43,7 @@ function mergeGableIntoWall(entry: PlacedInstance, parts: Part[]): Part[] {
     outline: merged.outline,
     holes: [...merged.holes, ...gable.holes.map(onWall)],
     mergedPartIds: [...(wall.mergedPartIds ?? []), gable.id],
+    mergedRegions: { ...wall.mergedRegions, [gable.id]: [onWall(gable.outline)] },
   };
   return parts.flatMap((part) => (part === gable ? [] : part === wall ? [joined] : [part]));
 }

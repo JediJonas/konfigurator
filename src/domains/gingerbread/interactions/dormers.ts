@@ -98,6 +98,7 @@ function mergeFrontIntoWall(entry: PlacedInstance, parts: Part[]): Part[] {
     outline: merged.outline,
     holes: [...merged.holes, ...front.holes.map(frontToWall)],
     mergedPartIds: [...(wall.mergedPartIds ?? []), front.id],
+    mergedRegions: { ...wall.mergedRegions, [front.id]: [frontOutline] },
   };
   return parts.flatMap((part) => (part === front ? [] : part === wall ? [joined] : [part]));
 }

@@ -117,9 +117,21 @@ function mergeIntoLower(parts: Part[], keeper: WallOfSection, loser: WallOfSecti
     atZero: [base.outline, ...rest.map((part) => onBase(part, part.outline))],
     atThickness: keeperPieces.map((part) => onBase(part, part.outline)),
   };
+  // Den lägres egna bitar är samma vägg och får inget eget område; den högres är det som markeras när den väljs.
+  const keeperRegions = Object.fromEntries(keeperPieces.map((part) => [part.id, [onBase(part, part.outline)]]));
   const withMerged = parts
     .filter((part) => !removed.has(part.id))
-    .map((part) => (part.id === base.id ? { ...base, ...merged, insideRegions, mergedPartIds: [...(base.mergedPartIds ?? []), ...removed] } : part));
+    .map((part) =>
+      part.id === base.id
+        ? {
+            ...base,
+            ...merged,
+            insideRegions,
+            mergedPartIds: [...(base.mergedPartIds ?? []), ...removed],
+            mergedRegions: { ...base.mergedRegions, ...keeperRegions },
+          }
+        : part,
+    );
   const extended = [keeper.side.start, keeper.side.end].reduce((current, corner) => extendWallsAtCorner(current, keeper, corner, thickness), withMerged);
   return cutRoofForMergedWall(extended, keeper.side, loser, thickness);
 }

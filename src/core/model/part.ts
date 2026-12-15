@@ -102,6 +102,12 @@ export interface Part {
    */
   mergedPartIds?: string[];
   /**
+   * Var de ihopslagna delarna ligger på denna, i delens eget plan, per id i
+   * `mergedPartIds`. Så kan 3D-vyn markera bara den väggen man har valt.
+   * En hopslagen del utan område markeras som hela delen.
+   */
+  mergedRegions?: Record<string, Polygon[]>;
+  /**
    * Delens sort i domänen, t.ex. en takyta, så att samverkan kan känna igen
    * delen utan att läsa dess id. Domänen bestämmer värdena.
    */

@@ -66,6 +66,12 @@ describe('fönster i gavelspetsen på en tillbyggnad i liv med väggen', () => {
     expect(errors).toEqual([]);
     expect(parts.find((part) => part.id === 'S1/side-right')?.holes).toHaveLength(1);
   });
+
+  it('kan inte stå utanför gaveln, på husets del av väggen', () => {
+    const flush = extension('side-right', FLUSH_PARAMS);
+    flush.children = [windowOn('gable-front', { width: 20, height: 25, sillHeight: 40 }, 60)];
+    expect(evaluate(designWithExtensions(flush)).errors.some((error) => error.startsWith('F1:'))).toBe(true);
+  });
 });
 
 describe('kryssrutan I liv med husets vägg', () => {

@@ -14,10 +14,20 @@ const REGION_EDGE_TOLERANCE_MM = 0;
  */
 export function splitAlongInsideRegions(shape: ShapeWithHoles, regions: InsideRegions | undefined): ShapeWithHoles[] {
   if (!regions) return [shape];
-  return [...regions.atZero, ...regions.atThickness].reduce<ShapeWithHoles[]>(
+  return splitAlongRegions(shape, [...regions.atZero, ...regions.atThickness]);
+}
+
+/** Formen delad längs gränserna för områdena, t.ex. det som är markerat. */
+export function splitAlongRegions(shape: ShapeWithHoles, regions: readonly Polygon[]): ShapeWithHoles[] {
+  return regions.reduce<ShapeWithHoles[]>(
     (pieces, region) => pieces.flatMap((piece) => [...intersectRegion(piece, region), ...subtractRegions(piece, [region])]),
     [shape],
   );
+}
+
+/** Om en punkt ligger inne i något av områdena. */
+export function isInsideAny(regions: readonly Polygon[], x: number, y: number): boolean {
+  return regions.some((region) => isPointInPolygon(vec2(x, y), region, REGION_EDGE_TOLERANCE_MM));
 }
 
 /** Om en punkt på sidan vid z = 0 eller vid tjockleken vetter in i det som byggs. */
