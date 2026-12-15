@@ -22,7 +22,7 @@ export const uiStrings = {
   socketChoice: 'Lägg till på',
   cannotAdd: 'Det finns ingen plats här, inte ens för den minsta storleken. Välj en annan vägg eller gör väggen större.',
   offsetAlongSocket: 'Läge längs väggen',
-  offsetAlongSocketHint: '0 är mitt på väggen. Plus flyttar åt höger och minus åt vänster, sett utifrån.',
+  offsetAlongSocketHint: '0 är mitt på väggen. Plus flyttar åt höger och minus åt vänster.',
   noRoomToMove: 'Det finns ingen plats att flytta den. Gör den smalare eller lägre.',
   remove: 'Ta bort',
   copy: 'Kopiera',

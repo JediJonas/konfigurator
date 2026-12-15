@@ -22,6 +22,18 @@ describe('läget längs väggen i panelen', () => {
     }
   });
 
+  it('plus flyttar åt höger sett utifrån mot takfallet, på båda takfallen', () => {
+    const roofs = house?.sockets.filter((socket) => socket.kind === 'roof-surface') ?? [];
+    expect(roofs.length).toBeGreaterThan(0);
+    for (const roof of roofs) {
+      // Normalen pekar upp och ut från taket, och höger för den som tittar på takfallet utifrån är (−normal) × upp.
+      expect(roof.frame.normal.y).toBeGreaterThan(0);
+      const right = cross3(vec3(-roof.frame.normal.x, -roof.frame.normal.y, -roof.frame.normal.z), UP);
+      const uForPlus = fromShownOffset(10);
+      expect(dot3(roof.frame.u, right) * uForPlus).toBeGreaterThan(0);
+    }
+  });
+
   it('vänder gränserna och värdet tillbaka', () => {
     expect(toShownOffsetRange({ min: -30, max: 50, gaps: [] })).toEqual({ min: -50, max: 30, gaps: [] });
     // Glappen vänds också och står kvar i stigande ordning.

@@ -50,7 +50,7 @@ const WALL_HEIGHT_PARAM: PartParam & { key: keyof SectionParams } = {
   hintKey: 'hint.wallHeight',
   keyboardDimension: 'height',
 };
-const WALL_PARAMS: Record<WallSide['pair'], (PartParam & { key: keyof SectionParams })[]> = {
+export const WALL_PARAMS: Record<WallSide['pair'], (PartParam & { key: keyof SectionParams })[]> = {
   side: [{ key: 'depth', labelKey: 'wall.length', hintKey: 'hint.wallLength', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
   gable: [{ key: 'width', labelKey: 'wall.length', hintKey: 'hint.wallLength', keyboardDimension: 'width' }, WALL_HEIGHT_PARAM],
 };
