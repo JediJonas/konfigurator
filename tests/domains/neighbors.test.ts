@@ -66,16 +66,20 @@ describe('sektion bredvid en vägg (ägarens val)', () => {
 });
 
 describe('gemensam vägg', () => {
-  it('ger husets vägg ett hål där tornet står, en tjocklek innanför tornets hörn', () => {
+  it('slår ihop tornets vägg med husets vägg till en bit, i husets väggs plan (ägarens önskan)', () => {
     const parts = buildParts(houseWithTower(TOWER_BESIDE_HOUSE), gingerbreadDomain);
     const pieces = parts.filter((part) => part.id.startsWith('S1/side-right'));
-    // Tornet är högre än husets vägg, så väggen delas i två bitar på var sin sida om tornet.
-    expect(pieces).toHaveLength(2);
-    const wallLength = HOST_PARAMS.depth - 2 * THICKNESS;
-    const kept = pieces.reduce((sum, piece) => sum + widthOf(piece.outline), 0);
-    expect(kept).toBeCloseTo(wallLength - (TOWER_BESIDE_HOUSE.width - 2 * THICKNESS));
-    // Tornet behåller sin bakre gavel hel.
-    expect(widthOf(partById(parts, 'S2/gable-back').outline)).toBeCloseTo(TOWER_BESIDE_HOUSE.width);
+    expect(pieces).toHaveLength(1);
+    const [wall] = pieces;
+    if (!wall) throw new Error('Saknar väggen');
+    // Husets vägg är hel och går upp till tornets höjd där tornet står.
+    expect(widthOf(wall.outline)).toBeCloseTo(HOST_PARAMS.depth - 2 * THICKNESS);
+    expect(Math.max(...wall.outline.map((point) => point.y))).toBeCloseTo(TOWER_BESIDE_HOUSE.wallHeight);
+    expect(wall.mergedPartIds).toContain('S2/gable-back');
+    expect(parts.some((part) => part.id === 'S2/gable-back')).toBe(false);
+    // Tornets långväggar når fram till husets vägg, en tjocklek längre än förut.
+    const towerSides = parts.filter((part) => part.id === 'S2/side-left' || part.id === 'S2/side-right');
+    for (const side of towerSides) expect(widthOf(side.outline)).toBeCloseTo(TOWER_BESIDE_HOUSE.depth - THICKNESS);
   });
 
   it('kapar husets takutsprång där tornet står', () => {

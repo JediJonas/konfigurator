@@ -82,10 +82,11 @@ describe('regler för fönster och dörrar', () => {
     expect(errorsFor(design, 'F1')).toEqual(['rule.windowOnWall']);
   });
 
-  it('går inte i väggen där en högre sektion står bredvid, men väl en bit därifrån', () => {
-    const inHole = houseWithTower(TOWER_PARAMS);
-    inHole.root.children[0]?.children.push(windowOn('side-right'));
-    expect(errorsFor(inHole, 'F1')).toEqual(['rule.windowOnWall']);
+  it('går i väggen där en högre sektion står bredvid, som ett hål in i den, och en bit därifrån', () => {
+    // Tornets vägg och husets vägg är en bit, så fönstret blir ett hål från huset in i tornet.
+    const behindTower = houseWithTower(TOWER_PARAMS);
+    behindTower.root.children[0]?.children.push(windowOn('side-right'));
+    expect(errorsFor(behindTower, 'F1')).toEqual([]);
     const longHouse = houseWithTower(TOWER_PARAMS);
     const host = longHouse.root.children[0];
     if (!host) throw new Error('Saknar huset');

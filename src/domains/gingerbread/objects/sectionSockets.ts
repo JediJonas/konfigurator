@@ -2,7 +2,7 @@ import type { HalfPlane } from '../../../core/geometry/halfPlane';
 import { clipByHalfPlanes, halfPlaneLeftOf, shrinkHalfPlane, squareAround } from '../../../core/geometry/halfPlane';
 import { convexHull } from '../../../core/geometry/hull';
 import type { Matrix4 } from '../../../core/geometry/matrix';
-import { basisMatrix, identityMatrix, transformPoint } from '../../../core/geometry/matrix';
+import { basisMatrix, identityMatrix } from '../../../core/geometry/matrix';
 import type { Polygon } from '../../../core/geometry/polygon';
 import { signedArea } from '../../../core/geometry/polygon';
 import type { Mm, Vec2, Vec3 } from '../../../core/geometry/vector';
@@ -14,7 +14,7 @@ import { WALL_BESIDE, WALL_SURFACE } from '../socketKinds';
 import { isExtension, isFlushExtension, isNeighbor, listRoofCorners, roofContext, roofSeenAgainstWall } from './sectionGeometry';
 import type { SectionParams } from './sectionParams';
 import type { WallSide } from './sectionWalls';
-import { buildWallParts, listWallSides, profileAlong, wallSupport, wallTopProfile } from './sectionWalls';
+import { listWallSides, profileAlong, wallSupport, wallTopProfile } from './sectionWalls';
 import { findTopOfBounds } from './socketBounds';
 import { wallNumberOf } from './wallNumbers';
 import { buildRoofSurfaceSockets } from './roof/roofSockets';
@@ -170,7 +170,8 @@ export function wallMountMatrix(params: SectionParams, context: BuildContext): M
 export function buildOpening(params: SectionParams, context: BuildContext): Modifier[] {
   const targetPartId = context.socket?.ownerPartId;
   if (!isExtension(context) || !targetPartId || !context.socket) return [];
-  if (isFlushExtension(params, context)) return [{ kind: 'addRegion', targetPartId, region: flushGableRegion(params, context) }];
+  // I liv med väggen blir det inget hål; gaveln slås ihop med väggen.
+  if (isFlushExtension(params, context)) return [];
   const backZ = -params.depth / 2;
   const innerHalf = params.width / 2 - context.thickness - OPENING_INSET_MM;
   const halfPlanes: HalfPlane[] = [
@@ -182,16 +183,6 @@ export function buildOpening(params: SectionParams, context: BuildContext): Modi
   ];
   const region = clipByHalfPlanes(squareAround(vec2(0, 0), OPENING_WORK_AREA_MM), halfPlanes);
   return [{ kind: 'removeRegion', targetPartId, region: region.map((point) => vec3(point.x, point.y, backZ)) }];
-}
-
-/**
- * Gaveln på en tillbyggnad i liv med väggen, som den hade stått med Längd 0:
- * hela bredden upp till takets undersida. Den läggs till värdens vägg, så att
- * väggen fortsätter upp i en gavelspets under tillbyggnadens tak.
- */
-function flushGableRegion(params: SectionParams, context: BuildContext): Vec3[] {
-  const gable = buildWallParts(params, roofContext(context, false), true).find((draft) => draft.id === 'gable-front');
-  return (gable?.outline ?? []).map((point) => transformPoint(gable?.transform ?? identityMatrix(), vec3(point.x, point.y, 0)));
 }
 
 /** Under takets undersida längs tillbyggnadens bakkant, `OPENING_INSET_MM` mätt vinkelrätt mot taket. */

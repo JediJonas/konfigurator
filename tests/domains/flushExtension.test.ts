@@ -5,6 +5,7 @@ import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { FLUSH_DEPTH_MM } from '../../src/domains/gingerbread/objects/sectionParams';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFixtures';
+import { windowOn } from './openingFixtures';
 
 const keyAsLabel = (key: string) => key;
 /** En frontespis: lika hög vägg som huset, sadeltak och Längd 0. */
@@ -50,5 +51,15 @@ describe('tillbyggnad i liv med väggen (Längd 0)', () => {
     const host = design.root.children[0];
     if (host) host.params = { ...host.params, isRoofTurned: true };
     expect(evaluate(design).errors).not.toContain('S2:rule.sectionTooShort');
+  });
+});
+
+describe('fönster i gavelspetsen på en tillbyggnad i liv med väggen', () => {
+  it('blir ett hål i husets vägg', () => {
+    const flush = extension('side-right', FLUSH_PARAMS);
+    flush.children = [windowOn('gable-front', { width: 20, height: 25, sillHeight: 90 })];
+    const { parts, errors } = evaluate(designWithExtensions(flush));
+    expect(errors).toEqual([]);
+    expect(parts.find((part) => part.id === 'S1/side-right')?.holes).toHaveLength(1);
   });
 });
