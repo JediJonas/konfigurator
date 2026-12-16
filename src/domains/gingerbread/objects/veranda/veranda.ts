@@ -14,6 +14,7 @@ import { buildWallParts } from '../sectionWalls';
 import { cutVerandaOpenings, isRailingBelowBeam } from './verandaFrame';
 import type { VerandaParams } from './verandaParams';
 import { VERANDA_ROOF_GROUP_KEY, verandaParams } from './verandaParams';
+import { buildVerandaPlatform, liftVeranda, verandaFloorHeight } from './verandaPlatform';
 import { describeVerandaSurface } from './verandaSurface';
 
 export const VERANDA_TYPE_ID = 'gb.veranda';
@@ -56,10 +57,11 @@ export const verandaType: ObjectType<VerandaParams> = {
   sockets: () => [],
   parts: (instance, params, context) => buildVerandaParts(instance, params, context),
   mountMatrix: (params, context) => wallMountMatrix(params, context),
-  footprint: (params, context) => sectionBodyFootprint(params, context),
-  socketOutline: (params, context) => sectionSocketOutline(params, context),
-  socketTopOutline: (params, context) => sectionSocketTopOutline(params, context),
-  surfaceAreas: (params, context) => describeVerandaSurface(params, context),
+  // Med trappsteg står verandan på en upphöjning, så att taket ligger högre över fatet.
+  footprint: (params, context) => sectionBodyFootprint(liftVeranda(params, context.thickness), context),
+  socketOutline: (params, context) => sectionSocketOutline(liftVeranda(params, context.thickness), context),
+  socketTopOutline: (params, context) => sectionSocketTopOutline(liftVeranda(params, context.thickness), context),
+  surfaceAreas: (params, context) => describeVerandaSurface(liftVeranda(params, context.thickness), context),
   isParamsValid: (params) => isRailingBelowBeam(params),
   // Taket ärvs som en tillbyggnads (ägarens önskan): från förra verandan på sektionen, annars sektionens lite flackare.
   inheritsFromParentTypes: [SECTION_TYPE_ID],
@@ -88,11 +90,16 @@ function listLowerHeights(wallHeight: number): number[] {
   return Array.from({ length: Math.max(0, steps) }, (_, index) => wallHeight - (index + 1) * LOWER_STEP_MM);
 }
 
-/** Sidorna och taket, som en tillbyggnads, och byggs efter husets tak. */
+/**
+ * Sidorna och taket, som en tillbyggnads, och byggs efter husets tak. Med
+ * trappsteg går sidorna ner till fatet och bär golvet, och trappan står framför ingången.
+ */
 function buildVerandaParts(instance: Instance, params: VerandaParams, context: BuildContext): Part[] {
-  const walls = cutVerandaOpenings(buildWallParts(params, roofContext(context, true), true, listWallIdsAboveHost(params, context)), params);
-  const roof = buildRoofParts(params, roofContext(context, true)).map((draft) => ({ ...draft, holes: [], paramGroupKey: VERANDA_ROOF_GROUP_KEY }));
-  return [...walls, ...roof].map((draft) => ({
+  const lifted = liftVeranda(params, context.thickness);
+  const floorHeight = verandaFloorHeight(params, context.thickness);
+  const walls = cutVerandaOpenings(buildWallParts(lifted, roofContext(context, true), true, listWallIdsAboveHost(lifted, context)), params, floorHeight);
+  const roof = buildRoofParts(lifted, roofContext(context, true)).map((draft) => ({ ...draft, holes: [], paramGroupKey: VERANDA_ROOF_GROUP_KEY }));
+  const own: Part[] = [...walls, ...roof].map((draft) => ({
     ...draft,
     id: `${instance.id}/${draft.id}`,
     sourceInstanceId: instance.id,
@@ -101,4 +108,5 @@ function buildVerandaParts(instance: Instance, params: VerandaParams, context: B
     buildStep: BUILD_STEP.details,
     hasInsideAtZero: true,
   }));
+  return [...own, ...buildVerandaPlatform(instance.id, params, context.thickness)];
 }

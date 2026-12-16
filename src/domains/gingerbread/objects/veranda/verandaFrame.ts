@@ -79,14 +79,14 @@ export function listFrontBays(length: Mm, entranceWidth: Mm): Bay[] {
  * ytterkantens hörn, så att de ser lika breda ut från båda håll fast en av
  * väggarna står mellan den andra.
  */
-export function cutVerandaOpenings(walls: readonly PartDraft[], params: VerandaParams): (PartDraft & { holes: Polygon[] })[] {
+export function cutVerandaOpenings(walls: readonly PartDraft[], params: VerandaParams, floorHeight: Mm = 0): (PartDraft & { holes: Polygon[] })[] {
   const sides = listWallSides(params, true);
   return walls.map((wall) => {
     const side = sides.find((candidate) => candidate.id === wall.id);
     if (!side || !isRailingBelowBeam(params)) return { ...wall, holes: [] };
-    const openings = listOpenings(wall, side, params);
+    const openings = listOpenings(wall, side, params, floorHeight);
     const regions = openings.map(({ left, right, bottom, top }) => [vec2(left, bottom), vec2(right, bottom), vec2(right, top), vec2(left, top)]);
-    const edgeBeadLines = listBeadLines(openings, measureSideSpan(wall, side), params);
+    const edgeBeadLines = listBeadLines(openings, measureSideSpan(wall, side), floorHeight);
     const [largest] = subtractRegions({ outline: wall.outline, holes: [] }, regions).sort(
       (a, b) => Math.abs(signedArea(b.outline)) - Math.abs(signedArea(a.outline)),
     );
@@ -104,37 +104,46 @@ interface Opening {
   hasRailing: boolean;
 }
 
-function listOpenings(wall: PartDraft, side: WallSide, params: VerandaParams): Opening[] {
+/**
+ * Öppningarna mäts från golvet. Står verandan på fatet går ingången en bit
+ * under det; på en upphöjning slutar den i golvets höjd, så att sidan under är hel.
+ */
+function listOpenings(wall: PartDraft, side: WallSide, params: VerandaParams, floorHeight: Mm): Opening[] {
   const length = measureSideLength(side);
   const bays = side.id === 'gable-front' ? listFrontBays(length, params.entranceWidth) : listBaysBetween(0, length);
   const toLocalX = locateAlongWall(wall, side, length);
-  const top = params.wallHeight - BEAM_HEIGHT_MM;
+  const top = floorHeight + params.wallHeight - BEAM_HEIGHT_MM;
+  const entranceBottom = floorHeight > 0 ? floorHeight : -OPENING_OVERCUT_MM;
   return bays.map((bay) => {
     const hasRailing = !bay.isEntrance && params.railingHeight > 0;
     const [left, right] = [toLocalX(bay.start), toLocalX(bay.end)].sort((a, b) => a - b) as [Mm, Mm];
-    return { left, right, bottom: hasRailing ? params.railingHeight : -OPENING_OVERCUT_MM, top, hasRailing };
+    return { left, right, bottom: hasRailing ? floorHeight + params.railingHeight : entranceBottom, top, hasRailing };
   });
 }
 
 /**
  * Kristyren på en sida (ägarens önskan): taket ska se ut att vila på
- * stolparna och räcket sitta mellan dem. Ett streck i öppningarnas överkant
+ * stolparna och räcket sitta mellan dem. På en upphöjning går ett streck
+ * runt sidorna i golvets höjd. Ett streck i öppningarnas överkant
  * går över hela sidans bredd, ut till hörnen, och bryter stolparna. Varje
  * stolpe får ett streck i varje kant mot en öppning, från golvet upp till
  * det, och varje öppning med räcke ett streck i räckets överkant mellan
  * stolparnas streck. Hörnets ytterkant har konturens streck, som de två
  * sidorna delar.
  */
-function listBeadLines(openings: readonly Opening[], [sideStart, sideEnd]: readonly [Mm, Mm], params: VerandaParams): EdgeBeadLine[] {
+function listBeadLines(openings: readonly Opening[], [sideStart, sideEnd]: readonly [Mm, Mm], floorHeight: Mm): EdgeBeadLine[] {
   const [first] = openings;
   if (!first) return [];
   const beamLine = { start: vec2(sideStart, first.top), end: vec2(sideEnd, first.top), toward: vec2(0, 1), isJoinedToOutline: true };
+  // På en upphöjning markerar ett streck golvets höjd runt sidorna (ägarens önskan): upphöjningens överkant och verandans underkant.
+  const floorLine = { start: vec2(sideStart, floorHeight), end: vec2(sideEnd, floorHeight), toward: vec2(0, -1), isJoinedToOutline: true };
   return [
     beamLine,
-    ...openings.flatMap(({ left, right, top, hasRailing }) => [
-      { start: vec2(left, 0), end: vec2(left, top), toward: vec2(-1, 0) },
-      { start: vec2(right, 0), end: vec2(right, top), toward: vec2(1, 0) },
-      ...(hasRailing ? [{ start: vec2(left, params.railingHeight), end: vec2(right, params.railingHeight), toward: vec2(0, -1) }] : []),
+    ...(floorHeight > 0 ? [floorLine] : []),
+    ...openings.flatMap(({ left, right, bottom, top, hasRailing }) => [
+      { start: vec2(left, floorHeight), end: vec2(left, top), toward: vec2(-1, 0) },
+      { start: vec2(right, floorHeight), end: vec2(right, top), toward: vec2(1, 0) },
+      ...(hasRailing ? [{ start: vec2(left, bottom), end: vec2(right, bottom), toward: vec2(0, -1) }] : []),
     ]),
   ];
 }

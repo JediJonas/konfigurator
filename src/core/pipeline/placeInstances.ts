@@ -46,6 +46,7 @@ export function placeInstances(design: Design, domain: Domain, options: PlaceOpt
     instance: design.root,
     parentMatrix: identityMatrix(),
     parentSockets: [],
+    parentChildren: [],
     domain,
     context: rootContext,
     placed,
@@ -60,6 +61,8 @@ interface PlaceStep {
   /** Förälderns kopplingspunkter i förälderns eget koordinatsystem. */
   parentSockets: Socket[];
   parentId?: string;
+  /** Förälderns alla barn, så att ett objekt kan se de andra i samma kopplingspunkt. */
+  parentChildren: readonly Instance[];
   domain: Domain;
   context: BuildContext;
   placed: PlacedInstance[];
@@ -71,7 +74,8 @@ function placeInstance(step: PlaceStep): void {
   const objectType = findObjectType(domain, instance.type);
   if (step.isSkippingDetached && isDetached(instance, step.parentSockets)) return;
   const localSocket = findParentSocket(instance, step.parentSockets);
-  const local = buildLocalRemembered(domain, { instance, objectType, socket: localSocket, thickness: instance.thickness ?? step.context.thickness });
+  const siblings = objectType.readsSiblings ? listSiblings(instance, step.parentChildren) : undefined;
+  const local = buildLocalRemembered(domain, { instance, objectType, socket: localSocket, thickness: instance.thickness ?? step.context.thickness, siblings });
   const { params, context } = local;
   const matrix = multiplyMatrices(step.parentMatrix, placementMatrix(instance, localSocket, local.mount));
   step.placed.push({
@@ -95,7 +99,15 @@ function placeInstance(step: PlaceStep): void {
     })),
   });
   for (const child of instance.children) {
-    placeInstance({ ...step, instance: child, parentMatrix: matrix, parentSockets: local.sockets, parentId: instance.id, context });
+    placeInstance({
+      ...step,
+      instance: child,
+      parentMatrix: matrix,
+      parentSockets: local.sockets,
+      parentId: instance.id,
+      parentChildren: instance.children,
+      context,
+    });
   }
 }
 
@@ -115,6 +127,7 @@ interface LocalRequest {
   objectType: ObjectType<unknown>;
   socket: Socket | undefined;
   thickness: number;
+  siblings?: readonly Instance[];
 }
 
 /**
@@ -122,8 +135,8 @@ interface LocalRequest {
  * designer där bara ett objekt har ändrats, och designen ändras utan att
  * oförändrade objekt kopieras, så samma objekt kommer igen. Objekttypernas
  * funktioner är rena, så resultatet gäller så länge objektet, förälderns
- * kopplingspunkt (samma objekt när föräldern också hämtades härifrån) och
- * tjockleken är desamma.
+ * kopplingspunkt (samma objekt när föräldern också hämtades härifrån),
+ * tjockleken och, för objekttyper som läser dem, objekten bredvid är desamma.
  */
 const localBuilds = new WeakMap<Domain, WeakMap<Instance, { request: LocalRequest; build: LocalBuild }>>();
 
@@ -134,15 +147,32 @@ function buildLocalRemembered(domain: Domain, request: LocalRequest): LocalBuild
     localBuilds.set(domain, cache);
   }
   const known = cache.get(request.instance);
-  if (known && known.request.socket === request.socket && known.request.thickness === request.thickness && known.request.objectType === request.objectType)
+  if (
+    known &&
+    known.request.socket === request.socket &&
+    known.request.thickness === request.thickness &&
+    known.request.objectType === request.objectType &&
+    areSameInstances(known.request.siblings, request.siblings)
+  )
     return known.build;
   const build = buildLocal(request);
   cache.set(request.instance, { request, build });
   return build;
 }
 
-function buildLocal({ instance, objectType, socket, thickness }: LocalRequest): LocalBuild {
-  const context: BuildContext = { thickness, socket, attachment: socket ? instance.attachment : undefined };
+/** De andra objekten i samma kopplingspunkt på föräldern. */
+function listSiblings(instance: Instance, parentChildren: readonly Instance[]): Instance[] {
+  const socketId = instance.attachment?.socketId;
+  return parentChildren.filter((other) => other !== instance && other.attachment?.socketId === socketId);
+}
+
+function areSameInstances(a: readonly Instance[] | undefined, b: readonly Instance[] | undefined): boolean {
+  if (!a || !b) return a === b;
+  return a.length === b.length && a.every((instance, index) => instance === b[index]);
+}
+
+function buildLocal({ instance, objectType, socket, thickness, siblings }: LocalRequest): LocalBuild {
+  const context: BuildContext = { thickness, socket, attachment: socket ? instance.attachment : undefined, ...(siblings ? { siblings } : {}) };
   const parsed = parseParams(objectType, instance);
   const params: Record<string, unknown> = (objectType.resolveParams?.(parsed, context) ?? parsed) as Record<string, unknown>;
   return {

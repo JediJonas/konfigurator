@@ -110,6 +110,11 @@ export interface BuildContext {
   socket?: Socket;
   /** Var objektet sitter i kopplingspunkten. Saknas för roten och för förslag som ännu inte har ett läge. */
   attachment?: Attachment;
+  /**
+   * De andra objekten i samma kopplingspunkt, bara för objekttyper med
+   * `readsSiblings`, t.ex. en dörr som lyfts till golvet på något framför den.
+   */
+  siblings?: readonly Instance[];
 }
 
 export interface ObjectType<P = Record<string, unknown>> {
@@ -195,6 +200,11 @@ export interface ObjectType<P = Record<string, unknown>> {
    * sparade värdena, så att en längd finns kvar när kryssrutan tas bort.
    */
   resolveParams?(params: P, context: BuildContext): P;
+  /**
+   * Sant när objektet byggs efter de andra objekten i samma kopplingspunkt
+   * (`BuildContext.siblings`). Det byggs då om när något av dem ändras.
+   */
+  readsSiblings?: boolean;
   /** Fälten som inte visas för just det här objektet, t.ex. en kryssruta som bara går på vissa väggar. */
   listHiddenParams?(params: P, context: BuildContext): string[];
   paramCandidates?(socket: Socket, context: BuildContext, inherited: Record<string, unknown>, findRelated: RelatedParamsLookup): Record<string, unknown>[];
