@@ -21,7 +21,8 @@ import type { SectionOutline } from '../ui/sectionOutline';
 import { SectionOutlineEffect } from './SectionOutlineEffect';
 import { hasLightMoved, lightPositionForView } from './viewerLight';
 import { requestShadowUpdate, updateShadowsOnRequest } from './shadowUpdates';
-import { movingPixelRatio, SHARP_AGAIN_AFTER_MS } from './movingResolution';
+import { SHARP_AGAIN_AFTER_MS } from './movingResolution';
+import { MovingResolution, RedrawOnResize } from './CanvasResolution';
 import { cameraPositionOutsideParts, prepareClearanceParts } from './cameraClearance';
 import { levelCameraHorizon } from './levelHorizon';
 import type { ClearancePart } from './cameraClearance';
@@ -157,9 +158,9 @@ export function DesignView({
       <CameraClearance parts={parts} />
       <HorizonLeveling />
       <MovingResolution />
+      <RedrawOnResize />
       <OrbitControls
         makeDefault
-        regress
         target={START_CAMERA_TARGET_MM}
         maxPolarAngle={Math.PI / 2 - 0.05}
         minDistance={MIN_ORBIT_DISTANCE_MM}
@@ -200,26 +201,6 @@ function CameraClearance({ parts }: { parts: Part[] }) {
     controls.addEventListener('change', keepOutside);
     return () => controls.removeEventListener('change', keepOutside);
   }, [controls, camera, clearanceParts, invalidate]);
-  return null;
-}
-
-/**
- * Ritar med färre bildpunkter (`movingPixelRatio`) per CSS-pixel medan man vrider
- * eller zoomar (kontrollerna sänker `performance.current`) och skarpt igen
- * när vyn har stått still en stund. Ställer duken direkt i stället för via
- * `setDpr`, eftersom React Three Fiber sätter tillbaka skärmens upplösning
- * varje gång duken ritas om av React.
- */
-function MovingResolution() {
-  const gl = useThree((state) => state.gl);
-  const invalidate = useThree((state) => state.invalidate);
-  const isMoving = useThree((state) => state.performance.current < state.performance.max);
-  const sharpRatio = useThree((state) => state.viewport.dpr);
-
-  useEffect(() => {
-    gl.setPixelRatio(isMoving ? movingPixelRatio(sharpRatio) : sharpRatio);
-    invalidate();
-  }, [gl, invalidate, isMoving, sharpRatio]);
   return null;
 }
 

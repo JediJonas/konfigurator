@@ -12,3 +12,15 @@ export const SHARP_AGAIN_AFTER_MS = 300;
 export function movingPixelRatio(sharpRatio: number): number {
   return Math.min(sharpRatio, MOVING_PIXEL_RATIO);
 }
+
+/** Dukens storlek i CSS-pixlar och hur många bildpunkter den har per CSS-pixel. */
+export interface CanvasBuffer {
+  width: number;
+  height: number;
+  pixelRatio: number;
+}
+
+/** Om duken har fått ny storlek eller upplösning, så att den har tömts och måste ritas om. */
+export function hasCanvasBufferChanged(previous: CanvasBuffer, next: CanvasBuffer): boolean {
+  return previous.width !== next.width || previous.height !== next.height || previous.pixelRatio !== next.pixelRatio;
+}
