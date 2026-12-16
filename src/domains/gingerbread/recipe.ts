@@ -1,4 +1,4 @@
-import type { Recipe } from '../../core/model/recipe';
+import type { Recipe, ScaledRecipe } from '../../core/model/recipe';
 
 /** En sats av ägarens recept vägde 2086 g när degen var klar (ägarens vägning 2026-12-15). */
 const DOUGH_BATCH_GRAMS = 2086;
@@ -14,7 +14,7 @@ const DOUGH_GRAMS_PER_CUBIC_MM = 959 / 906_000;
 const DOUGH_MARGIN_SHARE = 0.05;
 
 /** Ägarens degrecept. Mängderna gäller en sats och räknas om efter husets delar. */
-export const DOUGH_RECIPE: Recipe = {
+export const DOUGH_RECIPE: ScaledRecipe = {
   titleKey: 'recipe.title',
   ingredients: [
     { amount: 250, unitKey: 'unit.g', nameKey: 'ingredient.butter', isWeighed: true },
@@ -32,4 +32,15 @@ export const DOUGH_RECIPE: Recipe = {
   batchGrams: DOUGH_BATCH_GRAMS,
   gramsPerCubicMm: DOUGH_GRAMS_PER_CUBIC_MM,
   marginShare: DOUGH_MARGIN_SHARE,
+};
+
+/** Ägarens kristyrrecept. Det räcker till ett hus och räknas inte om. */
+export const ICING_RECIPE: Recipe = {
+  titleKey: 'icingRecipe.title',
+  ingredients: [
+    { amount: 4, unitKey: 'unit.dl', nameKey: 'ingredient.powderedSugar' },
+    { amount: 1, nameKey: 'ingredient.eggWhite' },
+    { amount: 2, unitKey: 'unit.krm', nameKey: 'ingredient.vinegar' },
+  ],
+  stepKeys: ['icingRecipe.step.1', 'icingRecipe.step.2'],
 };

@@ -1,5 +1,5 @@
 import type { Part } from '../model/part';
-import type { Ingredient, Recipe } from '../model/recipe';
+import type { Ingredient, ScaledRecipe } from '../model/recipe';
 import { measureSlabArea } from '../geometry/polygon';
 
 /** Satserna räknas i halvor, så att mängderna går att mäta upp. */
@@ -22,7 +22,7 @@ export interface RecipeEstimate {
 }
 
 /** Hur mycket som går åt till delarna och hur många satser av receptet det blir med marginalen. */
-export function estimateRecipe(parts: readonly Part[], recipe: Recipe): RecipeEstimate {
+export function estimateRecipe(parts: readonly Part[], recipe: ScaledRecipe): RecipeEstimate {
   const grams = measurePartsVolume(parts) * recipe.gramsPerCubicMm;
   const neededBatches = (grams * (1 + recipe.marginShare)) / recipe.batchGrams;
   const batches = Math.max(BATCH_STEP, Math.ceil(neededBatches / BATCH_STEP) * BATCH_STEP);

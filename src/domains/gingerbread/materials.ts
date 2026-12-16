@@ -1,6 +1,6 @@
 import type { EdgeBead, Material } from '../../core/model/domain';
 import { MULLION_WIDTH_MM } from './objects/openings/openingShape';
-import { DOUGH_RECIPE } from './recipe';
+import { DOUGH_RECIPE, ICING_RECIPE } from './recipe';
 
 export const GINGERBREAD_DOUGH: Material = {
   id: 'gb.dough',
@@ -32,4 +32,5 @@ export const ICING: EdgeBead = {
   mergeDistance: ICING_MERGE_DISTANCE_MM,
   maxHoleGap: ICING_MAX_HOLE_GAP_MM,
   cornerRadius: ICING_CORNER_RADIUS_MM,
+  recipe: ICING_RECIPE,
 };
