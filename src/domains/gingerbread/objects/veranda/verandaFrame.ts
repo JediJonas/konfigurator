@@ -123,7 +123,8 @@ function listOpenings(wall: PartDraft, side: WallSide, params: VerandaParams, fl
 
 /**
  * Kristyren på en sida (ägarens önskan): taket ska se ut att vila på
- * stolparna och räcket sitta mellan dem. Ett streck i öppningarnas överkant
+ * stolparna och räcket sitta mellan dem. På en upphöjning går ett streck
+ * runt sidorna i golvets höjd. Ett streck i öppningarnas överkant
  * går över hela sidans bredd, ut till hörnen, och bryter stolparna. Varje
  * stolpe får ett streck i varje kant mot en öppning, från golvet upp till
  * det, och varje öppning med räcke ett streck i räckets överkant mellan
@@ -134,8 +135,11 @@ function listBeadLines(openings: readonly Opening[], [sideStart, sideEnd]: reado
   const [first] = openings;
   if (!first) return [];
   const beamLine = { start: vec2(sideStart, first.top), end: vec2(sideEnd, first.top), toward: vec2(0, 1), isJoinedToOutline: true };
+  // På en upphöjning markerar ett streck golvets höjd runt sidorna (ägarens önskan): upphöjningens överkant och verandans underkant.
+  const floorLine = { start: vec2(sideStart, floorHeight), end: vec2(sideEnd, floorHeight), toward: vec2(0, -1), isJoinedToOutline: true };
   return [
     beamLine,
+    ...(floorHeight > 0 ? [floorLine] : []),
     ...openings.flatMap(({ left, right, bottom, top, hasRailing }) => [
       { start: vec2(left, floorHeight), end: vec2(left, top), toward: vec2(-1, 0) },
       { start: vec2(right, floorHeight), end: vec2(right, top), toward: vec2(1, 0) },

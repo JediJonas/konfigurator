@@ -89,6 +89,18 @@ describe('trappsteg på verandan', () => {
     expect(entranceBottom).toBeCloseTo(2 * RISE_MM);
   });
 
+  it('har ett kristyrstreck runt sidorna i golvets höjd, bara på en upphöjning', () => {
+    const atHeight = (parts: readonly Part[], id: string, height: number) =>
+      (partById(parts, id).edgeBeadLines ?? []).filter((line) => Math.abs(line.start.y - height) < 1e-6 && Math.abs(line.end.y - height) < 1e-6);
+    const raised = evaluate(designWithExtensions(verandaOn('side-right', { stairSteps: 2 }))).parts;
+    for (const id of ['V1/gable-front', 'V1/side-left', 'V1/side-right']) {
+      const [line] = atHeight(raised, id, 2 * RISE_MM);
+      expect(line?.isJoinedToOutline).toBe(true);
+    }
+    const flat = evaluate(designWithExtensions(verandaOn('side-right'))).parts;
+    expect(atHeight(flat, 'V1/gable-front', 0)).toEqual([]);
+  });
+
   it('är lika bred som hela framsidan mellan hörnstolparna när den är för smal för fält bredvid ingången', () => {
     expect(measureEntranceWidth({ width: 60, entranceWidth: 30 })).toBeCloseTo(60 - 2 * POST_WIDTH_MM);
     expect(measureEntranceWidth({ width: 120, entranceWidth: 0 })).toBe(0);
