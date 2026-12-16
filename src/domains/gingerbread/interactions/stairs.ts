@@ -6,7 +6,7 @@ import type { InteractionConflict, InteractionResolver } from '../../../core/pip
 import type { WorldHalfSpace } from '../../../core/pipeline/partRegions';
 import { regionThroughPart } from '../../../core/pipeline/partRegions';
 import type { PlacedInstance } from '../../../core/pipeline/placeInstances';
-import { DOOR_TYPE_ID } from '../objects/openings/door';
+import { DOOR_TYPE_ID, floorInFront } from '../objects/openings/door';
 import type { DoorParams } from '../objects/openings/door';
 import type { StairBox } from '../objects/stairs/stairs';
 import { describeStairBox } from '../objects/stairs/stairs';
@@ -56,6 +56,8 @@ function describeStair(entry: PlacedInstance): PlacedStair | undefined {
   const { thickness } = entry.context;
   if (entry.instance.type === DOOR_TYPE_ID) {
     const params = entry.params as DoorParams;
+    // Bakom en veranda på en upphöjning står dörren på verandans golv och har ingen egen trappa.
+    if (floorInFront(params, entry.context) > 0) return undefined;
     const box = describeStairBox({ openingWidth: params.width, stepCount: params.stairSteps, thickness });
     return { box, frontZ: 0, messageKey: 'rule.stairsMeetOther' };
   }

@@ -10,6 +10,7 @@ import { STAIR_TREAD_DEPTH_MM } from '../../src/domains/gingerbread/objects/stai
 import { POST_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaFrame';
 import { measureEntranceWidth } from '../../src/domains/gingerbread/objects/veranda/verandaPlatform';
 import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFixtures';
+import { doorOn } from './openingFixtures';
 import { VERANDA_PARAMS, verandaOn } from './verandaFixtures';
 
 const THICKNESS_MM = 4;
@@ -120,5 +121,22 @@ describe('trappsteg på verandan', () => {
     };
     expect(errorsFor(designWith(0), 'V1')).not.toContain('rule.verandaStairsMeetOther');
     expect(errorsFor(designWith(3), 'V1')).toContain('rule.verandaStairsMeetOther');
+  });
+
+  it('lyfter dörren bakom verandan till golvets höjd, utan egen trappa', () => {
+    const design = designWithExtensions(verandaOn('side-right', { stairSteps: 3 }), doorOn('side-right', { width: 30, height: 50, stairSteps: 2 }));
+    const { parts, violations } = evaluate(design);
+    expect(violations.filter((violation) => violation.level === 'error')).toEqual([]);
+    const floorHeight = 3 * RISE_MM;
+    expect(heightRange(partById(parts, 'D1/leaf')).bottom).toBeCloseTo(floorHeight);
+    expect(parts.filter((part) => part.id.startsWith('D1/stair'))).toEqual([]);
+    const wall = partById(parts, 'S1/side-right');
+    expect(Math.min(...wall.holes.map((hole) => boundsOf(hole).minY))).toBeCloseTo(floorHeight);
+  });
+
+  it('lyfter inte en dörr som står bredvid verandan', () => {
+    const design = designWithExtensions(verandaOn('side-right', { width: 60, stairSteps: 3 }, -40), doorOn('side-right', { width: 30, height: 50 }, 50));
+    const { parts } = evaluate(design);
+    expect(heightRange(partById(parts, 'D1/leaf')).bottom).toBeCloseTo(0);
   });
 });

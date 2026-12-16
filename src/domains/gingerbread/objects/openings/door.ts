@@ -4,7 +4,7 @@ import type { Mm, Vec2 } from '../../../../core/geometry/vector';
 import { degreesToRadians, vec2, vec3 } from '../../../../core/geometry/vector';
 import { clipByHalfPlanes } from '../../../../core/geometry/halfPlane';
 import type { Modifier } from '../../../../core/model/modifier';
-import type { ObjectType, SurfaceArea } from '../../../../core/model/objectType';
+import type { BuildContext, ObjectType, SurfaceArea } from '../../../../core/model/objectType';
 import type { Part } from '../../../../core/model/part';
 import { BUILD_STEP } from '../../buildOrder';
 import { WALL_SURFACE } from '../../socketKinds';
@@ -16,6 +16,8 @@ import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpening
 import { PROPOSAL_SPACING_MM } from '../clearance';
 import { proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
 import { buildStairParts, MAX_STAIR_STEPS, stairHeight } from '../stairs/stairs';
+import { verandaParams } from '../veranda/verandaParams';
+import { verandaFloorHeight } from '../veranda/verandaPlatform';
 
 export const DOOR_TYPE_ID = 'gb.door';
 
@@ -67,7 +69,7 @@ const PROPOSAL_SCALES = [1, 0.8, 0.6, 0.45];
 const PROPOSED_WIDTH_PER_HEIGHT = 0.55;
 /** Fönstret som dörren linjerar med heter så i domänen. Dörren kan inte importera fönstret, som importerar dörren. */
 const WINDOW_TYPE_ID = 'gb.window';
-/** Verandan som en ny dörr ställs mitt bakom. */
+/** Verandan som en ny dörr ställs mitt bakom, och vars golv dörren lyfts till. */
 const VERANDA_TYPE_ID = 'gb.veranda';
 
 /**
@@ -84,14 +86,17 @@ export const doorType: ObjectType<DoorParams> = {
   instanceIdPrefix: 'D',
   attachesTo: [WALL_SURFACE],
   sockets: () => [],
+  // Dörren bakom en veranda på en upphöjning lyfts till verandans golv (ägarens önskan).
+  readsSiblings: true,
   parts: (instance, params, context) => [
-    ...buildStairParts(instance.id, stairSizeOf(params, context.thickness)),
-    ...buildDoorLeaves(instance.id, params, context.thickness),
+    ...(floorInFront(params, context) > 0 ? [] : buildStairParts(instance.id, stairSizeOf(params, context.thickness))),
+    ...buildDoorLeaves(instance.id, params, thresholdHeight(params, context), context.thickness),
   ],
-  modifiers: (_instance, params, context) => buildDoorOpening(params, thresholdHeight(params, context.thickness), targetWallId(context)),
+  modifiers: (_instance, params, context) => buildDoorOpening(params, thresholdHeight(params, context), targetWallId(context)),
   mountMatrix: () => wallOpeningMountMatrix(),
-  socketOutline: (params, context) => wallRectangle(-outerHalfWidth(params), 0, outerHalfWidth(params), doorHeadHeight(params, context.thickness)),
-  surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context.thickness), targetWallId(context)),
+  socketOutline: (params, context) =>
+    wallRectangle(-outerHalfWidth(params), 0, outerHalfWidth(params), thresholdHeight(params, context) + params.height + lightsAround(params)),
+  surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context), targetWallId(context)),
   prefersSizeOverCenter: true,
   proposalSpacing: PROPOSAL_SPACING_MM,
   // En ny dörr hamnar mitt bakom en veranda på väggen, rakt bakom ingången (ägarens önskan).
@@ -99,9 +104,32 @@ export const doorType: ObjectType<DoorParams> = {
   paramCandidates: (socket, _context, _inherited, findRelated) => listDoorCandidates(eaveHeightOf(socket), windowHeadOf(findRelated(WINDOW_TYPE_ID))),
 };
 
-/** Tröskelns höjd över golvet: översta trappstegets ovansida, eller golvet utan trappa. */
-function thresholdHeight(params: DoorParams, thickness: Mm): Mm {
-  return stairHeight(params.stairSteps, thickness);
+/**
+ * Tröskelns höjd över golvet: golvet på verandan framför dörren när den står
+ * på en upphöjning, annars översta trappstegets ovansida, eller golvet utan trappa.
+ */
+function thresholdHeight(params: DoorParams, context: BuildContext): Mm {
+  const floor = floorInFront(params, context);
+  return floor > 0 ? floor : stairHeight(params.stairSteps, context.thickness);
+}
+
+/**
+ * Golvets höjd på en veranda som står framför dörren, där dörren ligger
+ * mellan verandans sidor, eller 0. Dörrens egen trappa byggs inte då.
+ */
+export function floorInFront(params: DoorParams, context: BuildContext): Mm {
+  const doorU = context.attachment?.u ?? 0;
+  const half = outerHalfWidth(params);
+  const floors = (context.siblings ?? []).map((sibling) => {
+    if (sibling.type !== VERANDA_TYPE_ID) return 0;
+    const parsed = verandaParams.safeParse(sibling.params);
+    if (!parsed.success) return 0;
+    const innerHalf = parsed.data.width / 2 - context.thickness;
+    const verandaU = sibling.attachment?.u ?? 0;
+    const isBetweenSides = doorU + half > verandaU - innerHalf && doorU - half < verandaU + innerHalf;
+    return isBetweenSides ? verandaFloorHeight(parsed.data, context.thickness) : 0;
+  });
+  return Math.max(0, ...floors);
 }
 
 /** Dörrens överkant över golvet, med trappan under den och överljuset ovanför. */
@@ -156,8 +184,8 @@ function describeDoorSurface(params: DoorParams, threshold: Mm, targetPartId: st
   ];
 }
 
-function buildDoorLeaves(instanceId: string, params: DoorParams, thickness: Mm): Part[] {
-  const opening = openingOutline(doorSizeOf(params, thresholdHeight(params, thickness)));
+function buildDoorLeaves(instanceId: string, params: DoorParams, threshold: Mm, thickness: Mm): Part[] {
+  const opening = openingOutline(doorSizeOf(params, threshold));
   const edge = params.width / 2;
   const leafOf = (id: string, outline: Vec2[], hinge: HingeSide): Part =>
     buildDoorLeaf(
