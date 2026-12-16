@@ -30,6 +30,13 @@ const VERANDA_PROPOSAL_DEFAULTS = { depth: 50, roof: 'shed', roofPitch: SHED_ROO
 /** Ryms ingen veranda bakom det som sitter på väggen prövas den så här mycket högre, i så här många steg. */
 const RAISE_STEP_MM = 10;
 const RAISE_STEPS = 6;
+/**
+ * Ryms ingen veranda högre heller prövas den sist lägre, ner till minsta
+ * höjden (ägarens önskan), så att den kan stå under en rad fönster högt upp
+ * på väggen, t.ex. när fönster med luckor står för tätt för sidorna.
+ */
+const LOWER_STEP_MM = 10;
+const VERANDA_MIN_WALL_HEIGHT_MM = verandaParams.shape.wallHeight.unwrap().minValue ?? 0;
 
 /**
  * Veranda (ägarens önskan, SPEC.md avsnitt 8): en tillbyggnad med tre öppna
@@ -63,14 +70,22 @@ export const verandaType: ObjectType<VerandaParams> = {
 /**
  * Förslagen för en tillbyggnad, och sedan samma storlekar högre, så att en ny
  * veranda kan gå över en dörr eller ett fönster som redan sitter på väggen
- * (ägarens önskan) i stället för att hamna bredvid. Regeln om väggen bakom väljer bland dem.
+ * (ägarens önskan) i stället för att hamna bredvid. Sist prövas de lägre, så
+ * att den kan stå under fönster högt upp. Regeln om väggen bakom väljer bland dem.
  */
 function listVerandaCandidates(socket: Socket, context: BuildContext, inherited: Partial<SectionParams>): Record<string, unknown>[] {
   const base = listExtensionCandidates(socket, context, inherited, VERANDA_PROPOSAL_DEFAULTS);
   const raised = base.flatMap((candidate) =>
     Array.from({ length: RAISE_STEPS }, (_, index) => ({ ...candidate, wallHeight: Number(candidate.wallHeight) + (index + 1) * RAISE_STEP_MM })),
   );
-  return [...base, ...raised];
+  const lowered = base.flatMap((candidate) => listLowerHeights(Number(candidate.wallHeight)).map((wallHeight) => ({ ...candidate, wallHeight })));
+  return [...base, ...raised, ...lowered];
+}
+
+/** Höjderna under förslagets, i steg om 10 mm ner till minsta höjden, högst först. */
+function listLowerHeights(wallHeight: number): number[] {
+  const steps = Math.floor((wallHeight - VERANDA_MIN_WALL_HEIGHT_MM) / LOWER_STEP_MM);
+  return Array.from({ length: Math.max(0, steps) }, (_, index) => wallHeight - (index + 1) * LOWER_STEP_MM);
 }
 
 /** Sidorna och taket, som en tillbyggnads, och byggs efter husets tak. */

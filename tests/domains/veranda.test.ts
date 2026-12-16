@@ -182,6 +182,24 @@ describe('ny veranda', () => {
     expect(errorKeys(design, 'S1:V1')).toEqual([]);
     expect(errorKeys(design, 'S1:D1')).toEqual([]);
   });
+  it('föreslås lägre, under fönstren högt upp, när fönster med luckor står för tätt för sidorna', () => {
+    let design = simpleHousePreset.create();
+    const house = design.root.children[0];
+    if (!house) throw new Error('Mallen saknar sektion');
+    // Ägarens hus: luckorna lämnar bara 5 mm vägg mellan fönstren högt upp, så ingen sida ryms där.
+    house.params = { width: 210, depth: 280, wallHeight: 155, roof: 'hip', roofPitch: 40 };
+    const upper = { width: 25, height: 35, sillHeight: 95, hasShutters: true };
+    const lower = { width: 25, height: 50, sillHeight: 25, hasShutters: true };
+    house.children = [
+      ...[-110, -55, 0, 55, 110].map((u, index) => ({ ...windowOn('side-right', upper, u), id: `S1:F${index + 1}` })),
+      ...[-110, 110].map((u, index) => ({ ...windowOn('side-right', lower, u), id: `S1:F${index + 6}` })),
+    ];
+    design = addProposedChild(design, gingerbreadDomain, { parentId: 'S1', socketId: 'side-right', objectTypeId: 'gb.veranda' });
+    const veranda = design.root.children[0]?.children.find((child) => child.type === 'gb.veranda');
+    expect(veranda?.attachment?.u).toBe(0);
+    expect(Number(veranda?.params.wallHeight)).toBeLessThan(95);
+    expect(errorKeys(design, 'S1:V1')).toEqual([]);
+  });
 });
 
 describe('ny dörr bakom en veranda', () => {
