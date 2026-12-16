@@ -1,14 +1,21 @@
+import type { Polygon } from '../../core/geometry/polygon';
+import { subtractMergedRegions } from '../../core/model/mergedRegions';
 import type { Part } from '../../core/model/part';
+import { PART_PIECE_SEPARATOR } from '../../core/model/part';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import type { SelectionTarget } from './selectionTarget';
 import { isShownUnderParent } from './socketSelection';
 
 /** Det som ramas in i 3D-vyn när en sektion är vald (ägarens önskan). */
 export interface SectionOutline {
-  /** Delarna som ramen går runt: sektionens egna och det som sitter på den, t.ex. fönster och kupor. */
-  partIds: ReadonlySet<string>;
-  /** Objekten vars tryckytor, t.ex. fönster- och dörrhål, räknas till sektionen, så att ramen inte går runt hålen. */
+  /** Objekten som ramen går runt: sektionen och det som sitter på den, t.ex. fönster och kupor. */
   instanceIds: ReadonlySet<string>;
+  /**
+   * Ytan som hör till sektionen på varje del, i delens eget plan och utan hål,
+   * så att ramen inte går runt fönster- och dörrhålen. På en hopslagen del bara
+   * sektionens område, t.ex. tillbyggnadens gavel i husets vägg.
+   */
+  areas: ReadonlyMap<string, Polygon[]>;
 }
 
 /**
@@ -27,6 +34,31 @@ export function describeSectionOutline(
   for (const entry of placed) {
     if (entry.parentId !== undefined && instanceIds.has(entry.parentId) && isShownUnderParent(entry)) instanceIds.add(entry.instance.id);
   }
-  const partIds = new Set(parts.filter((part) => instanceIds.has(part.sourceInstanceId)).map((part) => part.id));
-  return { partIds, instanceIds };
+  const sourceOf = listPartSources(placed);
+  const isSelected = (partId: string) => instanceIds.has(findSource(sourceOf, partId) ?? '');
+  const areas = new Map<string, Polygon[]>();
+  for (const part of parts) {
+    const area = describeSelectedArea(part, instanceIds.has(part.sourceInstanceId), isSelected);
+    if (area.length > 0) areas.set(part.id, area);
+  }
+  return { instanceIds, areas };
+}
+
+/** Den del av delens yta som hör till de valda objekten, utan hål. */
+function describeSelectedArea(part: Part, isOwnSelected: boolean, isSelected: (partId: string) => boolean): Polygon[] {
+  const merged = Object.entries(part.mergedRegions ?? {});
+  const mergedSelected = merged.filter(([id]) => isSelected(id));
+  if (merged.length === 0 || (isOwnSelected && mergedSelected.length === merged.length)) return isOwnSelected ? [[...part.outline]] : [];
+  const own = isOwnSelected ? subtractMergedRegions(part).map((piece) => piece.outline) : [];
+  return [...own, ...mergedSelected.flatMap(([, polygons]) => polygons)];
+}
+
+/** Objektet som varje del byggdes av, innan delarna slogs ihop. */
+function listPartSources(placed: readonly PlacedInstance[]): Map<string, string> {
+  return new Map(placed.flatMap((entry) => entry.parts.map((part) => [part.id, entry.instance.id] as const)));
+}
+
+/** Objektet som delen `partId`, eller den del den är en bit av, byggdes av. */
+function findSource(sourceOf: ReadonlyMap<string, string>, partId: string): string | undefined {
+  return sourceOf.get(partId) ?? sourceOf.get(partId.split(PART_PIECE_SEPARATOR)[0] ?? partId);
 }

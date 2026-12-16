@@ -153,7 +153,7 @@ export function DesignView({
       {pickAreas.map((area, index) => (
         <PickAreaMesh key={`${area.instanceId}/${index}`} area={area} isSelected={highlight.pickInstanceIds.has(area.instanceId)} onSelect={onSelectInstance} />
       ))}
-      {sectionOutline ? <SectionOutlineEffect outline={sectionOutline} /> : null}
+      {sectionOutline ? <SectionOutlineEffect outline={sectionOutline} parts={parts} /> : null}
       <OverviewCapture partsRef={partsRef} captureRef={captureRef} />
       <CameraClearance parts={parts} />
       <HorizonLeveling />
