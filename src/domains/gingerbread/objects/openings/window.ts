@@ -165,8 +165,9 @@ function doorHeadFor(socket: Socket, findRelated: RelatedParamsLookup, thickness
  * Förslag från väggens höjd vid hörnen: ett fönster ungefär mitt på väggen, utan spröjs.
  * Finns det en dörr men inget fönster på sektionen slutar fönstret i dörrens
  * överkant (ägarens önskan). Finns det redan ett fönster prövas dess värden först,
- * och de mindre förslagen får samma form, spröjs och luckor. Regeln om hel vägg
- * runt fönstret väljer bland dem.
+ * och de mindre förslagen får samma form, spröjs och luckor. Ryms inget av dem
+ * med luckor prövas samma förslag utan luckor. Regeln om hel vägg runt fönstret
+ * väljer bland dem.
  */
 function listWindowCandidates(eaveHeight: Mm, inherited: Record<string, unknown>, doorHead: Mm | undefined): Record<string, unknown>[] {
   const scaled = PROPOSAL_SCALES.map((scale) => {
@@ -176,7 +177,13 @@ function listWindowCandidates(eaveHeight: Mm, inherited: Record<string, unknown>
   });
   if (Object.keys(inherited).length === 0) return scaled;
   const style = Object.fromEntries(STYLE_KEYS.filter((key) => key in inherited).map((key) => [key, inherited[key]]));
-  return [{ ...scaled[0], ...inherited }, ...scaled.map((candidate) => fitToShape({ ...candidate, ...style }, eaveHeight))];
+  const withStyle = [{ ...scaled[0], ...inherited }, ...scaled.map((candidate) => fitToShape({ ...candidate, ...style }, eaveHeight))];
+  return style.hasShutters === true ? [...withStyle, ...withStyle.map(withoutShutters)] : withStyle;
+}
+
+/** Samma fönster utan luckor, för när fönstret med luckor inte ryms (ägarens önskan). */
+function withoutShutters(candidate: Record<string, unknown>): Record<string, unknown> {
+  return { ...candidate, hasShutters: false };
 }
 
 /**
