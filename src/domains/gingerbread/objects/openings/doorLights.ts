@@ -6,12 +6,13 @@ import { vec2 } from '../../../../core/geometry/vector';
 import type { OpeningSize } from './openingShape';
 import { MULLION_WIDTH_MM, openingOutline, springHeight } from './openingShape';
 
-/**
- * Mellan sidoljusen och överljuset står en remsa vägg lika bred som spröjsen,
- * utanför dörren. Sidoljusen har lika mycket vägg under sig, så att väggens
- * nederkant är hel bredvid dörren och dörren sitter fast i väggen där.
- */
+/** Mellan sidoljusen och överljuset står en remsa vägg lika bred som spröjsen, utanför dörren. */
 const LIGHT_BAR_MM = MULLION_WIDTH_MM;
+/**
+ * Väggen under sidoljusen, där dörren sitter fast i resten av väggen. Den
+ * behöver vara minst 10 mm (ägarens bedömning).
+ */
+const LIGHT_SILL_MM = 10;
 /** Ett ljus som blir smalare eller lägre än remsan skärs inte, t.ex. sidoljusen bredvid en dörr som bara är båge. */
 const MIN_LIGHT_SIZE_MM = MULLION_WIDTH_MM;
 
@@ -20,7 +21,7 @@ const MIN_LIGHT_SIZE_MM = MULLION_WIDTH_MM;
  * sidoljusens underkant.
  */
 export function lightsOutline(door: OpeningSize, lightWidth: Mm): Vec2[] {
-  const bottom = door.bottom + LIGHT_BAR_MM;
+  const bottom = door.bottom + LIGHT_SILL_MM;
   const top = door.bottom + door.height + lightWidth;
   return openingOutline({ shape: door.shape, width: door.width + 2 * lightWidth, height: top - bottom, bottom });
 }
@@ -28,28 +29,28 @@ export function lightsOutline(door: OpeningSize, lightWidth: Mm): Vec2[] {
 /**
  * Sidoljusen och överljuset runt en dörr som inte öppnas. Dörren skärs inte ut
  * utan är vägg, och ljusen går kant i kant med den, så att dörren syns på
- * ljusens form (ägarens önskan). Sidoljusen går upp till där dörrens båge börjar
- * (överkanten på en fyrkantig dörr) och överljuset ligger över dörren och
- * sidoljusen, med en remsa vägg mot sidoljusen. På en dörr med båge följer överljuset bågen.
+ * ljusens form (ägarens önskan). På en fyrkantig dörr börjar överljuset i
+ * dörrens överkant över hela bredden och sidoljusen slutar en remsa under det,
+ * så att kristyren går i en rak linje där. På en dörr med båge går sidoljusen
+ * upp till där bågen börjar, och överljuset följer bågen och börjar en remsa
+ * ovanför sidoljusen (ägarens val, den såg bra ut så).
  */
 export function listDoorLights(door: OpeningSize, lightWidth: Mm): Vec2[][] {
   const outer = lightsOutline(door, lightWidth);
-  const doorOutline = openingOutline(door);
   const split = springHeight(door);
   const side = door.width / 2;
-  const outerSide = side + lightWidth;
-  const left = clipByHalfPlanes(outer, [
-    { normal: vec2(1, 0), offset: -side },
-    { normal: vec2(0, 1), offset: split },
-  ]);
-  const right = clipByHalfPlanes(outer, [
-    { normal: vec2(-1, 0), offset: -side },
-    { normal: vec2(0, 1), offset: split },
-  ]);
+  const isRect = door.shape === 'rect';
+  const sideTop = isRect ? split - LIGHT_BAR_MM : split;
+  const sideLight = (sign: number) =>
+    clipByHalfPlanes(outer, [
+      { normal: vec2(sign, 0), offset: -side },
+      { normal: vec2(0, 1), offset: sideTop },
+    ]);
   const aboveSides = clipByHalfPlanes(outer, [{ normal: vec2(0, -1), offset: -split }]);
-  const bars = [-1, 1].map((sign) => rectangle(sign * side, split, sign * outerSide, split + LIGHT_BAR_MM));
-  const transom = aboveSides.length >= 3 ? subtractRegions({ outline: aboveSides, holes: [] }, [doorOutline, ...bars]).map((shape) => shape.outline) : [];
-  return [left, right, ...transom].filter(isCuttable);
+  const bars = isRect ? [] : [-1, 1].map((sign) => rectangle(sign * side, split, sign * (side + lightWidth), split + LIGHT_BAR_MM));
+  const transom =
+    aboveSides.length >= 3 ? subtractRegions({ outline: aboveSides, holes: [] }, [openingOutline(door), ...bars]).map((shape) => shape.outline) : [];
+  return [sideLight(1), sideLight(-1), ...transom].filter(isCuttable);
 }
 
 /** En rektangel mellan två x och två y, moturs oavsett ordning. */
