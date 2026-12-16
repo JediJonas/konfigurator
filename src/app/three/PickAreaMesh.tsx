@@ -14,6 +14,8 @@ interface PickAreaMeshProps {
   onSelect: (instanceId: string, isAdding: boolean) => void;
 }
 
+/** Nyckeln i `userData` som bär objektets id, så att ramen runt en vald sektion går över hålen (`SectionOutlineEffect`). */
+export const PICK_INSTANCE_ID_KEY = 'pickInstanceId';
 /** Så täckt hålet är när fönstret är valt; man ser fortfarande in genom det. */
 const SELECTED_OPACITY = 0.6;
 
@@ -29,7 +31,7 @@ export function PickAreaMesh({ area, isSelected, onSelect }: PickAreaMeshProps) 
     onSelect(area.instanceId, isAddingToSelection(event.nativeEvent));
   }
   return (
-    <mesh geometry={geometry} onClick={handleClick} {...cursorHandlers}>
+    <mesh geometry={geometry} onClick={handleClick} userData={{ [PICK_INSTANCE_ID_KEY]: area.instanceId }} {...cursorHandlers}>
       {/* Ritas bara när fönstret är valt, men träffas alltid när man trycker. */}
       <meshBasicMaterial
         side={DoubleSide}

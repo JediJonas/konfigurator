@@ -19,6 +19,8 @@ interface PartMeshProps {
   onSelect: (partId: string, isAdding: boolean) => void;
 }
 
+/** Nyckeln i `userData` som bär delens id, så att ramen runt en vald sektion hittar delen (`SectionOutlineEffect`). */
+export const PART_ID_KEY = 'partId';
 /** Färgen på det som är valt, gul som markeringen i panelen (ägarens val; grönt prövades och valdes bort). */
 export const SELECTED_COLOR = '#d9a441';
 /** Så ljus insidan av väggar och tak är jämfört med utsidan, så att det ser mörkt ut inne i huset. */
@@ -53,7 +55,16 @@ export function PartMesh({ part, color, isSelected, selectedArea, onSelect }: Pa
     onSelect(findPartIdAt(part, vec2(local.x, local.y)), isAddingToSelection(event.nativeEvent));
   }
   return (
-    <mesh geometry={geometry} matrix={matrix} matrixAutoUpdate={false} castShadow receiveShadow onClick={handleClick} {...cursorHandlers}>
+    <mesh
+      geometry={geometry}
+      matrix={matrix}
+      matrixAutoUpdate={false}
+      castShadow
+      receiveShadow
+      onClick={handleClick}
+      userData={{ [PART_ID_KEY]: part.id }}
+      {...cursorHandlers}
+    >
       <meshStandardMaterial color="#ffffff" roughness={0.85} vertexColors />
       <lineSegments geometry={edges}>
         <lineBasicMaterial color="#5a3313" />
