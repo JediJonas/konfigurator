@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { isPointInPolygon } from '../../src/core/geometry/hull';
+import { invertRigidMatrix, transformPoint } from '../../src/core/geometry/matrix';
 import { boundsOf } from '../../src/core/geometry/polygon';
+import type { Vec3 } from '../../src/core/geometry/vector';
+import { vec2, vec3 } from '../../src/core/geometry/vector';
 import type { Design } from '../../src/core/model/design';
 import { describeParams } from '../../src/core/model/paramForm';
 import { sectionParams } from '../../src/domains/gingerbread/objects/sectionParams';
@@ -14,6 +18,8 @@ import { windowOn } from './openingFixtures';
 const keyAsLabel = (key: string) => key;
 /** En frontespis: lika hög vägg som huset, sadeltak och I liv med husets vägg. */
 const FLUSH_PARAMS = { ...EXTENSION_PARAMS, width: 70, wallHeight: 100, isFlush: true };
+/** Så nära takskivans plan en punkt räknas som på skivan, så att takfallet på andra sidan nocken inte räknas. */
+const NEAR_SLAB_MM = 10;
 
 function evaluate(design: Design) {
   const { parts, violations } = evaluateDesign(design, gingerbreadDomain, keyAsLabel);
@@ -39,6 +45,32 @@ describe('tillbyggnad i liv med väggen', () => {
         .parts.filter((part) => part.sourceInstanceId === 'S1' && part.id.includes('roof'))
         .reduce((sum, part) => sum + part.outline.length, 0);
     expect(roofArea(designWithExtensions(extension('side-right', FLUSH_PARAMS)))).toBeGreaterThan(roofArea(designWithExtensions()));
+  });
+
+  it('tar ur husets takfall under tillbyggnadens tak ända in till vinkelrännan, så att det inte syns genom fönstren i gavelspetsen', () => {
+    const { parts } = evaluate(designWithExtensions(extension('side-right', FLUSH_PARAMS)));
+    const hostRoofs = parts.filter((part) => part.sourceInstanceId === 'S1' && part.id.includes('roof'));
+    const isCovered = (point: Vec3) =>
+      hostRoofs.some((part) => {
+        const local = transformPoint(invertRigidMatrix(part.transform), point);
+        return Math.abs(local.z) < NEAR_SLAB_MM && isPointInPolygon(vec2(local.x, local.y), part.outline, 0);
+      });
+    // Husets vägg står i x = 66–70 och är 100 mm hög. Strax innanför väggen, mitt för tillbyggnaden, är taket borta.
+    expect(isCovered(vec3(60, 108, 0))).toBe(false);
+    // Bredvid tillbyggnaden och på andra sidan nocken är taket kvar.
+    expect(isCovered(vec3(60, 108, 60))).toBe(true);
+    expect(isCovered(vec3(-60, 108, 0))).toBe(true);
+  });
+
+  it('lämnar husets nedre takfall i en bit när en mansardtillbyggnad når upp till brytlinjen', () => {
+    const design = designWithExtensions(extension('side-right', { ...FLUSH_PARAMS, roof: 'mansard', width: 100 }));
+    const host = design.root.children[0];
+    if (host) host.params = { ...host.params, roof: 'mansard' };
+    const { parts, errors } = evaluate(design);
+    expect(errors).toEqual([]);
+    const lowerRight = parts.filter((part) => part.sourceInstanceId === 'S1' && part.id.startsWith('S1/roof-lower-right'));
+    expect(lowerRight.map((part) => part.id)).toEqual(['S1/roof-lower-right']);
+    expect(lowerRight[0]?.holes.length ?? 0).toBe(0);
   });
 
   it('går bara på en vägg där husets tak lutar ner mot väggen', () => {
