@@ -10,10 +10,12 @@ import { isShownUnderParent } from './socketSelection';
 export interface SectionOutline {
   /** Objekten som ramen går runt: sektionen och det som sitter på den, t.ex. fönster och kupor. */
   instanceIds: ReadonlySet<string>;
+  /** Delarna som hör till sektionen i sin helhet. */
+  wholePartIds: ReadonlySet<string>;
   /**
-   * Ytan som hör till sektionen på varje del, i delens eget plan och utan hål,
-   * så att ramen inte går runt fönster- och dörrhålen. På en hopslagen del bara
-   * sektionens område, t.ex. tillbyggnadens gavel i husets vägg.
+   * Delarna där bara en del av ytan hör till sektionen, med den ytan i delens
+   * eget plan och utan hål, t.ex. tillbyggnadens gavel i husets vägg eller
+   * husets vägg utan gaveln (`Part.mergedRegions`).
    */
   areas: ReadonlyMap<string, Polygon[]>;
 }
@@ -36,19 +38,21 @@ export function describeSectionOutline(
   }
   const sourceOf = listPartSources(placed);
   const isSelected = (partId: string) => instanceIds.has(findSource(sourceOf, partId) ?? '');
+  const wholePartIds = new Set<string>();
   const areas = new Map<string, Polygon[]>();
   for (const part of parts) {
     const area = describeSelectedArea(part, instanceIds.has(part.sourceInstanceId), isSelected);
-    if (area.length > 0) areas.set(part.id, area);
+    if (area === 'whole') wholePartIds.add(part.id);
+    else if (area.length > 0) areas.set(part.id, area);
   }
-  return { instanceIds, areas };
+  return { instanceIds, wholePartIds, areas };
 }
 
-/** Den del av delens yta som hör till de valda objekten, utan hål. */
-function describeSelectedArea(part: Part, isOwnSelected: boolean, isSelected: (partId: string) => boolean): Polygon[] {
+/** Den del av delens yta som hör till de valda objekten, utan hål, eller hela delen. */
+function describeSelectedArea(part: Part, isOwnSelected: boolean, isSelected: (partId: string) => boolean): Polygon[] | 'whole' {
   const merged = Object.entries(part.mergedRegions ?? {});
   const mergedSelected = merged.filter(([id]) => isSelected(id));
-  if (merged.length === 0 || (isOwnSelected && mergedSelected.length === merged.length)) return isOwnSelected ? [[...part.outline]] : [];
+  if (merged.length === 0 || (isOwnSelected && mergedSelected.length === merged.length)) return isOwnSelected ? 'whole' : [];
   const own = isOwnSelected ? subtractMergedRegions(part).map((piece) => piece.outline) : [];
   return [...own, ...mergedSelected.flatMap(([, polygons]) => polygons)];
 }

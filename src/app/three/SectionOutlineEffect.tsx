@@ -43,10 +43,25 @@ export function SectionOutlineEffect({ outline, parts }: { outline: SectionOutli
   const invalidate = useThree((state) => state.invalidate);
   const resources = useMemo(() => createOutlineResources(), []);
   useEffect(() => () => resources.dispose(), [resources]);
-  // Alla delar utan hål, så att man inte ser in genom fönstren i masken, och sektionens ytor ovanpå.
-  const solid = useMemo(() => buildSolidScene(parts, (part) => [part.outline], resources.otherMaterial), [parts, resources]);
+  // Alla delar utan hål, så att man inte ser in genom fönstren i masken: sektionens vita och andra svarta.
+  const solid = useMemo(
+    () =>
+      buildSolidScene(parts, (part) => ({
+        area: [part.outline],
+        material: outline.wholePartIds.has(part.id) ? resources.selectedMaterial : resources.otherMaterial,
+      })),
+    [parts, outline, resources],
+  );
   useEffect(() => () => solid.dispose(), [solid]);
-  const fill = useMemo(() => buildSolidScene(parts, (part) => outline.areas.get(part.id), resources.selectedMaterial), [parts, outline, resources]);
+  // Sektionens del av en hopslagen del ritas ovanpå. Bara där, eftersom den dras närmare och då kan synas genom något som står tätt framför.
+  const fill = useMemo(
+    () =>
+      buildSolidScene(parts, (part) => {
+        const area = outline.areas.get(part.id);
+        return area ? { area, material: resources.overlayMaterial } : undefined;
+      }),
+    [parts, outline, resources],
+  );
   useEffect(() => () => fill.dispose(), [fill]);
   // Vyn ritas bara när något ändras, så den ritas om när ramen kommer, byts och försvinner.
   useEffect(() => {
@@ -69,6 +84,7 @@ interface Frame {
 interface OutlineResources {
   target: WebGLRenderTarget;
   selectedMaterial: MeshBasicMaterial;
+  overlayMaterial: MeshBasicMaterial;
   otherMaterial: MeshBasicMaterial;
   texelSize: Vector2;
   widthPx: { value: number };
@@ -79,8 +95,9 @@ interface OutlineResources {
 
 function createOutlineResources(): OutlineResources {
   const target = new WebGLRenderTarget(1, 1, { depthTexture: new DepthTexture(1, 1), minFilter: NearestFilter, magFilter: NearestFilter });
-  // Sektionens yta ritas en aning närmare än delen den ligger på, så att den syns där den täcker delen.
-  const selectedMaterial = new MeshBasicMaterial({ color: '#ffffff', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+  const selectedMaterial = new MeshBasicMaterial({ color: '#ffffff' });
+  // Sektionens del av en hopslagen del ritas en aning närmare än delen, så att den syns där den täcker delen.
+  const overlayMaterial = new MeshBasicMaterial({ color: '#ffffff', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   const otherMaterial = new MeshBasicMaterial({ color: '#000000' });
   const texelSize = new Vector2();
   const widthPx = { value: OUTLINE_WIDTH_CSS_PX };
@@ -106,6 +123,7 @@ function createOutlineResources(): OutlineResources {
   return {
     target,
     selectedMaterial,
+    overlayMaterial,
     otherMaterial,
     texelSize,
     widthPx,
@@ -114,23 +132,25 @@ function createOutlineResources(): OutlineResources {
     dispose: () => {
       target.depthTexture?.dispose();
       target.dispose();
-      for (const material of [selectedMaterial, otherMaterial, overlay]) material.dispose();
+      for (const material of [selectedMaterial, overlayMaterial, otherMaterial, overlay]) material.dispose();
       geometry.dispose();
     },
   };
 }
 
+interface SolidArea {
+  area: readonly Polygon[];
+  material: MeshBasicMaterial;
+}
+
 /** Ytorna som `areaOf` ger på varje del, utan hål och lika tjocka som delen, för masken. */
-function buildSolidScene(
-  parts: readonly Part[],
-  areaOf: (part: Part) => readonly Polygon[] | undefined,
-  material: MeshBasicMaterial,
-): { scene: Scene; dispose: () => void } {
+function buildSolidScene(parts: readonly Part[], areaOf: (part: Part) => SolidArea | undefined): { scene: Scene; dispose: () => void } {
   const scene = new Scene();
   const geometries: ExtrudeGeometry[] = [];
   for (const part of parts) {
-    const area = areaOf(part);
-    if (!area) continue;
+    const solid = areaOf(part);
+    if (!solid) continue;
+    const { area, material } = solid;
     const geometry = new ExtrudeGeometry(area.map(toShape), { depth: part.thickness, bevelEnabled: false });
     geometries.push(geometry);
     const mesh = new Mesh(geometry, material);
@@ -150,9 +170,9 @@ function toShape(polygon: Polygon): Shape {
 }
 
 interface MaskScenes {
-  /** Alla delar utan hål, svarta. */
+  /** Alla delar utan hål, sektionens vita och andra svarta. */
   solidScene: Scene;
-  /** Sektionens ytor, vita. */
+  /** Sektionens del av hopslagna delar, vit. */
   fillScene: Scene;
 }
 
@@ -167,7 +187,7 @@ function renderOutline({ gl, camera }: Frame, { solidScene, fillScene }: MaskSce
     gl.setRenderTarget(target);
     gl.setClearColor(0x000000, 0);
     gl.clear();
-    // Först alla delar svarta, sedan sektionens ytor vita ovanpå där de syns. Fatet och kristyren räknas inte, så ramen går runt husets fot också.
+    // Först alla delar, sedan sektionens del av hopslagna delar ovanpå där den syns. Fatet och kristyren räknas inte, så ramen går runt husets fot också.
     gl.render(solidScene, camera);
     gl.autoClear = false;
     gl.render(fillScene, camera);
@@ -178,7 +198,7 @@ function renderOutline({ gl, camera }: Frame, { solidScene, fillScene }: MaskSce
   }
   const pixelRatio = gl.getPixelRatio();
   const widthPx = Math.min(OUTLINE_WIDTH_CSS_PX * pixelRatio, MAX_OUTLINE_SEARCH_PX - 1);
-  const rect = measureSelectedRect(new Box3().setFromObject(fillScene), camera, size, widthPx + 1);
+  const rect = measureSelectedRect(measureSelectedBox(solidScene, fillScene, resources.otherMaterial), camera, size, widthPx + 1);
   if (!rect) return;
   resources.texelSize.set(1 / size.x, 1 / size.y);
   resources.widthPx.value = widthPx;
@@ -189,6 +209,15 @@ function renderOutline({ gl, camera }: Frame, { solidScene, fillScene }: MaskSce
   gl.render(resources.overlayScene, resources.overlayCamera);
   gl.setScissorTest(false);
   gl.autoClear = autoClear;
+}
+
+/** Lådan runt sektionens ytor i masken: allt som inte är svart. */
+function measureSelectedBox(solidScene: Scene, fillScene: Scene, otherMaterial: MeshBasicMaterial): Box3 {
+  const box = new Box3().setFromObject(fillScene);
+  for (const child of solidScene.children) {
+    if (child instanceof Mesh && child.material !== otherMaterial) box.expandByObject(child);
+  }
+  return box;
 }
 
 /** Området på duken där ramen kan hamna: lådan runt sektionen med ramens bredd runt. Hela duken när kameran står inne i lådan. */

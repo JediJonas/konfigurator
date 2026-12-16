@@ -18,19 +18,17 @@ describe('ramen runt en vald sektion', () => {
   it('går runt sektionens delar och det som sitter på den, men inte runt tillbyggnaden', () => {
     const outline = outlineFor('S1');
     expect([...(outline?.instanceIds ?? [])].sort()).toEqual(['F1', 'S1']);
-    expect(outline?.areas.has('S1/roof-left')).toBe(true);
-    expect(outline?.areas.has('F1/shutter-left')).toBe(true);
-    expect([...(outline?.areas.keys() ?? [])].some((id) => id.startsWith('S2'))).toBe(false);
-    // Väggen med fönstret fylls utan hål, så att ramen inte går runt fönsterhålet.
-    const wall = parts.find((part) => part.id === 'S1/side-left');
-    expect(wall?.holes.length).toBeGreaterThan(0);
-    expect(outline?.areas.get('S1/side-left')).toEqual([wall?.outline]);
+    expect(outline?.wholePartIds.has('S1/roof-left')).toBe(true);
+    expect(outline?.wholePartIds.has('S1/side-left')).toBe(true);
+    expect(outline?.wholePartIds.has('F1/shutter-left')).toBe(true);
+    expect([...(outline?.wholePartIds ?? [])].some((id) => id.startsWith('S2'))).toBe(false);
+    expect(outline?.areas.size).toBe(0);
   });
 
   it('går bara runt tillbyggnaden när den är vald', () => {
     const outline = outlineFor('S2');
     expect([...(outline?.instanceIds ?? [])]).toEqual(['S2']);
-    expect(parts.filter((part) => outline?.areas.has(part.id)).every((part) => part.sourceInstanceId === 'S2')).toBe(true);
+    expect(parts.filter((part) => outline?.wholePartIds.has(part.id)).every((part) => part.sourceInstanceId === 'S2')).toBe(true);
   });
 
   it('finns inte när en vägg eller ett fönster är valt', () => {
@@ -75,7 +73,9 @@ describe('ramen runt en tillbyggnad i liv med husets vägg', () => {
   const outlineFor = (openInstanceId: string) => describeSectionOutline(placed, parts, describeSelectionTarget(placed, { openInstanceId }));
 
   it('räknar gavelspetsen i husets vägg till tillbyggnaden', () => {
-    const area = outlineFor('S2')?.areas.get('S1/side-right') ?? [];
+    const outline = outlineFor('S2');
+    expect(outline?.wholePartIds.has('S1/side-right')).toBe(false);
+    const area = outline?.areas.get('S1/side-right') ?? [];
     expect(area).toHaveLength(1);
     expect(boundsOf(area[0] ?? []).maxY).toBeCloseTo(135, 0);
   });
