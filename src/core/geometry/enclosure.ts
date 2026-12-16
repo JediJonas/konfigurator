@@ -28,6 +28,20 @@ const DIRECTIONS: readonly Vec3[] = [
   { x: 0, y: 0, z: -1 },
 ];
 
+const DIAGONAL_SHARE = Math.SQRT1_2;
+/**
+ * Snett uppåt åt fyra håll. Prövas bara när strålarna längs axlarna träffar,
+ * eftersom ett tak som skjuter ut över en öppen låda annars stänger den, t.ex.
+ * takutsprånget över en takterrass med räcke framför en gavel: fönstret och
+ * räckets överkant där ser ut att vara inne i huset fast de syns snett uppifrån.
+ */
+const UPWARD_DIAGONALS: readonly Vec3[] = [
+  { x: DIAGONAL_SHARE, y: DIAGONAL_SHARE, z: 0 },
+  { x: -DIAGONAL_SHARE, y: DIAGONAL_SHARE, z: 0 },
+  { x: 0, y: DIAGONAL_SHARE, z: DIAGONAL_SHARE },
+  { x: 0, y: DIAGONAL_SHARE, z: -DIAGONAL_SHARE },
+];
+
 export interface EnclosurePart {
   part: Part;
   toLocal: Matrix4;
@@ -58,12 +72,13 @@ export function measureWorldBox(part: Part): { min: Vec3; max: Vec3 } {
 
 /**
  * Sant när punkten är instängd av delarna: strålar åt alla håll (utom ner,
- * där fatet stänger) träffar en del. Hålen räknas som fyllda, så att ett
+ * där fatet stänger) och snett uppåt träffar en del. Hålen räknas som fyllda, så att ett
  * fönster eller en dörr inte öppnar huset. Så hittas punkter inuti ett hus,
  * t.ex. takets undersida i nocken, som aldrig syns utifrån.
  */
 export function isEnclosed(point: Vec3, parts: readonly EnclosurePart[]): boolean {
-  return DIRECTIONS.every((direction) => parts.some((prepared) => doesRayHit(point, direction, prepared)));
+  const isHit = (direction: Vec3) => parts.some((prepared) => doesRayHit(point, direction, prepared));
+  return DIRECTIONS.every(isHit) && UPWARD_DIAGONALS.every(isHit);
 }
 
 /** Sant när strålen från punkten i riktningen går in i delen. */
@@ -80,7 +95,7 @@ function doesRayHit(point: Vec3, direction: Vec3, prepared: EnclosurePart): bool
 }
 
 /**
- * Falskt när strålen, som går längs en axel, passerar vid sidan av lådan runt
+ * Falskt när strålen passerar vid sidan av lådan runt
  * delen eller börjar bortom den. Strålarna prövas mot alla delar för många punkter, och de
  * flesta delar ligger inte i strålens väg, så det sparar det mesta av räknandet.
  */
@@ -94,8 +109,9 @@ function canRayReachBox(point: Vec3, direction: Vec3, { min, max }: EnclosurePar
 
 /** Sant när strålens läge längs en axel kan nå lådans spann [low, high] på den axeln. */
 function isAxisReachable(at: Mm, step: number, low: Mm, high: Mm): boolean {
-  if (step > 0) return high >= at + RAY_START_MM - BOX_MARGIN_MM;
-  if (step < 0) return low <= at - RAY_START_MM + BOX_MARGIN_MM;
+  // Strålen börjar `RAY_START_MM` längs sin riktning, alltså en del av det längs axeln när den går snett.
+  if (step > 0) return high >= at + step * RAY_START_MM - BOX_MARGIN_MM;
+  if (step < 0) return low <= at + step * RAY_START_MM + BOX_MARGIN_MM;
   return at >= low - BOX_MARGIN_MM && at <= high + BOX_MARGIN_MM;
 }
 

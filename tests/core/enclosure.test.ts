@@ -34,6 +34,26 @@ function boxAroundOrigin(roofStartMm: number): Part[] {
   ];
 }
 
+/**
+ * En låda utan lock framför en hög vägg, med ett tak som skjuter ut från väggen
+ * över punkten men inte över lådans kanter, som en takterrass under ett takutsprång.
+ */
+function terraceUnderOverhang(): Part[] {
+  const [x, y, z] = [vec3(1, 0, 0), vec3(0, 1, 0), vec3(0, 0, 1)];
+  const low = rectangle(-50, -50, 100, 50 + DISTANCE_MM / 2);
+  return [
+    plate('wall', { u: x, v: y, normal: z, origin: vec3(0, 0, -DISTANCE_MM - THICKNESS_MM) }),
+    plate('front', { u: x, v: y, normal: z, origin: vec3(0, 0, DISTANCE_MM * 3) }, low),
+    plate('right', { u: y, v: z, normal: x, origin: vec3(DISTANCE_MM, 0, 0) }, rectangle(-50, -DISTANCE_MM, 50 + DISTANCE_MM / 2, DISTANCE_MM * 4)),
+    plate(
+      'left',
+      { u: y, v: z, normal: x, origin: vec3(-DISTANCE_MM - THICKNESS_MM, 0, 0) },
+      rectangle(-50, -DISTANCE_MM, 50 + DISTANCE_MM / 2, DISTANCE_MM * 4),
+    ),
+    plate('overhang', { u: x, v: z, normal: y, origin: vec3(0, DISTANCE_MM, 0) }, rectangle(-50, -DISTANCE_MM, 100, DISTANCE_MM * 1.5)),
+  ];
+}
+
 describe('instängda punkter', () => {
   it('är instängd när strålarna åt alla håll utom ner träffar en del', () => {
     expect(isEnclosed(vec3(0, 0, 0), prepareEnclosureParts(boxAroundOrigin(-50)))).toBe(true);
@@ -45,5 +65,9 @@ describe('instängda punkter', () => {
 
   it('är inte instängd när strålen uppåt går förbi taket', () => {
     expect(isEnclosed(vec3(0, 0, 0), prepareEnclosureParts(boxAroundOrigin(0.2)))).toBe(false);
+  });
+
+  it('är inte instängd under ett takutsprång över en låda utan lock, som syns snett uppifrån', () => {
+    expect(isEnclosed(vec3(0, 0, 0), prepareEnclosureParts(terraceUnderOverhang()))).toBe(false);
   });
 });
