@@ -118,7 +118,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'hint.wallLength': 'Ändrar också väggen mittemot.',
   'hint.isFlush': 'Tillbyggnaden får inga långväggar, och gaveln blir en del av husets vägg på ritningen.',
   'hint.wallHeight': 'Gäller alla väggar i sektionen.',
-  'hint.lightWidth': 'Gäller sidoljusen och överljuset. Mellan dem och dörren står 5 mm vägg.',
+  'hint.lightWidth': 'Gäller sidoljusen och överljuset. Dörren är vägg som syns mellan ljusen.',
   'hint.rimHeight': 'Kanten står runt takskivan. 0 betyder ingen kant.',
   'offsetHint.roof-surface': '0 är mitt på taket. Plus flyttar åt höger och minus åt vänster.',
   'add.gb.section': 'Lägg till sektion',
