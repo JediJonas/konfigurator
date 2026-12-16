@@ -11,7 +11,8 @@ import { designWithExtensions, extension, EXTENSION_PARAMS } from './extensionFi
 import { doorOn, windowOn } from './openingFixtures';
 import { CLEARANCE_MM } from '../../src/domains/gingerbread/objects/clearance';
 import { partById } from './roofFixtures';
-import { STANDARD_ENTRANCE_WIDTH_MM } from '../../src/domains/gingerbread/objects/veranda/verandaParams';
+import { STANDARD_ENTRANCE_WIDTH_MM, VERANDA_MIN_WIDTH_MM, verandaParams } from '../../src/domains/gingerbread/objects/veranda/verandaParams';
+import { findAllowedParamRange } from '../../src/core/rules/placement';
 import { verandaOn } from './verandaFixtures';
 
 const keyAsLabel = (key: string) => key;
@@ -106,6 +107,30 @@ describe('veranda', () => {
   it('är fel när räcket inte lämnar 5 mm öppning under bjälken', () => {
     expect(errorKeys(designWithExtensions(verandaOn('side-right', { wallHeight: 40, railingHeight: 30 })), 'V1')).toEqual(['rule.verandaRailingTooHigh']);
     expect(errorKeys(designWithExtensions(verandaOn('side-right', { wallHeight: 40, railingHeight: 25 })), 'V1')).toEqual([]);
+  });
+
+  it('får vara 50 mm bred, smalare än en sektion', () => {
+    const narrow = designWithExtensions(verandaOn('side-right', { width: VERANDA_MIN_WIDTH_MM, entranceWidth: VERANDA_MIN_WIDTH_MM - 2 * POST_WIDTH_MM }));
+    expect(verandaParams.shape.width.parse(VERANDA_MIN_WIDTH_MM)).toBe(50);
+    expect(errorKeys(narrow, 'V1')).toEqual([]);
+    expect(buildParts(narrow, gingerbreadDomain).some((part) => part.id === 'V1/gable-front')).toBe(true);
+  });
+
+  it('är fel när ingången är bredare än framsidan mellan hörnstolparna', () => {
+    expect(errorKeys(designWithExtensions(verandaOn('side-right', { width: 100, entranceWidth: 85 })), 'V1')).toEqual(['rule.verandaEntranceTooWide']);
+    expect(errorKeys(designWithExtensions(verandaOn('side-right', { width: 100, entranceWidth: 80 })), 'V1')).toEqual([]);
+  });
+
+  it('har ett fält för ingången som stannar vid framsidan mellan hörnstolparna', () => {
+    const range = findAllowedParamRange(designWithExtensions(verandaOn('side-right', { width: 100, entranceWidth: 30 })), gingerbreadDomain, {
+      instanceId: 'V1',
+      param: 'entranceWidth',
+      current: 30,
+      step: 5,
+      min: 0,
+      max: 400,
+    });
+    expect(range.max).toBe(100 - 2 * POST_WIDTH_MM);
   });
 
   it('får inte gå in i en tillbyggnad', () => {

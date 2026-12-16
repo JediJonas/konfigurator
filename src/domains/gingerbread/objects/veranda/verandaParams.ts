@@ -16,6 +16,8 @@ export const STANDARD_RAILING_HEIGHT_MM = 25;
 const MAX_RAILING_HEIGHT_MM = 100;
 /** Ingången mitt på framsidan, där räcket är öppet ner till golvet (ägarens val: ett fält). 0 betyder ingen ingång. */
 export const STANDARD_ENTRANCE_WIDTH_MM = 30;
+/** Verandan får vara smalare än en sektion (ägarens önskan), så att den ryms på smala väggar. */
+export const VERANDA_MIN_WIDTH_MM = 50;
 /** Verandans takutsprång från början; mindre än husets, eftersom verandan är liten. */
 const STANDARD_VERANDA_OVERHANG_MM = 5;
 
@@ -35,7 +37,12 @@ function withDefault(field: z.ZodDefault<z.ZodNumber>, value: number, extra: Rec
  * stolparna (`verandaFrame.ts`). Pulpettak från början, som ett skjul mot huset.
  */
 export const verandaParams = z.object({
-  width: withDefault(shape.width, 100),
+  width: z
+    .number()
+    .min(VERANDA_MIN_WIDTH_MM)
+    .max(shape.width.unwrap().maxValue ?? 400)
+    .default(100)
+    .meta({ ...shape.width.meta() }),
   // Djup ut från väggen, som balkongens (ägarens val); sektionens fält heter Längd.
   // Verandan har inga väggar som tar upp djupet, så det står bland dess egna fält.
   depth: withDefault(shape.depth, 50, { labelKey: 'param.verandaDepth', isShownAtPart: false }),

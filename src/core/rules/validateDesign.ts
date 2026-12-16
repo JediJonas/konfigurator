@@ -90,7 +90,10 @@ function hasAllowedRotation(rule: AllowedRotationsRule, entry: PlacedInstance): 
 
 function exceedsLimit(rule: ParamLimitRule, entry: PlacedInstance): boolean {
   const value = entry.params[rule.param];
-  return typeof value === 'number' && value > rule.max;
+  if (typeof value !== 'number') return false;
+  const other = rule.maxBelow ? entry.params[rule.maxBelow.param] : undefined;
+  const isAboveOther = rule.maxBelow !== undefined && typeof other === 'number' && value > other - rule.maxBelow.margin;
+  return (rule.max !== undefined && value > rule.max) || isAboveOther;
 }
 
 function hasAllowedValue(rule: AllowedParamValuesRule, entry: PlacedInstance): boolean {

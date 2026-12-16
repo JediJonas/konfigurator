@@ -94,6 +94,18 @@ describe('kopplingsreglerna för pepparkakshus', () => {
     expect(evaluateDesign(design, domain, (key) => key).violations.map((violation) => `${violation.level} ${violation.message}`)).toEqual(['warning tall']);
   });
 
+  it('ger ett fel när ett mått går över ett annat mått minus en marginal', () => {
+    const design = designWithExtensions();
+    const host = design.root.children[0];
+    if (!host) throw new Error('Mallen saknar sektion');
+    const limit = { kind: 'paramLimit' as const, level: 'error' as const, objectType: host.type, param: 'wallHeight', messageKey: 'tooTall' };
+    const withMargin = (margin: number) => ({ ...gingerbreadDomain, rules: [{ ...limit, maxBelow: { param: 'width', margin } }] });
+    const width = Number(host.params.width);
+    host.params = { ...host.params, wallHeight: width - 20 };
+    expect(evaluateDesign(design, withMargin(20), (key) => key).violations).toEqual([]);
+    expect(evaluateDesign(design, withMargin(25), (key) => key).violations.map((violation) => violation.message)).toEqual(['tooTall']);
+  });
+
   it('säger till när ett objekt sitter i en kopplingspunkt det inte kan fästa i', () => {
     const design = designWithExtensions();
     const host = design.root.children[0];

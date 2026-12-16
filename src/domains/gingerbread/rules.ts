@@ -7,6 +7,7 @@ import { ROOF_WINDOW_TYPE_ID } from './objects/roofWindow/roofWindow';
 import { WINDOW_TYPE_ID } from './objects/openings/window';
 import { SECTION_TYPE_ID } from './objects/section';
 import { VERANDA_TYPE_ID } from './objects/veranda/veranda';
+import { POST_WIDTH_MM } from './objects/veranda/verandaFrame';
 import { BALCONY_TYPE_ID } from './objects/balcony/balcony';
 import { GINGERBREAD_DOUGH } from './materials';
 import { DORMER_WALL, GROUND, ROOF_SURFACE, WALL_BESIDE, WALL_SURFACE } from './socketKinds';
@@ -35,6 +36,15 @@ export const gingerbreadRules: Rule[] = [
   { kind: 'noOverlap', level: 'error', objectType: VERANDA_TYPE_ID, againstObjectTypes: [SECTION_TYPE_ID], messageKey: 'rule.verandaOverlaps' },
   { kind: 'onSolidPart', level: 'error', objectType: VERANDA_TYPE_ID, messageKey: 'rule.verandaOnWall' },
   { kind: 'validParams', level: 'error', objectType: VERANDA_TYPE_ID, messageKey: 'rule.verandaRailingTooHigh' },
+  // Ingången går högst mellan hörnstolparna (ägarens önskan), så att fältet stannar där.
+  {
+    kind: 'paramLimit',
+    level: 'error',
+    objectType: VERANDA_TYPE_ID,
+    param: 'entranceWidth',
+    maxBelow: { param: 'width', margin: 2 * POST_WIDTH_MM },
+    messageKey: 'rule.verandaEntranceTooWide',
+  },
   // Balkongen sitter på väggen som ett fönster, utan hål; den behöver hel vägg där golvet och sidorna står mot den.
   { kind: 'allowedRotations', level: 'error', objectType: BALCONY_TYPE_ID, socketKind: WALL_SURFACE, degrees: [0], messageKey: 'rule.balconyUpright' },
   { kind: 'withinSocketBounds', level: 'error', objectType: BALCONY_TYPE_ID, messageKey: 'rule.balconyFitsWall' },
