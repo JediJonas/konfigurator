@@ -19,6 +19,8 @@ import { WALL_SURFACE } from '../socketKinds';
 const UPRIGHT_NORMAL_Y = 0.01;
 /** En takyta räknas som lutande nedåt utåt när den sjunker mer än så per mm. */
 const DOWNWARD_SLOPE = 1e-6;
+/** Helt tak som står kvar längs takfallets övre kant bakom en tillbyggnad i liv med väggen (ägarens val: 20 mm), mätt längs takfallet. */
+const UPPER_EDGE_STRIP_MM = 20;
 /** Områden som möts längs en linje får gå så här mycket in i varandra, så att ingen tunn remsa blir kvar mellan dem. */
 const REGION_OVERLAP_MM = 0.01;
 /** En kant på en takskiva räknas som takfot när den ligger så nära skivans lägsta undersida. */
@@ -405,8 +407,8 @@ function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Pa
     // I liv med väggen tas bara det som ligger under tillbyggnadens tak vid ovansidan, så att urtaget följer vinkelrännan.
     // Sidorna ges av tillbyggnadens takfall och takfötter, inte av urtagets bredd.
     // Ett takfall som lutar ner mot väggen tas ur ända in till vinkelrännan, så att det inte syns genom fönstren i gavelspetsen
-    // (ägarens önskan). Övriga takfall bara genom väggens tjocklek, eftersom tillbyggnadens takfall annars skulle nå dem bortom nocken.
-    const inward = slopesDownOutward({ normal: partNormal(part) }, socket.frame.normal) ? [] : [{ ...behind, depth: part.thickness }];
+    // (ägarens önskan), men med en remsa kvar vid övre kanten så att det är en bit. Övriga takfall bara genom väggens tjocklek, eftersom tillbyggnadens takfall annars skulle nå dem bortom nocken.
+    const inward = slopesDownOutward({ normal: partNormal(part) }, socket.frame.normal) ? [belowUpperEdge(part)] : [{ ...behind, depth: part.thickness }];
     // Bara där värdens ovansida ligger under tillbyggnadens takskiva. Där skivorna möts står värdens tak kvar, så att inget glapp blir mellan dem.
     const limits = describeHostRoof(extension).map((slab) => {
       const top = belowTopOf(slab, part.thickness);
@@ -415,6 +417,19 @@ function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Pa
     return removeRegionsKeepingPieces(part, [regionOnPart(part, [...inward, ...limits])]);
   }
   return removeRegionsKeepingPieces(part, [regionThroughPart(part, [right, left, behind, ...listRoofLimits(extension)])]);
+}
+
+/**
+ * Under takfallets övre kant med en remsa helt tak kvar (ägarens önskan), så att
+ * takfallet hänger ihop i en bit även när tillbyggnaden når upp till brytlinjen eller nocken.
+ */
+function belowUpperEdge(part: Part): WorldHalfSpace {
+  const upward = vec3(0, 1, 0);
+  const topHeight = Math.max(...part.outline.map((point) => transformPoint(part.transform, vec3(point.x, point.y, part.thickness)).y));
+  // Remsan mäts längs takfallet, så höjden den tar är kortare ju flackare taket är.
+  const normal = partNormal(part);
+  const rise = Math.sqrt(Math.max(0, 1 - normal.y * normal.y) / dot3(normal, normal));
+  return { normal: upward, offset: topHeight - UPPER_EDGE_STRIP_MM * rise, depth: part.thickness };
 }
 
 /** Skivornas tjocklek, samma för väggar och tak. */

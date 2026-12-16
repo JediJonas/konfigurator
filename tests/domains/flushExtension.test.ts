@@ -62,6 +62,17 @@ describe('tillbyggnad i liv med väggen', () => {
     expect(isCovered(vec3(-60, 108, 0))).toBe(true);
   });
 
+  it('lämnar husets nedre takfall i en bit när en mansardtillbyggnad når upp till brytlinjen', () => {
+    const design = designWithExtensions(extension('side-right', { ...FLUSH_PARAMS, roof: 'mansard', width: 100 }));
+    const host = design.root.children[0];
+    if (host) host.params = { ...host.params, roof: 'mansard' };
+    const { parts, errors } = evaluate(design);
+    expect(errors).toEqual([]);
+    const lowerRight = parts.filter((part) => part.sourceInstanceId === 'S1' && part.id.startsWith('S1/roof-lower-right'));
+    expect(lowerRight.map((part) => part.id)).toEqual(['S1/roof-lower-right']);
+    expect(lowerRight[0]?.holes.length ?? 0).toBe(0);
+  });
+
   it('går bara på en vägg där husets tak lutar ner mot väggen', () => {
     expect(evaluate(designWithExtensions(extension('gable-front', FLUSH_PARAMS))).errors).toContain('S2:rule.flushNotPossible');
   });
