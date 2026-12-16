@@ -14,7 +14,7 @@ import { DOOR_SHAPES, openingOutline, toWallPlane, wallRectangle } from './openi
 import { listDoorLights } from './doorLights';
 import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
 import { PROPOSAL_SPACING_MM } from '../clearance';
-import { proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
+import { MIN_WINDOW_WIDTH_MM, proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
 import { buildStairParts, MAX_STAIR_STEPS, stairHeight } from '../stairs/stairs';
 
 export const DOOR_TYPE_ID = 'gb.door';
@@ -31,7 +31,8 @@ const MIN_DOOR_WIDTH_MM = 20;
 const MIN_DOOR_HEIGHT_MM = 30;
 /** Dörren står alltid på glänt, så att man ser att den går att öppna (ägarens val). */
 const OPEN_ANGLE_DEGREES = 45;
-const MIN_LIGHT_WIDTH_MM = 5;
+/** Fönstren runt dörren är minst lika breda som andra fönster (ägarens val). */
+const MIN_LIGHT_WIDTH_MM = MIN_WINDOW_WIDTH_MM;
 const MAX_LIGHT_WIDTH_MM = 50;
 
 export const doorParams = z.object({
