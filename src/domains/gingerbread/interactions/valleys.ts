@@ -404,13 +404,15 @@ function openHostRoof(part: Part, extension: PlacedInstance, socket: Socket): Pa
   if (isFlush(extension)) {
     // I liv med väggen tas bara det som ligger under tillbyggnadens tak vid ovansidan, så att urtaget följer vinkelrännan.
     // Sidorna ges av tillbyggnadens takfall och takfötter, inte av urtagets bredd.
-    const onTop = { ...behind, depth: part.thickness };
+    // Ett takfall som lutar ner mot väggen tas ur ända in till vinkelrännan, så att det inte syns genom fönstren i gavelspetsen
+    // (ägarens önskan). Övriga takfall bara genom väggens tjocklek, eftersom tillbyggnadens takfall annars skulle nå dem bortom nocken.
+    const inward = slopesDownOutward({ normal: partNormal(part) }, socket.frame.normal) ? [] : [{ ...behind, depth: part.thickness }];
     // Bara där värdens ovansida ligger under tillbyggnadens takskiva. Där skivorna möts står värdens tak kvar, så att inget glapp blir mellan dem.
     const limits = describeHostRoof(extension).map((slab) => {
       const top = belowTopOf(slab, part.thickness);
       return { ...top, offset: top.offset - slab.thickness };
     });
-    return removeRegionsKeepingPieces(part, [regionOnPart(part, [onTop, ...limits])]);
+    return removeRegionsKeepingPieces(part, [regionOnPart(part, [...inward, ...limits])]);
   }
   return removeRegionsKeepingPieces(part, [regionThroughPart(part, [right, left, behind, ...listRoofLimits(extension)])]);
 }
