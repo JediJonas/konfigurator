@@ -146,6 +146,8 @@ export const gingerbreadStrings: Record<string, string> = {
   'rule.verandaOverlaps': 'Verandan går in i en sektion eller en annan veranda. Flytta den eller gör den mindre.',
   'rule.verandaOnWall':
     'Verandan står för nära ett fönster, en dörr eller en skorsten på väggen. Det behövs 5 mm vägg runt dem, men de får sitta mellan verandans sidor och under taket. Flytta något av dem eller ändra storleken.',
+  'rule.verandaEntranceTooWide':
+    'Ingången är bredare än framsidan mellan hörnstolparna. Stolparna är 10 mm breda. Gör ingången smalare eller verandan bredare.',
   'rule.verandaRailingTooHigh':
     'Räcket är för högt. Det behövs minst 5 mm öppning mellan räcket och bjälken under taket. Sänk räcket eller gör verandan högre.',
   'rule.balconyUpright': 'En balkong står rakt ut från väggen och kan inte vridas.',

@@ -33,11 +33,17 @@ export interface NoOverlapRule extends RuleBase {
   againstObjectTypes?: readonly string[];
 }
 
-/** Ett parametervärde över gränsen. Mest för varningar, eftersom schemat redan stoppar omöjliga värden. */
+/**
+ * Ett parametervärde över gränsen. En fast gräns är mest för varningar, eftersom
+ * schemat redan stoppar omöjliga värden. `maxBelow` gör gränsen till ett annat
+ * fält minus en marginal, t.ex. en öppning som inte får bli bredare än objektet
+ * minus kanterna; som fel ger den också fältets gräns.
+ */
 export interface ParamLimitRule extends RuleBase {
   kind: 'paramLimit';
   param: string;
-  max: number;
+  max?: number;
+  maxBelow?: { param: string; margin: number };
 }
 
 /** En parameter får bara vissa värden när objektet sitter i en viss sorts kopplingspunkt. */
