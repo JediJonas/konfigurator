@@ -1,6 +1,6 @@
 import type { Part } from '../model/part';
 import type { Ingredient, Recipe } from '../model/recipe';
-import { signedArea } from '../geometry/polygon';
+import { measureSlabArea } from '../geometry/polygon';
 
 /** Satserna räknas i halvor, så att mängderna går att mäta upp. */
 const BATCH_STEP = 0.5;
@@ -11,10 +11,7 @@ const MEASURED_STEP = 0.5;
 
 /** Delarnas volym i kubikmillimeter: konturen utan hålen, gånger tjockleken. */
 export function measurePartsVolume(parts: readonly Part[]): number {
-  return parts.reduce((sum, part) => {
-    const area = Math.abs(signedArea(part.outline)) - part.holes.reduce((holes, hole) => holes + Math.abs(signedArea(hole)), 0);
-    return sum + Math.max(0, area) * part.thickness;
-  }, 0);
+  return parts.reduce((sum, part) => sum + measureSlabArea(part.outline, part.holes) * part.thickness, 0);
 }
 
 export interface RecipeEstimate {

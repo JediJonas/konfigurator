@@ -14,7 +14,7 @@ export const coreStrings = {
   partListTitle: 'Delar',
   partListHeaders: ['Nr', 'Del', 'Antal', 'Mått'] as const,
   buildOrderTitle: 'Byggordning',
-  totalParts: (count: number) => `Totalt ${count} delar att skära ut.`,
+  totalParts: (count: number, areaCm2: number) => `Totalt ${count} delar att skära ut, sammanlagt ${formatWholeNumber(areaCm2)} cm².`,
   openingSplitsPart: 'Öppningen skulle dela väggen i flera bitar. Flytta den eller gör den mindre.',
   noSizeFits: 'Det finns ingen plats här, inte ens för den minsta storleken. Välj en annan plats eller gör ytan större.',
   cannotAttachHere: 'Det kan inte sitta här. Ta bort det och lägg till ett nytt på en annan plats.',
@@ -26,6 +26,13 @@ export const coreStrings = {
 /** Svenska decimaltecken, högst en decimal. */
 export function formatDecimal(value: number): string {
   return (Math.round(value * 10) / 10).toString().replace('.', ',');
+}
+
+/** Heltal med mellanslag mellan tusentalen, t.ex. 12 340. */
+export function formatWholeNumber(value: number): string {
+  return Math.round(value)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
 /** Millimeter med svenska decimaltecken, högst en decimal. */

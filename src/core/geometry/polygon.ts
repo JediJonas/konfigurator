@@ -20,6 +20,12 @@ export function signedArea(polygon: Polygon): number {
   return sum / 2;
 }
 
+/** Arean av en platta, konturen utan hålen, i mm². */
+export function measureSlabArea(outline: Polygon, holes: readonly Polygon[]): number {
+  const holeArea = holes.reduce((sum, hole) => sum + Math.abs(signedArea(hole)), 0);
+  return Math.max(0, Math.abs(signedArea(outline)) - holeArea);
+}
+
 export function boundsOf(polygon: Polygon): Bounds2 {
   return {
     minX: Math.min(...polygon.map((p) => p.x)),

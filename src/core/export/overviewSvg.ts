@@ -1,5 +1,5 @@
 import type { Mm } from '../geometry/vector';
-import { boundsHeight, boundsOf, boundsWidth } from '../geometry/polygon';
+import { boundsHeight, boundsOf, boundsWidth, measureSlabArea } from '../geometry/polygon';
 import type { PartGroup } from '../layout/partGroups';
 import type { PaperFormat } from '../layout/paper';
 import { PAGE_FOOTER_MM, PAGE_MARGIN_MM } from '../layout/paper';
@@ -34,6 +34,8 @@ const IMAGE_INSET_MM = 20;
 const HEADING_GAP_MM = 2.5;
 /** Rader i råden, som har mindre text. */
 const SMALL_LINE_HEIGHT_MM = 4.5;
+/** Den totala ytan skrivs i cm², som är lättare att läsa än mm². */
+const MM2_PER_CM2 = 100;
 
 /** Antal sidor översikten tar: bilden på en egen sida när den finns, sedan dellistan och byggordningen, och receptet på en egen sida när det inte ryms under dem. */
 export function countOverviewPages(content: OverviewContent, paper: PaperFormat, nameGroup: NameGroup): number {
@@ -141,11 +143,18 @@ function layoutSummary(
     });
   }
   y += 2 * LINE_HEIGHT_MM;
-  parts.push(text({ x: left, y }, coreStrings.totalParts(totalCount(content.groups)), { size: SMALL_TEXT_SIZE_MM }));
+  parts.push(
+    text({ x: left, y }, coreStrings.totalParts(totalCount(content.groups), measureTotalArea(content.groups) / MM2_PER_CM2), { size: SMALL_TEXT_SIZE_MM }),
+  );
   if (!content.recipe) return { parts, isRecipeIncluded: false };
   const recipe = renderRecipeBlock(content.recipe, { left, top: y + SECTION_GAP_MM, width });
   if (recipe.bottom > paper.height - PAGE_MARGIN_MM - PAGE_FOOTER_MM) return { parts, isRecipeIncluded: false };
   return { parts: [...parts, recipe.svg], isRecipeIncluded: true };
+}
+
+/** Alla delarnas sammanlagda yta i mm², hålen oräknade. */
+export function measureTotalArea(groups: readonly PartGroup[]): number {
+  return groups.reduce((sum, group) => sum + measureSlabArea(group.outline, group.holes) * group.count, 0);
 }
 
 function totalCount(groups: PartGroup[]): number {
