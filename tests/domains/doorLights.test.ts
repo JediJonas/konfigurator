@@ -19,18 +19,21 @@ function middleOf(wall: Part): number {
 }
 
 describe('dörr med sidoljus och överljus', () => {
-  it('har ett sidoljus på varje sida och ett överljus över hela bredden, kant i kant med dörren', () => {
+  it('har ett enda fönster på båda sidor och ovanför, kant i kant med dörren', () => {
     const parts = buildParts(designWithExtensions(doorOn('gable-front', WITH_LIGHTS)), gingerbreadDomain);
     const wall = partById(parts, 'S1/gable-front');
     const middle = middleOf(wall);
-    const lights = wall.holes.map(boundsOf).map((bounds) => ({ ...bounds, minX: bounds.minX - middle, maxX: bounds.maxX - middle }));
-    lights.sort((a, b) => a.minX - b.minX || a.minY - b.minY);
-    expect(lights).toHaveLength(3);
-    const [left, transom, right] = lights;
-    // Dörren är 35 mm bred och 60 mm hög och ljusen 10 mm. Sidoljusen slutar 5 mm under dörrens överkant, där överljuset börjar.
-    expect([left?.minX, left?.maxX, left?.minY, left?.maxY]).toEqual([-27.5, -17.5, 10, 55].map((value) => expect.closeTo(value)));
-    expect([right?.minX, right?.maxX]).toEqual([17.5, 27.5].map((value) => expect.closeTo(value)));
-    expect([transom?.minX, transom?.maxX, transom?.minY, transom?.maxY]).toEqual([-27.5, 27.5, 60, 70].map((value) => expect.closeTo(value)));
+    expect(wall.holes).toHaveLength(1);
+    const bounds = boundsOf(wall.holes[0] ?? []);
+    // Dörren är 35 mm bred och 60 mm hög och fönstren 10 mm, med 10 mm vägg under dem.
+    expect([bounds.minX - middle, bounds.maxX - middle, bounds.minY, bounds.maxY]).toEqual([-27.5, 27.5, 10, 70].map((value) => expect.closeTo(value)));
+    // Dörrens hörn ligger på hålets kant.
+    const hole = wall.holes[0] ?? [];
+    for (const [x, y] of [
+      [-17.5, 60],
+      [17.5, 60],
+    ] as const)
+      expect(hole.some((point) => Math.abs(point.x - middle - x) < 0.01 && Math.abs(point.y - y) < 0.01)).toBe(true);
   });
 
   it('skär inte ut dörren och har inget dörrblad', () => {
@@ -43,11 +46,8 @@ describe('dörr med sidoljus och överljus', () => {
 
   it('följer bågen ovanför en dörr med rundbåge', () => {
     const lights = listDoorLights({ shape: 'arch', width: 30, height: 60, bottom: 0 }, 10);
-    expect(lights).toHaveLength(3);
-    const transom = lights.map(boundsOf).find((bounds) => bounds.minX < 0 && bounds.maxX > 0);
-    // Bågen börjar 15 mm under dörrens överkant. Överljuset börjar där, mellan remsorna ovanför sidoljusen, och når 10 mm över dörren.
-    expect(transom?.minY).toBeCloseTo(45);
-    expect(transom?.maxY).toBeCloseTo(70);
+    expect(lights).toHaveLength(1);
+    expect(boundsOf(lights[0] ?? []).maxY).toBeCloseTo(70);
   });
 
   it('räknar överljuset till dörrens överkant, så att fönstren linjerar med det', () => {
