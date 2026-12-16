@@ -147,9 +147,9 @@ test('sätter fönster och dörr i väggen och har kvar dem när sidan laddas om
   expect(download.suggestedFilename()).toBe('ritning.pdf');
 
   await page.reload();
-  // Efter omladdning står sektionen öppen men ingen vägg, inget fönster och ingen dörr, så att inget är markerat.
-  await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  // Efter omladdning är Hus valt: ingen sektion står öppen och inget är markerat (ägarens önskan).
+  await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: 'Vägg 1', exact: true })).toHaveCount(0);
   // Fönster och dörrar ligger under väggen de sitter på.
   const houseSection = page.locator('[data-instance-id="S1"]');
   await openWall(page, 'Vägg 1');

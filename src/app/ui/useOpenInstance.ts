@@ -19,19 +19,14 @@ export function useOpenInstance(
   instanceIds: string[],
   focus: PanelFocus | undefined,
   idChange: OpenInstanceIdChange | undefined,
-  house: {
-    /** Objektet som står öppet från början, se `findStartingOpenId`. */
-    startingOpenId: string | undefined;
-    /** Ändras när ett annat hus öppnas; då stängs det som var öppet och inget nytt öppnas. */
-    houseKey?: number;
-  },
+  /** Ändras när ett annat hus öppnas; då stängs det som var öppet och inget nytt öppnas. */
+  houseKey = 0,
 ) {
-  const { startingOpenId, houseKey = 0 } = house;
   const focusedId = focus?.instanceId;
   const focusKey = focus?.key;
   const idsKey = instanceIds.join(' ');
-  // Objektet som står öppet från början, se `findStartingOpenId`.
-  const [openId, setOpenId] = useState<string | undefined>(startingOpenId);
+  // Inget står öppet när sidan öppnas, så att Hus är valt och inget markerat (ägarens önskan).
+  const [openId, setOpenId] = useState<string | undefined>();
   const [known, setKnown] = useState({ instanceIds, idsKey, focusKey, houseKey });
   // Ett nytt objekt varje gång, så att ett id som tas bort och läggs till igen också räknas.
   const [added, setAdded] = useState<{ instanceId: string }>();

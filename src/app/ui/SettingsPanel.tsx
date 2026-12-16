@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { findOutermostNested, findStartingOpenId, groupPanelEntries, listOpenChain } from './panelEntries';
+import { findOutermostNested, groupPanelEntries, listOpenChain } from './panelEntries';
 import { followId, useOpenInstance } from './useOpenInstance';
 import type { RefObject } from 'react';
 import { buildDrawingPages } from '../../core/export/drawingDocument';
@@ -24,7 +24,6 @@ import { isShownUnderParent } from './socketSelection';
 import { scrollHeadingToTop } from './scrollToHeading';
 import type { PlacedInstance } from '../../core/pipeline/placeInstances';
 import type { FocusedInstance, SocketRef } from '../state/designStore';
-import { useHouseNotice } from '../state/houseNotice';
 import { uiStrings } from './strings.sv';
 import { waitForRedraw } from './waitForRedraw';
 import { DrawingSummary } from './DrawingSummary';
@@ -60,8 +59,6 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
   // Id:n som byttes i senaste ändringen, t.ex. S3 → S2 när S2 togs bort, så att samma objekt står öppet.
   const idChange = instanceIdChange?.design === design ? instanceIdChange : undefined;
   const houseCount = useDesignStore((state) => state.houseCount);
-  // Öppnades appen med en länk står ingen sektion öppen och inget är markerat.
-  const [isOpenedFromLink] = useState(() => useHouseNotice.getState().notice === 'linkOpened');
   const [isExpanded, setIsExpanded] = useState(false);
   const [pdfState, setPdfState] = useState<'idle' | 'working' | 'failed'>('idle');
   const contentId = useId();
@@ -79,7 +76,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
     instanceEntries.map((entry) => entry.instance.id),
     focus,
     idChange,
-    { startingOpenId: isOpenedFromLink ? undefined : findStartingOpenId(evaluation.placed), houseKey: houseCount },
+    houseCount,
   );
   const openInstanceId = openInstance.openId;
   // 3D-vyn markerar fönstret eller dörren som är öppen i panelen.
