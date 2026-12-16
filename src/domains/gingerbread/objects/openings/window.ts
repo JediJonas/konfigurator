@@ -156,7 +156,9 @@ function doorHeadFor(socket: Socket, findRelated: RelatedParamsLookup, thickness
   const door = findRelated(DOOR_TYPE_ID);
   if (typeof door?.height !== 'number') return undefined;
   const stairSteps = typeof door.stairSteps === 'number' ? door.stairSteps : 0;
-  return doorHeadHeight({ height: door.height, stairSteps }, thickness);
+  const kind = door.kind === 'withLights' ? door.kind : undefined;
+  const lightWidth = typeof door.lightWidth === 'number' ? door.lightWidth : undefined;
+  return doorHeadHeight({ height: door.height, stairSteps, kind, lightWidth }, thickness);
 }
 
 /**
