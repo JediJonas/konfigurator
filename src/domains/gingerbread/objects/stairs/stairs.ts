@@ -27,11 +27,13 @@ export const STAIR_RISE_PER_THICKNESS = 2;
 const TREAD_FRONT_EDGE = 2;
 
 export interface StairSize {
-  /** Öppningens bredd; trappan är bredare med `STAIR_SIDE_MARGIN_MM` på varje sida. */
+  /** Öppningens bredd; trappan är bredare med `sideMargin` på varje sida. */
   openingWidth: Mm;
   stepCount: number;
   /** Delarnas tjocklek. */
   thickness: Mm;
+  /** Så mycket bredare än öppningen trappan är på varje sida; `STAIR_SIDE_MARGIN_MM` om inget anges. Verandans trappa är lika bred som ingången. */
+  sideMargin?: Mm;
 }
 
 /** Trappans låda i öppningens koordinater: x längs väggen från mitten, y uppåt från fatet och z utåt från väggens utsida. */
@@ -51,8 +53,8 @@ export function stairHeight(stepCount: number, thickness: Mm): Mm {
   return Math.max(0, stepCount) * stairRise(thickness);
 }
 
-export function describeStairBox({ openingWidth, stepCount, thickness }: StairSize): StairBox {
-  return { halfWidth: openingWidth / 2 + STAIR_SIDE_MARGIN_MM, height: stairHeight(stepCount, thickness), depth: stepCount * STAIR_TREAD_DEPTH_MM };
+export function describeStairBox({ openingWidth, stepCount, thickness, sideMargin = STAIR_SIDE_MARGIN_MM }: StairSize): StairBox {
+  return { halfWidth: openingWidth / 2 + sideMargin, height: stairHeight(stepCount, thickness), depth: stepCount * STAIR_TREAD_DEPTH_MM };
 }
 
 /** Sidorna och trappstegen, nerifrån. */

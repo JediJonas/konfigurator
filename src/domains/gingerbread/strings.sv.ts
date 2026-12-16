@@ -98,6 +98,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'part.chimneySide': 'Skorstenens sida',
   'part.verandaFront': 'Verandans framsida',
   'part.verandaSide': 'Verandans sida',
+  'part.verandaFloor': 'Verandans golv',
   'part.balconyFloor': 'Balkongens golv',
   'part.balconyFront': 'Balkongens framsida',
   'part.balconySide': 'Balkongens sida',
@@ -119,6 +120,7 @@ export const gingerbreadStrings: Record<string, string> = {
   'hint.isFlush': 'Tillbyggnaden får inga långväggar, och gaveln blir en del av husets vägg på ritningen.',
   'hint.wallHeight': 'Gäller alla väggar i sektionen.',
   'hint.lightWidth': 'Gäller fönstren på sidorna och ovanför. Dörren är vägg som syns mellan dem.',
+  'hint.verandaStairSteps': 'Verandan står på en upphöjning lika hög som trappan. Trappan är lika bred som ingången.',
   'hint.rimHeight': 'Kanten står runt takskivan. 0 betyder ingen kant.',
   'offsetHint.roof-surface': '0 är mitt på taket. Plus flyttar åt höger och minus åt vänster.',
   'add.gb.section': 'Lägg till sektion',
@@ -167,6 +169,8 @@ export const gingerbreadStrings: Record<string, string> = {
     'Dörren står för nära väggens kant eller något annat på väggen, t.ex. ett fönster, en veranda eller en tillbyggnad. Det behövs 5 mm hel vägg på sidorna och ovanför. Flytta den eller gör den mindre.',
   'rule.oneDoorPerWall': 'Väggen har redan en dörr, och det får bara finnas en på varje vägg. Välj en annan vägg.',
   'rule.stairsMeetOther': 'Trappan går in i något annat som står på golvet, t.ex. en sektion eller en skorsten. Flytta dörren eller ta bort ett trappsteg.',
+  'rule.verandaStairsMeetOther':
+    'Trappan går in i något annat som står på golvet, t.ex. en sektion eller en skorsten. Flytta verandan eller ta bort ett trappsteg.',
   'rule.dormerUpright': 'En takkupa står rakt på takfallet och kan inte vridas.',
   'rule.dormerOnRoof':
     'Takkupan står för nära takets kant, nocken eller en annan kupa. Det behövs 5 mm helt tak runt den, och i liv med väggen måste den rymmas på väggen. Flytta den eller gör den mindre.',

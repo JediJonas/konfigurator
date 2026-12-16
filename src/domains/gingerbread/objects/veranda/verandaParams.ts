@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_STAIR_STEPS } from '../stairs/stairs';
 import { ROOF_VALUES_WHEN_CHOSEN, SHED_ROOF_PITCH_DEGREES, SLOPED_ROOFS, sectionParams } from '../sectionParams';
 
 /** Verandans tak har en egen grupp, så att den inte blandas ihop med husets tak som den står under. */
@@ -60,6 +61,8 @@ export const verandaParams = z.object({
     .max(shape.width.unwrap().maxValue ?? 400)
     .default(STANDARD_ENTRANCE_WIDTH_MM)
     .meta({ labelKey: 'param.entranceWidth', unit: 'mm', step: 5 }),
+  // Trappsteg framför ingången (ägarens önskan); verandan står då på en upphöjning lika hög som trappan.
+  stairSteps: z.number().int().min(0).max(MAX_STAIR_STEPS).default(0).meta({ labelKey: 'param.stairSteps', hintKey: 'hint.verandaStairSteps', step: 1 }),
   roof: z
     .enum(VERANDA_ROOF_TYPES)
     .default('shed')
