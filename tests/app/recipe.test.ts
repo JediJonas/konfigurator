@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { readHouseLink } from '../../src/app/storage/houseLink';
-import { createDrawingRequest, describeRecipe } from '../../src/app/export/drawingRequest';
+import { createDrawingRequest, describeFixedRecipe, describeRecipe } from '../../src/app/export/drawingRequest';
 import { readIncludeRecipe, rememberIncludeRecipe } from '../../src/app/state/viewSettings';
 import { evaluateDesign } from '../../src/core/rules/evaluateDesign';
 import { estimateRecipe } from '../../src/core/export/recipeEstimate';
 import { PAPER_FORMATS } from '../../src/core/layout/paper';
 import { gingerbreadDomain } from '../../src/domains/gingerbread';
 import { GINGERBREAD_DOUGH } from '../../src/domains/gingerbread/materials';
-import { DOUGH_RECIPE } from '../../src/domains/gingerbread/recipe';
+import { DOUGH_RECIPE, ICING_RECIPE } from '../../src/domains/gingerbread/recipe';
 import { simpleHousePreset } from '../../src/domains/gingerbread/presets/simpleHouse';
 import { createMemoryStorage } from './memoryStorage';
 
@@ -41,8 +41,14 @@ describe('degreceptet', () => {
     const design = simpleHousePreset.create();
     const parts = evaluateDesign(design, gingerbreadDomain, (key) => key).parts;
     const input = { design, parts, placed: [], paper: PAPER_FORMATS.A4 };
-    expect(createDrawingRequest(input).overview.recipe).toBeUndefined();
-    expect(createDrawingRequest({ ...input, isRecipeIncluded: true }).overview.recipe?.title).toBe('Degrecept');
+    expect(createDrawingRequest(input).overview.recipes).toBeUndefined();
+    expect(createDrawingRequest({ ...input, isRecipeIncluded: true }).overview.recipes?.map((recipe) => recipe.title)).toEqual(['Degrecept', 'Kristyrrecept']);
+  });
+
+  it('tar med kristyrreceptet som det är, utan att räkna om det', () => {
+    const icing = describeFixedRecipe(ICING_RECIPE);
+    expect(icing.ingredients).toEqual(['4 dl florsocker', '1 äggvita', '2 krm ättiksprit 12 %']);
+    expect(icing.steps).toHaveLength(2);
   });
 
   it('är på från början och kommer ihåg valet, även när det är av', () => {

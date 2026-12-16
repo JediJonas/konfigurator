@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { identityMatrix } from '../../src/core/geometry/matrix';
 import { vec2 } from '../../src/core/geometry/vector';
 import type { Part } from '../../src/core/model/part';
-import type { Recipe } from '../../src/core/model/recipe';
+import type { ScaledRecipe } from '../../src/core/model/recipe';
 import { estimateRecipe, measurePartsVolume, scaleIngredient } from '../../src/core/export/recipeEstimate';
 import { buildDrawingPages } from '../../src/core/export/drawingDocument';
 import { PAPER_FORMATS } from '../../src/core/layout/paper';
@@ -22,7 +22,7 @@ function square(size: number, holes: number[] = []): Part {
 }
 
 /** En sats väger 1000 g och 1 g går åt per 1000 mm³, utan marginal om inget annat sägs. */
-const recipe: Recipe = {
+const recipe: ScaledRecipe = {
   titleKey: 'recipe.title',
   ingredients: [],
   stepKeys: [],
@@ -70,16 +70,24 @@ describe('receptet i ritningen', () => {
 
   it('står under byggordningen på dellistans sida när det ryms', () => {
     const without = buildDrawingPages(request);
-    const pages = buildDrawingPages({ ...request, overview: { ...request.overview, recipe: page } });
+    const pages = buildDrawingPages({ ...request, overview: { ...request.overview, recipes: [page] } });
     expect(pages).toHaveLength(without.length);
     expect(pages[0]).toContain('250 g smör');
     expect(pages[0]).toContain('1. Smält smöret.');
   });
 
+  it('ställer flera recept efter varandra', () => {
+    const second = { title: 'Andra receptet', ingredients: ['4 dl florsocker'], steps: ['Rör.'] };
+    const pages = buildDrawingPages({ ...request, overview: { ...request.overview, recipes: [page, second] } });
+    expect(pages[0]).toContain('250 g smör');
+    expect(pages[0]).toContain('4 dl florsocker');
+    expect((pages[0] ?? '').indexOf('Recept<')).toBeLessThan((pages[0] ?? '').indexOf('Andra receptet'));
+  });
+
   it('får en egen sida direkt efter dellistan när det inte ryms, och räknas med i sidnumren', () => {
     const longRecipe = { ...page, steps: Array.from({ length: 60 }, (_, index) => `Steg ${index + 1}.`) };
     const without = buildDrawingPages(request);
-    const pages = buildDrawingPages({ ...request, overview: { ...request.overview, recipe: longRecipe } });
+    const pages = buildDrawingPages({ ...request, overview: { ...request.overview, recipes: [longRecipe] } });
     expect(pages).toHaveLength(without.length + 1);
     expect(pages[0]).not.toContain('250 g smör');
     expect(pages[1]).toContain('250 g smör');

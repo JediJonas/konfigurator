@@ -4,7 +4,7 @@ import type { ObjectType } from './objectType';
 import type { Rule } from '../rules/rule';
 import type { InteractionResolver } from '../pipeline/interaction';
 import type { JointStyle } from './joint';
-import type { Recipe } from './recipe';
+import type { Recipe, ScaledRecipe } from './recipe';
 
 export interface Material {
   id: string;
@@ -14,7 +14,7 @@ export interface Material {
   /** Färg i 3D-vyn, som CSS-färg. */
   color: string;
   /** Receptet som kan tas med i underlaget, med mängderna räknade för det som byggs. */
-  recipe?: Recipe;
+  recipe?: ScaledRecipe;
 }
 
 /** En rand som kan visas längs delarnas ytterkanter i 3D-vyn. Den påverkar inte ritningen. */
@@ -30,6 +30,8 @@ export interface EdgeBead {
   maxHoleGap: Mm;
   /** Topparna på randen, t.ex. taknocken, rundas så här mycket. */
   cornerRadius: Mm;
+  /** Receptet för randen, som tas med i ritningen som det är, utan att räknas om. */
+  recipe?: Recipe;
 }
 
 export interface Preset {

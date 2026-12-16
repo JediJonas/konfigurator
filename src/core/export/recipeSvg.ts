@@ -43,3 +43,19 @@ export function renderRecipeBlock(recipe: RecipePage, at: { left: Mm; top: Mm; w
   recipe.steps.forEach((step, index) => writeWrapped(`${index + 1}. ${step}`));
   return { svg: parts.join(''), bottom: y };
 }
+
+/** Luft mellan två recept, t.ex. materialets och randens. */
+const RECIPE_GAP_MM = 10;
+
+/** Recepten efter varandra, från `top` och nedåt. Ger SVG:n och var de slutar. */
+export function renderRecipeBlocks(recipes: readonly RecipePage[], at: { left: Mm; top: Mm; width: Mm }): { svg: string; bottom: Mm } {
+  let bottom = at.top - RECIPE_GAP_MM;
+  const svg = recipes
+    .map((recipe) => {
+      const block = renderRecipeBlock(recipe, { ...at, top: bottom + RECIPE_GAP_MM });
+      bottom = block.bottom;
+      return block.svg;
+    })
+    .join('');
+  return { svg, bottom: Math.max(at.top, bottom) };
+}

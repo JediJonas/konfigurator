@@ -193,6 +193,7 @@ Beslut om de öppna frågorna i `docs/SPEC.md` avsnitt 18:
 - Receptet är domänens data (`domains/gingerbread/recipe.ts`, materialets `recipe`); kärnan räknar bara (`core/export/recipeEstimate.ts`, `recipeSvg.ts`).
 - Degmängden räknas från delarnas volym, konturen utan hål gånger tjockleken, så att den följer husets storlek och tjockleken. Tätheten är vägd av ägaren 2026-12-15: huset "Ekön 2" (906 cm³ i 30 delar, 4 mm) tog 959 g deg, 2086 g före och 1127 g kvar. Det ger 1,06 g per cm³ med spillet inräknat. En sats väger 2086 g.
 - Satserna räknas med 5 % marginal (ägarens val) och avrundas uppåt till halva: en halv, en, en och en halv sats och så vidare (ägarens önskan). Ägarens hus "Ekön 2" behövde 959 g och ska få en halv sats (1043 g), så marginalen är liten (ägarens förtydligande). Ingredienserna räknas om efter det; gram avrundas till 5 g och dl, msk och tsk till halva.
+- Kristyrreceptet (ägarens, 2026-12-16) står under degreceptet när kryssrutan är ikryssad (ägarens önskan). Det hör till randen (`EdgeBead.recipe`) och står som det är, utan att räknas om efter huset. En äggvita räknas i styck, utan enhet.
 
 ## Gränssnittet (nytt utseende, ägarens val 2026-12-04)
 
