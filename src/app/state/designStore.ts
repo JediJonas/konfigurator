@@ -93,6 +93,10 @@ interface DesignState {
   scaleHouse: (factor: number) => void;
   setPaper: (paper: PaperFormat['id']) => void;
   selectSocket: (socket: SocketRef | undefined) => void;
+  /** Väljer Hus, som i brödsmulan, t.ex. efter ett tryck utanför huset: inget är valt eller öppet (ägarens önskan). */
+  selectHouse: () => void;
+  /** Ökar vid varje `selectHouse`, så att panelen fäller ihop det som är öppet. */
+  houseSelectCount: number;
   /**
    * Öppnar ett objekt i panelen, t.ex. fönstret man tryckte på. Väljer bort vald kopplingspunkt.
    * Med `groupSocketId` väljs också kopplingspunkten i gruppen, t.ex. takfallet man tryckte på.
@@ -295,6 +299,15 @@ export const useDesignStore = create<DesignState>((set, get) => ({
         isOpenInstanceHighlighted: last !== undefined,
       };
     }),
+  houseSelectCount: 0,
+  selectHouse: () =>
+    set((state) => ({
+      markedInstanceIds: [],
+      selectedSocket: undefined,
+      focusedInstance: undefined,
+      isOpenInstanceHighlighted: false,
+      houseSelectCount: state.houseSelectCount + 1,
+    })),
   selectSocket: (socket) =>
     set((state) => ({
       markedInstanceIds: [],

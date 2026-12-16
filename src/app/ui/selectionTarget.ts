@@ -28,9 +28,9 @@ interface SelectionState {
  * väggen, annars takfallet när taket är utfällt. En vägg ges med sin första
  * kopplingspunkt, som knapparna i panelen. Platt tak och tornspiror har inga
  * takfall och ger inget. Står man på en sektion ges sektionen, så att den kan
- * kopieras och tas bort som ett fönster (ägarens önskan), även efter ett tryck
- * utanför huset, eftersom den fortfarande är det man står på i panelen. Den
- * första sektionen på fatet går inte att ta bort.
+ * kopieras och tas bort som ett fönster (ägarens önskan). Ett tryck utanför
+ * huset väljer Hus, och då är ingen sektion öppen. Den första sektionen på
+ * fatet går inte att ta bort.
  */
 export function describeSelectionTarget(placed: readonly PlacedInstance[], selection: SelectionState): SelectionTarget | undefined {
   const { selectedSocket, focusedInstance, openInstanceId, isOpenInstanceHighlighted = true, selectedGroupSocket } = selection;

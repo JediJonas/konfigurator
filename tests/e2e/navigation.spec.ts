@@ -16,6 +16,22 @@ test('visar var man är och går tillbaka med brödsmulan', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Sektion 1', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
+test('väljer Hus när man trycker utanför huset i 3D-vyn', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const breadcrumb = page.getByRole('navigation', { name: 'Du är här' });
+  const section = page.getByRole('button', { name: 'Sektion 1', exact: true });
+  await section.click();
+  await expect(breadcrumb.locator('[aria-current="location"]')).toHaveText('Sektion 1');
+  await expect(page.getByRole('button', { name: 'Kopiera' })).toBeVisible();
+  await waitForViewToSettle(page);
+  // Uppe till vänster i 3D-vyn står bara bakgrunden.
+  await page.mouse.click(80, 160);
+  await expect(section).toHaveAttribute('aria-expanded', 'false');
+  await expect(breadcrumb.locator('[aria-current="location"]')).toHaveText('Hus');
+  await expect(page.getByRole('button', { name: 'Kopiera' })).toHaveCount(0);
+});
+
 test('väljer en öppen rubrik med första trycket och fäller ihop den med nästa', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
