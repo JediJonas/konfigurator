@@ -135,6 +135,11 @@ export interface ObjectType<P = Record<string, unknown>> {
   parts(instance: Instance, params: P, context: BuildContext): Part[];
   /** Påverkan på andra objekts delar, t.ex. en öppning i förälderns vägg. */
   modifiers?(instance: Instance, params: P, context: BuildContext): Modifier[];
+  /**
+   * Plana ytor i eget koordinatsystem där ett tryck i 3D-vyn väljer objektet,
+   * utöver hålen det tar upp, t.ex. en bit vägg som visar en dörr.
+   */
+  pickRegions?(params: P, context: BuildContext): Vec3[][];
   /** Ytor på andra delar som objektet behöver, t.ex. väggen runt ett fönster. Prövas av regeln `onSolidPart`. */
   surfaceAreas?(params: P, context: BuildContext): SurfaceArea[];
   /**

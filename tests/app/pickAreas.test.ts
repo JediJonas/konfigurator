@@ -16,6 +16,16 @@ describe('tryck på fönster och dörrar i 3D-vyn', () => {
     expect(areas.map((area) => area.instanceId)).toEqual(['F1', 'F1', 'F1', 'F1', 'D1']);
   });
 
+  it('ger dörren med fönster runtom en yta att trycka på där dörren är vägg, utanför väggen', () => {
+    const framed = placeInstances(designWithExtensions(doorOn('gable-front', { kind: 'withLights' })), gingerbreadDomain);
+    const areas = listPickAreas(framed);
+    // Fönstret runt dörren och dörren själv.
+    expect(areas.map((area) => area.instanceId)).toEqual(['D1', 'D1']);
+    const [hole, door] = areas;
+    const wallSide = (area: typeof hole) => (area?.region ?? []).map((point) => point.z);
+    expect(Math.max(...wallSide(door))).toBeGreaterThan(Math.max(...wallSide(hole)));
+  });
+
   it('delar en yta i trianglar även när den står lodrätt', () => {
     const [area] = listPickAreas(placed);
     if (!area) throw new Error('Ingen yta');

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Matrix4 } from '../../../../core/geometry/matrix';
-import type { Mm, Vec2 } from '../../../../core/geometry/vector';
+import type { Mm, Vec2, Vec3 } from '../../../../core/geometry/vector';
 import { degreesToRadians, vec2, vec3 } from '../../../../core/geometry/vector';
 import { clipByHalfPlanes } from '../../../../core/geometry/halfPlane';
 import type { Modifier } from '../../../../core/model/modifier';
@@ -36,6 +36,8 @@ const OPEN_ANGLE_DEGREES = 45;
 /** Fönstren runt dörren är minst lika breda som andra fönster (ägarens val). */
 const MIN_LIGHT_WIDTH_MM = MIN_WINDOW_WIDTH_MM;
 const MAX_LIGHT_WIDTH_MM = 50;
+/** Så långt utanför väggen ytan att trycka på dörren ligger. */
+const PICK_OFFSET_MM = 0.1;
 
 export const doorParams = z.object({
   kind: z
@@ -98,6 +100,8 @@ export const doorType: ObjectType<DoorParams> = {
   socketOutline: (params, context) =>
     wallRectangle(-outerHalfWidth(params), 0, outerHalfWidth(params), thresholdHeight(params, context) + params.height + lightsAround(params)),
   surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context), targetWallId(context)),
+  // Dörren med fönster runtom är vägg, men ett tryck på den väljer dörren som ett tryck på fönstren (ägarens önskan).
+  pickRegions: (params, context) => (params.kind === 'withLights' ? [doorPickRegion(params, thresholdHeight(params, context))] : []),
   prefersSizeOverCenter: true,
   proposalSpacing: PROPOSAL_SPACING_MM,
   // En ny dörr hamnar mitt bakom en veranda på väggen, rakt bakom ingången (ägarens önskan).
@@ -146,6 +150,14 @@ function lightsAround(params: Partial<Pick<DoorParams, 'kind' | 'lightWidth'>>):
 /** Halva bredden av hela öppningen, med sidoljusen. */
 function outerHalfWidth(params: DoorParams): Mm {
   return params.width / 2 + lightsAround(params);
+}
+
+/**
+ * Dörren som inte skärs ut, en aning utanför väggens utsida, så att ett tryck
+ * träffar ytan och inte väggen bakom.
+ */
+function doorPickRegion(params: DoorParams, threshold: Mm): Vec3[] {
+  return openingOutline(doorSizeOf(params, threshold)).map((point) => vec3(point.x, point.y, PICK_OFFSET_MM));
 }
 
 function doorSizeOf(params: DoorParams, threshold: Mm): OpeningSize {
