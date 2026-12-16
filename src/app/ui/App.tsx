@@ -64,6 +64,7 @@ export function App() {
   const viewRequest = useDesignStore((state) => state.viewRequest);
   const selectedSocket = useDesignStore((state) => state.selectedSocket);
   const selectSocket = useDesignStore((state) => state.selectSocket);
+  const selectHouse = useDesignStore((state) => state.selectHouse);
   const focusInstance = useDesignStore((state) => state.focusInstance);
   const focusedInstance = useDesignStore((state) => state.focusedInstance);
   const openInstanceId = useDesignStore((state) => state.openInstanceId);
@@ -215,7 +216,9 @@ export function App() {
                 if (markedId) toggleMarkedInstance(markedId);
                 return;
               }
-              if (partId) markHintSeen('pick');
+              // Ett tryck utanför huset väljer Hus, så att inget är valt i panelen eller i 3D-vyn (ägarens önskan).
+              if (!partId) return selectHouse();
+              markHintSeen('pick');
               // En fönsterlucka eller ett dörrblad öppnar sitt fönster eller sin dörr.
               const leafId = partId ? findLeafInstanceOf(evaluation.placed, evaluation.parts, partId) : undefined;
               if (leafId) return focusInstance(leafId);

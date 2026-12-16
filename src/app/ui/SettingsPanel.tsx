@@ -93,6 +93,15 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
     setKnownIdChange(idChange);
     if (idChange) setStoredPart({ instanceId: followId(storedPart.instanceId, idChange), part: storedPart.part });
   }
+  // Hus är valt, t.ex. efter ett tryck utanför huset: allt fälls ihop, som med Hus i brödsmulan.
+  const houseSelectCount = useDesignStore((state) => state.houseSelectCount);
+  const selectHouse = useDesignStore((state) => state.selectHouse);
+  const [knownHouseSelectCount, setKnownHouseSelectCount] = useState(houseSelectCount);
+  if (houseSelectCount !== knownHouseSelectCount) {
+    setKnownHouseSelectCount(houseSelectCount);
+    setStoredPart({ part: {} });
+    openInstance.open(undefined);
+  }
   const contentRef = useRef<HTMLDivElement>(null);
   // Trycker man på en vägg, ett tak eller ett fönster fälls det ut i panelen. Arket i mobilen fälls inte upp av sig självt (ägarens val); man visar och döljer det med knappen.
   const focusKey = focus?.key;
@@ -167,10 +176,7 @@ export function SettingsPanel({ evaluation, error, captureOverview, isDrawingMod
 
   /** Går tillbaka till ett led i brödsmulan: huset fäller ihop allt, sektionen fäller ihop väggar och tak. */
   function chooseCrumb(crumb: Crumb) {
-    if (crumb.kind === 'house') {
-      selectSocket(undefined);
-      return openInstance.open(undefined);
-    }
+    if (crumb.kind === 'house') return selectHouse();
     const entry = evaluation.placed.find((candidate) => candidate.instance.id === crumb.instanceId);
     if (!entry) return;
     if (crumb.kind === 'place') return togglePart(entry, crumb.place);
