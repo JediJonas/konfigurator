@@ -78,6 +78,27 @@ describe('fönster i takkupans framvägg', () => {
     expect(errorKeys(withWindow({ width: 31, height: 15, sillHeight: 5 }), 'F1')).toContain('rule.windowOnWall');
   });
 
+  it('kan ha luckor utan att kupan räknas som att den går in i ett annat tak', () => {
+    // Luckorna ligger mot framväggens utsida och räknades förut som ett annat objekts tak (ägarens hus Ensam hemma).
+    const design = houseWithTallDormer([windowOn({ width: 10, height: 30, sillHeight: 5, hasShutters: true })]);
+    expect(errorKeys(design, 'K1')).toEqual([]);
+    expect(errorKeys(design, 'F1')).toEqual([]);
+  });
+
+  it('föreslår ett fönster med luckor när husets fönster har luckor', () => {
+    const houseWindow: Instance = {
+      id: 'F9',
+      type: 'gb.window',
+      params: { width: 25, height: 50, sillHeight: 25, shape: 'rect', mullions: 'none', hasShutters: true },
+      attachment: { socketId: 'side-right', u: 0, v: 0, rotationDegrees: 0 },
+      children: [],
+    };
+    const design = houseWithTallDormer([], [houseWindow]);
+    const proposal = proposeChild(design, gingerbreadDomain, { parentId: 'K1', socketId: 'gable-front', objectTypeId: 'gb.window' });
+    expect(proposal.violations).toEqual([]);
+    expect(proposal.instance.params).toMatchObject({ hasShutters: true });
+  });
+
   it('kan inte få en dörr eller en tillbyggnad', () => {
     const dormer = placeInstances(dormerWith(), gingerbreadDomain).find((entry) => entry.instance.id === 'K1');
     const kinds = dormer?.sockets.map((socket) => socket.kind);

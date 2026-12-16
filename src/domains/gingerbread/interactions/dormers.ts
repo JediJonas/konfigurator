@@ -155,7 +155,8 @@ function horizontalOutward(normal: Vec3): Vec3 {
 /**
  * Kupan krockar med ett annat objekts delar som går in i dess kropp, t.ex. en
  * tillbyggnads tak som ligger ovanpå samma takfall eller en annan kupas tak.
- * Husets egna delar räknas inte: kupan står på dem med flit.
+ * Husets egna delar räknas inte: kupan står på dem med flit. Inte heller
+ * kupans eget fönster, vars luckor ligger mot framväggens utsida.
  */
 function findRoofConflicts(placed: readonly PlacedInstance[], entry: PlacedInstance): InteractionConflict[] {
   if (!findHost(placed, entry)) return [];
@@ -164,7 +165,7 @@ function findRoofConflicts(placed: readonly PlacedInstance[], entry: PlacedInsta
   if (!Number.isFinite(meetingDistance(shape, 0, true))) return [{ instanceId: entry.instance.id, messageKey: 'rule.dormerRoofTooSteep' }];
   const body = dormerBody(entry.params as DormerParams, shape).map((space) => toWorld(entry, space));
   const others = placed
-    .filter((other) => other !== entry && other.instance.id !== entry.parentId)
+    .filter((other) => other !== entry && other.instance.id !== entry.parentId && other.parentId !== entry.instance.id)
     .flatMap((other) => other.parts.filter((part) => !isTrimmedAwayFrom(entry, other, part)));
   const hits = others.some((part) => {
     const region = regionThroughPart(part, body);
