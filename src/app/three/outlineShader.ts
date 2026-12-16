@@ -28,7 +28,7 @@ varying vec2 vUv;
 
 const int DIRECTIONS = ${SEARCH_DIRECTIONS};
 const int MAX_STEPS = ${MAX_OUTLINE_SEARCH_PX};
-const float DEPTH_TOLERANCE = 1e-5;
+const float DEPTH_TOLERANCE = 1e-4;
 
 void main() {
   if (texture2D(maskTexture, vUv).r > 0.5) discard;
