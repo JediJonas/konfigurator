@@ -3,13 +3,14 @@ import type { ObjectType, RelatedParamsLookup, Socket, SurfaceArea } from '../..
 import type { Modifier } from '../../../../core/model/modifier';
 import type { Part } from '../../../../core/model/part';
 import { identityMatrix } from '../../../../core/geometry/matrix';
-import type { Mm } from '../../../../core/geometry/vector';
+import type { Mm, Vec2 } from '../../../../core/geometry/vector';
+import { subtractRegions } from '../../../../core/geometry/clipping';
 import { BUILD_STEP } from '../../buildOrder';
 import { DORMER_WALL, WALL_SURFACE } from '../../socketKinds';
 import type { OpeningShape, OpeningSize } from './openingShape';
 import { arePanesBigEnough, listPanes, MULLION_STYLES, openingOutline, WINDOW_SHAPES, shutterOutlines, toWallPlane, wallRectangle } from './openingShape';
 import { convexHull, growConvexHull } from '../../../../core/geometry/hull';
-import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
+import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, toPickRegion, wallOpeningMountMatrix } from './wallOpening';
 import { DOOR_TYPE_ID, doorHeadHeight } from './door';
 import { MAX_WALL_HEIGHT_MM } from '../sectionParams';
 import { PROPOSAL_SPACING_MM } from '../clearance';
@@ -78,6 +79,8 @@ export const windowType: ObjectType<WindowParams> = {
   mountMatrix: () => wallOpeningMountMatrix(),
   socketOutline: (params) => wallRectangle(-params.width / 2, params.sillHeight, params.width / 2, params.sillHeight + windowSizeOf(params).height),
   surfaceAreas: (params, context) => describeWindowSurface(params, targetWallId(context), OPENING_MARGIN_MM),
+  // Spröjsen är vägg, men ett tryck på dem väljer fönstret som ett tryck på rutorna (ägarens önskan).
+  pickRegions: (params) => listMullionRegions(params).map(toPickRegion),
   prefersSizeOverCenter: true,
   proposalSpacing: PROPOSAL_SPACING_MM,
   isParamsValid: (params) => arePanesBigEnough(windowSizeOf(params), params.mullions),
@@ -100,6 +103,13 @@ export function windowSizeOf(params: WindowParams): OpeningSize {
     bottom: params.sillHeight,
     isInverted,
   };
+}
+
+/** Spröjsen: öppningen utan rutorna, som en eller flera bitar vägg. */
+function listMullionRegions(params: WindowParams): Vec2[][] {
+  if (params.mullions === 'none') return [];
+  const size = windowSizeOf(params);
+  return subtractRegions({ outline: openingOutline(size), holes: [] }, listPanes(size, params.mullions)).map((shape) => shape.outline);
 }
 
 function hasShutters(params: WindowParams): boolean {

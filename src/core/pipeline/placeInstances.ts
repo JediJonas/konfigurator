@@ -1,6 +1,7 @@
 import type { Matrix4 } from '../geometry/matrix';
 import { identityMatrix, multiplyMatrices, rotationYMatrix, transformPoint, translationMatrix } from '../geometry/matrix';
 import { degreesToRadians, vec3 } from '../geometry/vector';
+import type { Vec3 } from '../geometry/vector';
 import type { Design, Instance } from '../model/design';
 import type { Domain } from '../model/domain';
 import type { Modifier } from '../model/modifier';
@@ -27,6 +28,8 @@ export interface PlacedInstance {
   modifiers: Modifier[];
   /** Ytorna objektet behöver på andra delar, i världen. */
   surfaceAreas: SurfaceArea[];
+  /** Ytorna utöver hålen där ett tryck väljer objektet, i världen (`ObjectType.pickRegions`). */
+  pickRegions: Vec3[][];
 }
 
 export interface PlaceOptions {
@@ -97,6 +100,7 @@ function placeInstance(step: PlaceStep): void {
       solidRegion: area.solidRegion.map((point) => transformPoint(matrix, point)),
       coveredRegion: area.coveredRegion.map((point) => transformPoint(matrix, point)),
     })),
+    pickRegions: local.pickRegions.map((region) => region.map((point) => transformPoint(matrix, point))),
   });
   for (const child of instance.children) {
     placeInstance({
@@ -120,6 +124,7 @@ interface LocalBuild {
   parts: Part[];
   modifiers: Modifier[];
   surfaceAreas: SurfaceArea[];
+  pickRegions: Vec3[][];
 }
 
 interface LocalRequest {
@@ -183,6 +188,7 @@ function buildLocal({ instance, objectType, socket, thickness, siblings }: Local
     parts: objectType.parts(instance, params, context),
     modifiers: objectType.modifiers?.(instance, params, context) ?? [],
     surfaceAreas: objectType.surfaceAreas?.(params, context) ?? [],
+    pickRegions: objectType.pickRegions?.(params, context) ?? [],
   };
 }
 

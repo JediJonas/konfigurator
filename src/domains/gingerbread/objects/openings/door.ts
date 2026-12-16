@@ -12,7 +12,7 @@ import { planeMatrix } from '../uprightPart';
 import type { OpeningSize } from './openingShape';
 import { DOOR_SHAPES, openingOutline, toWallPlane, wallRectangle } from './openingShape';
 import { listDoorLights } from './doorLights';
-import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
+import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, toPickRegion, wallOpeningMountMatrix } from './wallOpening';
 import { PROPOSAL_SPACING_MM } from '../clearance';
 import { MIN_WINDOW_WIDTH_MM, proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
 import { buildStairParts, MAX_STAIR_STEPS, stairHeight } from '../stairs/stairs';
@@ -98,6 +98,8 @@ export const doorType: ObjectType<DoorParams> = {
   socketOutline: (params, context) =>
     wallRectangle(-outerHalfWidth(params), 0, outerHalfWidth(params), thresholdHeight(params, context) + params.height + lightsAround(params)),
   surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context), targetWallId(context)),
+  // Dörren med fönster runtom är vägg, men ett tryck på den väljer dörren som ett tryck på fönstren (ägarens önskan).
+  pickRegions: (params, context) => (params.kind === 'withLights' ? [toPickRegion(openingOutline(doorSizeOf(params, thresholdHeight(params, context))))] : []),
   prefersSizeOverCenter: true,
   proposalSpacing: PROPOSAL_SPACING_MM,
   // En ny dörr hamnar mitt bakom en veranda på väggen, rakt bakom ingången (ägarens önskan).

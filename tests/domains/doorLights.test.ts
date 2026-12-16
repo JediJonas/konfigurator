@@ -50,6 +50,15 @@ describe('dörr med sidoljus och överljus', () => {
     expect(boundsOf(lights[0] ?? []).maxY).toBeCloseTo(70);
   });
 
+  it('har alltid minst 10 mm vägg under sig och går ner till dörrens nederkant när den står högre', () => {
+    const raised = listDoorLights({ shape: 'rect', width: 30, height: 60, bottom: 10 }, 10);
+    expect(boundsOf(raised[0] ?? []).minY).toBeCloseTo(10);
+    const low = listDoorLights({ shape: 'rect', width: 30, height: 60, bottom: 8 }, 10);
+    expect(boundsOf(low[0] ?? []).minY).toBeCloseTo(10);
+    const onFloor = listDoorLights({ shape: 'rect', width: 30, height: 60, bottom: 0 }, 10);
+    expect(boundsOf(onFloor[0] ?? []).minY).toBeCloseTo(10);
+  });
+
   it('räknar överljuset till dörrens överkant, så att fönstren linjerar med det', () => {
     expect(doorHeadHeight({ height: 60, stairSteps: 0, kind: 'withLights', lightWidth: 10 }, 5)).toBe(70);
     expect(doorHeadHeight({ height: 60, stairSteps: 0, kind: 'single', lightWidth: 10 }, 5)).toBe(60);

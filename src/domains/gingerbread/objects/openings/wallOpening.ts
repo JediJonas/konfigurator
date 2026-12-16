@@ -1,6 +1,7 @@
 import type { Matrix4 } from '../../../../core/geometry/matrix';
 import { basisMatrix } from '../../../../core/geometry/matrix';
-import type { Mm } from '../../../../core/geometry/vector';
+import type { Polygon } from '../../../../core/geometry/polygon';
+import type { Mm, Vec3 } from '../../../../core/geometry/vector';
 import { vec3 } from '../../../../core/geometry/vector';
 import type { BuildContext, Socket } from '../../../../core/model/objectType';
 import { CLEARANCE_MM } from '../clearance';
@@ -12,6 +13,17 @@ import { CLEARANCE_MM } from '../clearance';
  * takkupas framvägg (ägarens val, `CLEARANCE_MM`).
  */
 export const OPENING_MARGIN_MM = CLEARANCE_MM;
+
+/** Så långt utanför väggens utsida en yta att trycka på ligger, så att ett tryck träffar den och inte väggen bakom. */
+const PICK_OFFSET_MM = 0.1;
+
+/**
+ * En bit vägg som hör till fönstret eller dörren, t.ex. spröjsen eller en dörr
+ * som inte skärs ut, som en yta att trycka på för att välja objektet (`ObjectType.pickRegions`).
+ */
+export function toPickRegion(polygon: Polygon): Vec3[] {
+  return polygon.map((point) => vec3(point.x, point.y, PICK_OFFSET_MM));
+}
 
 /** Fönster och dörrar föreslås i jämna mått, som fälten. */
 export const OPENING_SIZE_STEP_MM = 5;
