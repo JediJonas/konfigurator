@@ -100,6 +100,17 @@ export function heightAtCenter(size: OpeningSize): Mm {
 }
 
 /**
+ * Höjden där öppningens raka sidor slutar och bågen börjar, eller överkanten
+ * för en fyrkantig öppning. Gäller dörrens former: fyrkantigt, rundbåge och spetsbåge.
+ */
+export function springHeight(size: OpeningSize): Mm {
+  const top = size.bottom + size.height;
+  if (size.shape === 'arch') return top - Math.min(size.width / 2, size.height);
+  if (size.shape === 'pointed') return top - Math.min(size.width * POINTED_RISE_PER_WIDTH, size.height);
+  return top;
+}
+
+/**
  * Raka sidor upp till en liksidig spetsbåge. Är öppningen lägre än bågen
  * trycks bågen ihop på höjden, så att spetsen alltid når fönstrets höjd.
  */

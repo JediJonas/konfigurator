@@ -9,7 +9,9 @@ import type { Part } from '../../../../core/model/part';
 import { BUILD_STEP } from '../../buildOrder';
 import { WALL_SURFACE } from '../../socketKinds';
 import { planeMatrix } from '../uprightPart';
+import type { OpeningSize } from './openingShape';
 import { DOOR_SHAPES, openingOutline, toWallPlane, wallRectangle } from './openingShape';
+import { lightFrameWidth, listDoorLights } from './doorLights';
 import { eaveHeightOf, OPENING_MARGIN_MM, roundToStep, targetWallId, wallOpeningMountMatrix } from './wallOpening';
 import { PROPOSAL_SPACING_MM } from '../clearance';
 import { proposedHeadHeight, windowHeadHeightOf } from './openingProposal';
@@ -19,14 +21,20 @@ export const DOOR_TYPE_ID = 'gb.door';
 
 /**
  * En enkeldörr har ett dörrblad med gångjärnet till vänster (ägarens val),
- * dubbeldörrar två blad och en öppning inget.
+ * dubbeldörrar två blad och en öppning inget. En dörr med sidoljus och
+ * överljus (ägarens önskan) går inte att öppna: bladet sitter stängt i
+ * öppningen och har ljus på båda sidor och ovanför.
  */
-const DOOR_KINDS = ['single', 'double', 'opening'] as const;
+const DOOR_KINDS = ['single', 'double', 'opening', 'withLights'] as const;
 type HingeSide = 'left' | 'right';
 const MIN_DOOR_WIDTH_MM = 20;
 const MIN_DOOR_HEIGHT_MM = 30;
 /** Dörren står alltid på glänt, så att man ser att den går att öppna (ägarens val). */
 const OPEN_ANGLE_DEGREES = 45;
+/** Bladet i en dörr som inte går att öppna sitter i väggens plan. */
+const CLOSED_ANGLE_DEGREES = 0;
+const MIN_LIGHT_WIDTH_MM = 5;
+const MAX_LIGHT_WIDTH_MM = 50;
 
 export const doorParams = z.object({
   kind: z
@@ -39,6 +47,13 @@ export const doorParams = z.object({
     .enum(DOOR_SHAPES)
     .default('rect')
     .meta({ labelKey: 'param.openingShape', optionLabelKeys: Object.fromEntries(DOOR_SHAPES.map((shape) => [shape, `shape.${shape}`])) }),
+  /** Sidoljusens bredd och överljusets höjd, när dörren har ljus runt sig. */
+  lightWidth: z
+    .number()
+    .min(MIN_LIGHT_WIDTH_MM)
+    .max(MAX_LIGHT_WIDTH_MM)
+    .default(10)
+    .meta({ labelKey: 'param.lightWidth', hintKey: 'hint.lightWidth', unit: 'mm', step: 5, visibleWhen: { kind: ['withLights'] } }),
   /** Trappsteg framför dörren (ägarens önskan); dörren lyfts så att tröskeln ligger i översta stegets höjd. */
   stairSteps: z.number().int().min(0).max(MAX_STAIR_STEPS).default(0).meta({ labelKey: 'param.stairSteps', step: 1 }),
 });
@@ -77,7 +92,7 @@ export const doorType: ObjectType<DoorParams> = {
   ],
   modifiers: (_instance, params, context) => buildDoorOpening(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   mountMatrix: () => wallOpeningMountMatrix(),
-  socketOutline: (params, context) => wallRectangle(-params.width / 2, 0, params.width / 2, doorHeadHeight(params, context.thickness)),
+  socketOutline: (params, context) => wallRectangle(-outerHalfWidth(params), 0, outerHalfWidth(params), doorHeadHeight(params, context.thickness)),
   surfaceAreas: (params, context) => describeDoorSurface(params, thresholdHeight(params, context.thickness), targetWallId(context)),
   prefersSizeOverCenter: true,
   proposalSpacing: PROPOSAL_SPACING_MM,
@@ -91,9 +106,23 @@ function thresholdHeight(params: DoorParams, thickness: Mm): Mm {
   return stairHeight(params.stairSteps, thickness);
 }
 
-/** Dörrens överkant över golvet, med trappan under den. */
-export function doorHeadHeight(params: Pick<DoorParams, 'height' | 'stairSteps'>, thickness: Mm): Mm {
-  return stairHeight(params.stairSteps ?? 0, thickness) + params.height;
+/** Dörrens överkant över golvet, med trappan under den och överljuset ovanför. */
+export function doorHeadHeight(params: Pick<DoorParams, 'height' | 'stairSteps'> & Partial<Pick<DoorParams, 'kind' | 'lightWidth'>>, thickness: Mm): Mm {
+  return stairHeight(params.stairSteps ?? 0, thickness) + params.height + lightsAround(params);
+}
+
+/** Så mycket ljusen lägger till runt dörren på varje sida och ovanför, 0 utan ljus. */
+function lightsAround(params: Partial<Pick<DoorParams, 'kind' | 'lightWidth'>>): Mm {
+  return params.kind === 'withLights' ? lightFrameWidth(params.lightWidth ?? MIN_LIGHT_WIDTH_MM) : 0;
+}
+
+/** Halva bredden av hela öppningen, med sidoljusen. */
+function outerHalfWidth(params: DoorParams): Mm {
+  return params.width / 2 + lightsAround(params);
+}
+
+function doorSizeOf(params: DoorParams, threshold: Mm): OpeningSize {
+  return { shape: params.shape, width: params.width, height: params.height, bottom: threshold };
 }
 
 function stairSizeOf(params: DoorParams, thickness: Mm) {
@@ -108,14 +137,15 @@ function buildDoorOpening(params: DoorParams, threshold: Mm, targetPartId: strin
   if (!targetPartId) return [];
   const bottom = threshold > 0 ? threshold : -DOOR_OVERCUT_MM;
   const outline = openingOutline({ shape: params.shape, width: params.width, height: threshold + params.height - bottom, bottom });
-  return [{ kind: 'removeRegion', targetPartId, region: toWallPlane(outline) }];
+  const lights = params.kind === 'withLights' ? listDoorLights(doorSizeOf(params, threshold), params.lightWidth) : [];
+  return [outline, ...lights].map((region) => ({ kind: 'removeRegion', targetPartId, region: toWallPlane(region) }));
 }
 
-/** Kanten runt dörren ska vara hel vägg; nertill går den till golvet. */
+/** Kanten runt dörren och ljusen ska vara hel vägg; nertill går den till golvet. */
 function describeDoorSurface(params: DoorParams, threshold: Mm, targetPartId: string | undefined): SurfaceArea[] {
   if (!targetPartId) return [];
-  const half = params.width / 2;
-  const top = threshold + params.height;
+  const half = outerHalfWidth(params);
+  const top = threshold + params.height + lightsAround(params);
   return [
     {
       targetPartId,
@@ -126,15 +156,13 @@ function describeDoorSurface(params: DoorParams, threshold: Mm, targetPartId: st
 }
 
 function buildDoorLeaves(instanceId: string, params: DoorParams, thickness: Mm): Part[] {
-  const opening = openingOutline({ shape: params.shape, width: params.width, height: params.height, bottom: thresholdHeight(params, thickness) });
+  const opening = openingOutline(doorSizeOf(params, thresholdHeight(params, thickness)));
   const edge = params.width / 2;
+  const angle = params.kind === 'withLights' ? CLOSED_ANGLE_DEGREES : OPEN_ANGLE_DEGREES;
   const leafOf = (id: string, outline: Vec2[], hinge: HingeSide): Part =>
-    buildDoorLeaf(
-      instanceId,
-      { id, outline: leafFromHinge(outline, hinge, edge), hinge, hingeX: hinge === 'left' ? -edge : edge, angle: OPEN_ANGLE_DEGREES },
-      thickness,
-    );
+    buildDoorLeaf(instanceId, { id, outline: leafFromHinge(outline, hinge, edge), hinge, hingeX: hinge === 'left' ? -edge : edge, angle }, thickness);
   if (params.kind === 'opening') return [];
+  if (params.kind === 'withLights') return [leafOf(`${instanceId}/leaf`, opening, 'left')];
   if (params.kind === 'single') return [leafOf(`${instanceId}/leaf`, opening, 'left')];
   const [left, right] = splitInHalves(opening);
   return [leafOf(`${instanceId}/leaf-left`, left, 'left'), leafOf(`${instanceId}/leaf-right`, right, 'right')];
